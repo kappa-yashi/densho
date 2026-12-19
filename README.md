@@ -70,7 +70,7 @@ Each computer must be on the tailnet. `<url>` is your densho address, e.g. `http
   claude mcp add --transport http --scope user densho <url>/mcp --header "Authorization: Bearer <token>"
   ```
   Hooks that give Claude Code the project context automatically: `hooks/README.md`.
-- **Claude Desktop** (needs Node on the computer): add to `%APPDATA%\Claude\claude_desktop_config.json` (Windows) and restart Desktop:
+- **Claude Desktop** (needs Node on the computer): add to `claude_desktop_config.json` and restart Desktop (Quit from the tray icon, then open it again). On Windows the file is in `%APPDATA%\Claude\`, or, for the packaged (MSIX) install, in `%LOCALAPPDATA%\Claude-Data\claude_<id>\`; *Settings → Developer → Edit Config* opens the right one when the Developer section is shown. If the file already has settings, add `"mcpServers"` next to them instead of replacing the file:
   ```json
   {
     "mcpServers": {
