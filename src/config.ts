@@ -1,0 +1,37 @@
+// All runtime settings come from the environment (see .env.example).
+
+function req(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Missing required env var ${name}`);
+  return v;
+}
+
+const publicUrl = req("DENSHO_PUBLIC_URL").replace(/\/+$/, "");
+if (!/^https?:\/\//.test(publicUrl)) throw new Error("DENSHO_PUBLIC_URL must start with http(s)://");
+
+const list = (v: string | undefined, d: string) =>
+  (v || d).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+export const config = {
+  port: Number(process.env.DENSHO_PORT ?? 8080),
+  dbPath: process.env.DENSHO_DB ?? "./data/densho.db",
+  publicUrl,
+  mcpResource: `${publicUrl}/mcp`,
+  // argon2id hash from `bun run cli hash-password` — gates the OAuth login page
+  passwordHash: req("DENSHO_PASSWORD_HASH"),
+  // optional static bearer for Claude Code / scripts (from `bun run cli gen-token`); stored as sha256 hex
+  apiTokenSha256: (process.env.DENSHO_API_TOKEN_SHA256 ?? "").toLowerCase(),
+  // OAuth clients may only redirect to these hosts
+  redirectHosts: list(process.env.DENSHO_REDIRECT_HOSTS, "claude.ai,claude.com,localhost,127.0.0.1"),
+  // browser Origins allowed on /mcp (requests without Origin are allowed: server-to-server)
+  allowedOrigins: list(
+    process.env.DENSHO_ALLOWED_ORIGINS,
+    `https://claude.ai,https://claude.com,${publicUrl}`,
+  ),
+  accessTtl: 60 * 60, // 1 h
+  refreshTtl: 60 * 60 * 24 * 30, // 30 d
+  codeTtl: 60, // 1 min
+  authReqTtl: 10 * 60, // login form valid 10 min
+  maxClients: 100,
+  version: "0.3.0",
+};

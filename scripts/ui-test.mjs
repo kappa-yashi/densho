@@ -1,0 +1,131 @@
+import { chromium } from "playwright";
+const BASE = process.env.DENSHO_URL ?? "http://localhost:8080";
+const out = process.env.SHOTS ?? "/tmp/densho-shots"; (await import("node:fs")).mkdirSync(out, { recursive: true });
+const fails = [];
+const check = (n, c, x) => { console.log(`${c ? "ok  " : "FAIL"} ${n}`); if (!c) fails.push(n + (x ? ` ${x}` : "")); };
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+const ctx = await browser.newContext({ viewport: { width: 1600, height: 950 } });
+const page = await ctx.newPage();
+const consoleErr = [];
+page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) consoleErr.push(m.text()); });
+page.on("pageerror", (e) => consoleErr.push(String(e)));
+
+await page.goto(BASE + "/");
+await page.waitForSelector("#login:not([hidden])");
+await page.fill("#login-pw", "wrong-one");
+await page.click("#login-form button");
+await page.waitForFunction(() => document.querySelector("#login-err").textContent.length > 0);
+check("wrong password shows error", (await page.textContent("#login-err")).includes("Wrong"));
+await page.fill("#login-pw", process.env.DENSHO_TEST_PASSWORD ?? "test-password-123");
+await page.click("#login-form button");
+await page.waitForSelector("#app:not([hidden]) .col");
+await page.waitForTimeout(300);
+await page.screenshot({ path: `${out}/1-board.png` });
+check("board has 5 columns", (await page.locator(".col").count()) === 5);
+check("projects listed", (await page.locator("#projects a").count()) >= 2);
+
+// keyboard: move right to 'waiting' column, then back, open with Enter
+await page.keyboard.press("j");
+await page.keyboard.press("Enter");
+await page.waitForSelector("#task-dlg[open]");
+const title = await page.inputValue("#f-title");
+check("Enter opens focused task", title.length > 0);
+await page.fill("#f-note", "checked from UI test");
+await page.selectOption("#f-status", "doing");
+await page.screenshot({ path: `${out}/2-task.png` });
+await page.click("#task-save");
+await page.waitForSelector("#task-dlg", { state: "hidden" });
+await page.waitForTimeout(400);
+check("task moved to doing column", (await page.locator(".col.doing .card-t").count()) >= 1);
+
+// number key sets status on focused card
+const firstReady = await page.locator(".col.ready .card-t").first().getAttribute("data-id");
+await page.click("#view"); // focus body
+await page.keyboard.press("h"); await page.keyboard.press("h"); await page.keyboard.press("h");
+const focused = await page.locator(".focused").getAttribute("data-id");
+await page.keyboard.press("3");
+await page.waitForTimeout(500);
+check("key 3 → blocked", (await page.locator(`.col.blocked .card-t[data-id="${focused}"]`).count()) === 1, `focused=${focused} firstReady=${firstReady}`);
+
+// new task via n
+await page.keyboard.press("n");
+await page.fill("#f-title", "UI created task");
+await page.fill("#f-tags", "ui, test");
+await page.fill("#f-deps", `#${focused}`);
+await page.click("#task-save");
+await page.waitForTimeout(400);
+check("new task in waiting (depends on blocked)", (await page.locator(".col.waiting .card-t", { hasText: "UI created task" }).count()) === 1);
+
+// list view
+await page.keyboard.press("v");
+await page.waitForSelector("table.tasks");
+await page.fill(".list-tools input", "ui created");
+check("list filter", (await page.locator("table.tasks tbody tr").count()) === 1);
+await page.screenshot({ path: `${out}/3-list.png` });
+
+// handoff view + edit
+await page.goto(BASE + "/#/my-site/handoff");
+await page.waitForSelector(".prose h1");
+await page.screenshot({ path: `${out}/4-handoff.png` });
+await page.click("#view");
+await page.keyboard.press("e");
+await page.waitForSelector(".handoff textarea");
+await page.locator(".handoff textarea").press("End");
+await page.locator(".handoff textarea").evaluate((t) => { t.value += "\n\n## Added from UI\n- line"; });
+await page.keyboard.press("Control+s");
+await page.waitForSelector(".prose h2:has-text('Added from UI')");
+check("handoff saved as v2", (await page.textContent(".handoff-bar")).includes("v2"));
+await page.click(".hist button:has-text('v1')");
+await page.waitForTimeout(300);
+check("old version viewable", (await page.textContent(".handoff-bar")).includes("old version"));
+
+// activity
+await page.goto(BASE + "/#/my-site/activity");
+await page.waitForSelector(".feed li .kind");
+check("activity shows note", (await page.locator(".feed .kind.note").count()) >= 1);
+await page.screenshot({ path: `${out}/5-activity.png` });
+
+// palette search
+await page.click("#view");
+await page.keyboard.press("/");
+await page.fill("#pal-input", "hook");
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${out}/6-palette.png` });
+check("palette finds tasks across projects", (await page.locator("#pal-list li", { hasText: "#" }).count()) >= 1);
+await page.keyboard.press("Escape");
+
+// theme
+await page.keyboard.press("t");
+check("theme switch via CSSOM", (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim())) === "#00a313");
+await page.keyboard.press("t"); await page.keyboard.press("t"); await page.keyboard.press("t"); await page.keyboard.press("t");
+
+// decisions
+await page.goto(BASE + "/#/my-site/decisions");
+await page.waitForSelector(".decision");
+await page.screenshot({ path: `${out}/7-decisions.png` });
+
+// CSRF: cookie request without X-Densho is refused
+const csrf = await page.evaluate(async () => (await fetch("/api/tasks/1", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: '{"status":"done"}' })).status);
+check("cookie write without X-Densho → 403", csrf === 403);
+
+// mobile
+const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, storageState: await ctx.storageState() });
+const mp = await m.newPage();
+mp.on("pageerror", (e) => consoleErr.push("mobile: " + e));
+await mp.goto(BASE + "/#/my-site/board");
+await mp.waitForSelector(".col");
+await mp.waitForTimeout(300);
+await mp.screenshot({ path: `${out}/8-mobile-board.png` });
+const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+check("mobile: no page-level horizontal overflow", !overflow);
+await mp.click("#menu-btn");
+await mp.waitForTimeout(300);
+await mp.screenshot({ path: `${out}/9-mobile-menu.png` });
+await mp.goto(BASE + "/#/my-site/handoff");
+await mp.waitForSelector(".prose h1");
+await mp.screenshot({ path: `${out}/10-mobile-handoff.png`, fullPage: false });
+
+check("no console / CSP errors", consoleErr.length === 0, consoleErr.join(" | "));
+await browser.close();
+console.log(fails.length ? `\n${fails.length} FAILED:\n- ${fails.join("\n- ")}` : "\nall passed");

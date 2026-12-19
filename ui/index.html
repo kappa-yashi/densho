@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#111111">
+<title>densho 伝書</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/ui/icon-32.png">
+<link rel="apple-touch-icon" href="/ui/icon-180.png">
+<link rel="stylesheet" href="/ui/app.css">
+<script type="module" src="/ui/app.js"></script>
+</head>
+<body>
+<div id="app" class="app" hidden>
+  <aside class="side" id="side">
+    <header class="brand"><span class="kanji">伝書</span><span class="word">densho</span></header>
+    <nav id="projects" class="projects" aria-label="Projects"></nav>
+    <button type="button" class="ghost small" id="new-project">+ project</button>
+    <footer class="side-foot">
+      <button type="button" class="ghost small" id="theme-btn" title="Theme (t)">theme</button>
+      <button type="button" class="ghost small" id="help-btn" title="Keys (?)">? keys</button>
+      <button type="button" class="ghost small" id="logout">logout</button>
+    </footer>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <button type="button" class="ghost menu" id="menu-btn" aria-label="Projects" aria-controls="side" aria-expanded="false">≡</button>
+      <h1 id="title" class="title"></h1>
+      <nav class="views" id="views" aria-label="Views"></nav>
+      <button type="button" class="primary" id="new-task" title="New task (n)">+ task</button>
+    </header>
+    <section id="view" class="view" tabindex="-1"></section>
+  </main>
+</div>
+
+<div id="login" class="login" hidden>
+  <form id="login-form" class="card">
+    <header class="brand"><span class="kanji">伝書</span><span class="word">densho</span></header>
+    <label for="login-pw">Password</label>
+    <input id="login-pw" type="password" autocomplete="current-password" required>
+    <p class="err" id="login-err" role="alert"></p>
+    <button type="submit" class="primary">Enter</button>
+  </form>
+</div>
+
+<dialog id="task-dlg" class="dlg">
+  <form method="dialog" id="task-form">
+    <header class="dlg-head"><span id="task-head"></span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
+    <label for="f-title">Title</label>
+    <input id="f-title" name="title" required maxlength="300" autocomplete="off">
+    <div class="row3">
+      <div><label for="f-status">Status</label>
+        <select id="f-status" name="status"><option>todo</option><option>doing</option><option>blocked</option><option>done</option><option>dropped</option></select></div>
+      <div><label for="f-priority">Priority</label>
+        <select id="f-priority" name="priority"><option value="0">0 urgent</option><option value="1">1 high</option><option value="2">2 normal</option><option value="3">3 someday</option></select></div>
+      <div><label for="f-deps">Depends on</label><input id="f-deps" name="deps" placeholder="12, 15" autocomplete="off"></div>
+    </div>
+    <label for="f-tags">Tags</label>
+    <input id="f-tags" name="tags" placeholder="infra, later" autocomplete="off">
+    <label for="f-body">Details</label>
+    <textarea id="f-body" name="body" rows="7"></textarea>
+    <label for="f-note">Note for the history <span class="dim">(optional)</span></label>
+    <input id="f-note" name="note" autocomplete="off">
+    <p class="err" id="task-err" role="alert"></p>
+    <div class="dlg-actions"><button type="submit" class="primary" id="task-save">Save</button><button type="button" class="ghost" data-close>Cancel</button></div>
+    <div id="task-notes" class="notes"></div>
+  </form>
+</dialog>
+
+<dialog id="palette" class="dlg palette">
+  <input id="pal-input" placeholder="go to, new task, theme, search…" autocomplete="off" aria-label="Command" aria-controls="pal-list">
+  <ul id="pal-list" class="pal-list" role="listbox"></ul>
+</dialog>
+
+<dialog id="project-dlg" class="dlg">
+  <form method="dialog" id="project-form">
+    <header class="dlg-head"><span>New project</span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
+    <label for="p-slug">Slug</label><input id="p-slug" required pattern="[a-z0-9][a-z0-9-]{0,62}" placeholder="my-site" autocomplete="off">
+    <label for="p-name">Name</label><input id="p-name" required autocomplete="off">
+    <label for="p-desc">One line</label><input id="p-desc" autocomplete="off">
+    <p class="err" id="project-err" role="alert"></p>
+    <div class="dlg-actions"><button type="submit" class="primary">Create</button><button type="button" class="ghost" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="help" class="dlg">
+  <header class="dlg-head"><span>Keys</span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
+  <dl class="keys">
+    <dt>/</dt><dd>command palette &amp; search</dd>
+    <dt>h j k l</dt><dd>move between columns / cards</dd>
+    <dt>Enter</dt><dd>open the focused task</dd>
+    <dt>1–5</dt><dd>set status: todo · doing · blocked · done · dropped</dd>
+    <dt>n</dt><dd>new task</dd>
+    <dt>v</dt><dd>next view (board · list · handoff · activity · decisions)</dd>
+    <dt>[ ]</dt><dd>previous / next project</dd>
+    <dt>e</dt><dd>edit handoff (in the handoff view)</dd>
+    <dt>t</dt><dd>next theme</dd>
+    <dt>r</dt><dd>refresh</dd>
+    <dt>?</dt><dd>this help</dd>
+  </dl>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

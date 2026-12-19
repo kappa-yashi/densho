@@ -1,0 +1,23 @@
+# densho on a Tailscale-only server. Nothing is public: the app listens on 127.0.0.1 and
+# `tailscale serve` publishes it to the tailnet with a real certificate (see README).
+services:
+  densho:
+    build: .
+    restart: unless-stopped
+    environment:
+      DENSHO_PUBLIC_URL: ${DENSHO_PUBLIC_URL}
+      DENSHO_PASSWORD_HASH: ${DENSHO_PASSWORD_HASH}
+      DENSHO_API_TOKEN_SHA256: ${DENSHO_API_TOKEN_SHA256:-}
+      DENSHO_REDIRECT_HOSTS: ${DENSHO_REDIRECT_HOSTS:-}
+      DENSHO_ALLOWED_ORIGINS: ${DENSHO_ALLOWED_ORIGINS:-}
+    volumes:
+      - ./data:/data
+    # Always 127.0.0.1: a bare "8080:8080" would bypass ufw (Docker writes its own iptables rules).
+    # A second instance on the same machine sets DENSHO_HOST_PORT=8081 in its .env.
+    ports:
+      - "127.0.0.1:${DENSHO_HOST_PORT:-8080}:8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

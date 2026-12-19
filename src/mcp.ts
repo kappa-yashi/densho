@@ -1,0 +1,207 @@
+// Minimal MCP server over Streamable HTTP (stateless, JSON responses, no SSE).
+import { config } from "./config";
+import * as S from "./store";
+
+const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
+
+const INSTRUCTIONS = `densho is a shared task + handoff log. Both Claude chat and Claude Code read and write it.
+- At the start of work on a project call get_context(project) and follow its handoff.
+- Record new open items with create_task; change status with update_task (add a short note saying why).
+- Before ending a session: log_session with a 2–6 line summary (and commit SHAs/URLs in refs), and update the handoff with write_handoff if anything a future session must know changed. Pass expected_version from get_context so you never overwrite a newer handoff.
+- Always set source: "chat" from claude.ai, "code" from Claude Code.
+- Record lasting choices with add_decision so they are not re-litigated.`;
+
+// ---------- tiny schema helpers ----------
+type Schema = Record<string, unknown>;
+const str = (description: string, extra: Schema = {}): Schema => ({ type: "string", description, ...extra });
+const int = (description: string, extra: Schema = {}): Schema => ({ type: "integer", description, ...extra });
+const strArr = (description: string): Schema => ({ type: "array", items: { type: "string" }, description });
+const intArr = (description: string): Schema => ({ type: "array", items: { type: "integer" }, description });
+const source = str('Who is writing: "chat" (claude.ai), "code" (Claude Code) or "me"', { enum: S.SOURCES });
+const project = str("Project slug, e.g. my-site");
+const obj = (properties: Record<string, Schema>, required: string[] = []): Schema =>
+  ({ type: "object", properties, required, additionalProperties: false });
+
+type Tool = {
+  name: string; title: string; description: string; inputSchema: Schema;
+  annotations?: Record<string, boolean>;
+  run: (a: any) => unknown;
+};
+
+const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const W = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+const tools: Tool[] = [
+  {
+    name: "list_projects", title: "List projects", annotations: RO,
+    description: "List all projects with their open-task count and last session time.",
+    inputSchema: obj({}), run: () => S.listProjects(),
+  },
+  {
+    name: "get_context", title: "Get project context", annotations: RO,
+    description: "Everything needed to resume a project: latest handoff (with version), open tasks split into doing / ready / waiting on dependencies / blocked, recently closed tasks, recent sessions and decisions. Call this first.",
+    inputSchema: obj({ project, sessions: int("How many recent sessions to include (default 5)", { minimum: 1, maximum: 50 }) }, ["project"]),
+    run: (a) => S.getContext(a.project, a.sessions ?? 5),
+  },
+  {
+    name: "create_project", title: "Create project", annotations: W,
+    description: "Create a project. Slug: lowercase letters, digits, dashes.",
+    inputSchema: obj({ slug: str("e.g. my-site"), name: str("Display name"), description: str("One line") }, ["slug", "name"]),
+    run: (a) => S.createProject(a.slug, a.name, a.description ?? ""),
+  },
+  {
+    name: "list_tasks", title: "List tasks", annotations: RO,
+    description: 'List tasks. status: "open" (default: todo+doing+blocked), "all", or one status.',
+    inputSchema: obj({
+      project: str("Project slug (omit for all projects)"),
+      status: str("Filter", { enum: ["open", "all", ...S.STATUSES] }),
+      tag: str("Only tasks with this tag"),
+      limit: int("Max results (default 100)", { minimum: 1, maximum: 500 }),
+    }),
+    run: (a) => S.listTasks(a),
+  },
+  {
+    name: "get_task", title: "Get task", annotations: RO,
+    description: "One task with its full history of notes.",
+    inputSchema: obj({ id: int("Task id") }, ["id"]), run: (a) => S.getTask(a.id),
+  },
+  {
+    name: "create_task", title: "Create task", annotations: W,
+    description: "Add an open item. priority: 0 urgent, 1 high, 2 normal (default), 3 someday. depends_on: ids of tasks in the same project that must be done first.",
+    inputSchema: obj({
+      project, title: str("Short imperative title"), body: str("Details, acceptance criteria, links"),
+      priority: int("0–3", { minimum: 0, maximum: 3 }), tags: strArr("Free tags"),
+      depends_on: intArr("Task ids this waits on"), status: str("Initial status (default todo)", { enum: S.STATUSES }), source,
+    }, ["project", "title", "source"]),
+    run: (a) => S.createTask(a),
+  },
+  {
+    name: "update_task", title: "Update task", annotations: W,
+    description: "Change any field of a task. Status changes are logged automatically; add note to say why. Replacing tags or depends_on replaces the whole list.",
+    inputSchema: obj({
+      id: int("Task id"), title: str("New title"), body: str("New body (replaces)"),
+      status: str("New status", { enum: S.STATUSES }), priority: int("0–3", { minimum: 0, maximum: 3 }),
+      tags: strArr("Replace tags"), depends_on: intArr("Replace dependencies"),
+      note: str("Short note appended to the task history"), source,
+    }, ["id", "source"]),
+    run: (a) => S.updateTask(a),
+  },
+  {
+    name: "write_handoff", title: "Write handoff", annotations: W,
+    description: "Replace the project's living handoff document (markdown). Old versions are kept. Send the full text, not a diff. Pass expected_version (the version you read) to avoid overwriting a newer one.",
+    inputSchema: obj({ project, body: str("Full markdown handoff"), expected_version: int("Version you based this on (0 if none existed)", { minimum: 0 }), source }, ["project", "body", "source"]),
+    run: (a) => S.writeHandoff(a.project, a.body, a.source, a.expected_version),
+  },
+  {
+    name: "log_session", title: "Log session", annotations: W,
+    description: "Record what this session did: 2–6 line summary, plus refs such as commit SHAs, PR or artifact URLs.",
+    inputSchema: obj({ project, summary: str("What was done / left open"), refs: strArr("Commit SHAs, URLs"), source }, ["project", "summary", "source"]),
+    run: (a) => S.logSession(a.project, a.source, a.summary, a.refs ?? []),
+  },
+  {
+    name: "add_decision", title: "Add decision", annotations: W,
+    description: "Record a lasting decision (what was chosen and why) so later sessions do not reopen it.",
+    inputSchema: obj({ project, title: str("The decision in one line"), body: str("Why, alternatives rejected"), source }, ["project", "title", "source"]),
+    run: (a) => S.addDecision(a.project, a.title, a.body ?? "", a.source),
+  },
+  {
+    name: "search", title: "Search", annotations: RO,
+    description: "Substring search over tasks, decisions and session summaries.",
+    inputSchema: obj({ query: str("Text to find", { minLength: 2 }), project: str("Limit to one project") }, ["query"]),
+    run: (a) => S.search(a.query, a.project),
+  },
+];
+const byName = new Map(tools.map((t) => [t.name, t]));
+
+// Validate args against our own simple schemas (types, enums, ranges, required, no extras).
+function validate(schema: Schema, args: any): string | null {
+  if (typeof args !== "object" || args === null || Array.isArray(args)) return "arguments must be an object";
+  const props = schema.properties as Record<string, Schema>;
+  for (const k of Object.keys(args)) if (!(k in props)) return `unknown argument "${k}"`;
+  for (const k of (schema.required as string[]) ?? []) if (args[k] === undefined || args[k] === null) return `missing "${k}"`;
+  for (const [k, v] of Object.entries(args)) {
+    if (v === undefined || v === null) { delete args[k]; continue; }
+    const p = props[k]!;
+    if (p.type === "string") {
+      if (typeof v !== "string") return `"${k}" must be a string`;
+      if (p.enum && !(p.enum as string[]).includes(v)) return `"${k}" must be one of ${(p.enum as string[]).join(", ")}`;
+      if (typeof p.minLength === "number" && v.length < p.minLength) return `"${k}" too short`;
+      if (v.length > 100_000) return `"${k}" too long`;
+    } else if (p.type === "integer") {
+      if (!Number.isInteger(v)) return `"${k}" must be an integer`;
+      if (typeof p.minimum === "number" && (v as number) < p.minimum) return `"${k}" must be ≥ ${p.minimum}`;
+      if (typeof p.maximum === "number" && (v as number) > p.maximum) return `"${k}" must be ≤ ${p.maximum}`;
+    } else if (p.type === "array") {
+      if (!Array.isArray(v) || v.length > 200) return `"${k}" must be an array (max 200)`;
+      const it = (p.items as Schema).type;
+      if (!v.every((x) => (it === "integer" ? Number.isInteger(x) : typeof x === "string" && x.length <= 200)))
+        return `"${k}" items must be ${it}s`;
+    }
+  }
+  return null;
+}
+
+// Shared by MCP and the REST API, so both get the same validation and errors.
+export type ToolResult = { ok: true; data: unknown } | { ok: false; status: 400 | 404 | 500; error: string };
+export function callTool(name: string, rawArgs: unknown): ToolResult {
+  const tool = byName.get(name);
+  if (!tool) return { ok: false, status: 404, error: `Unknown tool: ${name}` };
+  const args = { ...((rawArgs as object) ?? {}) };
+  const bad = validate(tool.inputSchema, args);
+  if (bad) return { ok: false, status: 400, error: `Invalid arguments: ${bad}` };
+  try {
+    return { ok: true, data: tool.run(args) };
+  } catch (e) {
+    if (e instanceof S.UserError) return { ok: false, status: /not found/i.test(e.message) ? 404 : 400, error: e.message };
+    console.error(`[tool] ${name} failed`, e);
+    return { ok: false, status: 500, error: "Internal error (see server log)" };
+  }
+}
+
+// ---------- JSON-RPC ----------
+type Msg = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any };
+const ok = (id: Msg["id"], result: unknown) => ({ jsonrpc: "2.0", id, result });
+const err = (id: Msg["id"], code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+
+function handle(m: Msg): object | null {
+  if (!m || m.jsonrpc !== "2.0" || typeof m.method !== "string") return err(m?.id, -32600, "Invalid Request");
+  const isNotification = m.id === undefined;
+  if (isNotification) return null; // notifications/initialized, cancelled, etc.
+
+  switch (m.method) {
+    case "initialize": {
+      const asked = m.params?.protocolVersion;
+      return ok(m.id, {
+        protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "densho", title: "densho 伝書", version: config.version },
+        instructions: INSTRUCTIONS,
+      });
+    }
+    case "ping":
+      return ok(m.id, {});
+    case "tools/list":
+      return ok(m.id, { tools: tools.map(({ run, ...t }) => t) });
+    case "tools/call": {
+      if (!byName.has(m.params?.name)) return err(m.id, -32602, `Unknown tool: ${m.params?.name}`);
+      const r = callTool(m.params.name, m.params?.arguments);
+      return r.ok
+        ? ok(m.id, { content: [{ type: "text", text: JSON.stringify(r.data, null, 2) }] })
+        : ok(m.id, { content: [{ type: "text", text: r.error }], isError: true });
+    }
+    case "resources/list": return ok(m.id, { resources: [] });
+    case "prompts/list": return ok(m.id, { prompts: [] });
+    default:
+      return err(m.id, -32601, `Method not found: ${m.method}`);
+  }
+}
+
+// Returns [status, body|null]
+export function handleMcpBody(body: unknown): [number, unknown] {
+  if (Array.isArray(body)) {
+    const out = body.map((m) => handle(m)).filter(Boolean);
+    return out.length ? [200, out] : [202, null];
+  }
+  const out = handle(body as Msg);
+  return out ? [200, out] : [202, null];
+}

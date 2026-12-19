@@ -1,0 +1,30 @@
+{
+  "note": "Example data: two small projects to try the board, dependencies, handoff and decisions. Replace with your own seed.json (same format) or delete the projects in the UI.",
+  "projects": [
+    {
+      "slug": "my-site",
+      "name": "my site",
+      "description": "A small static website",
+      "handoff": "example/my-site.md",
+      "decisions": [
+        { "title": "Static site, no server code", "body": "Hosting stays free and nothing on the server can be broken into." }
+      ],
+      "tasks": [
+        { "key": "domain", "title": "Point the domain to the host", "priority": 1, "tags": ["infra"] },
+        { "key": "deploy", "title": "Deploy the first build", "priority": 1, "tags": ["infra"], "depends": ["domain"] },
+        { "key": "about", "title": "Write the about page", "priority": 2, "tags": ["content"] },
+        { "key": "seo", "title": "Add title, description and share image to every page", "priority": 2, "tags": ["seo"], "depends": ["deploy"] },
+        { "key": "rss", "title": "RSS feed", "priority": 3, "tags": ["idea"] }
+      ]
+    },
+    {
+      "slug": "side-quest",
+      "name": "side quest",
+      "description": "Anything that isn't the main thing",
+      "tasks": [
+        { "key": "read", "title": "Read the densho README and set up the Claude Code hooks", "priority": 2, "tags": ["setup"] },
+        { "key": "backup", "title": "Test a restore from a backup (scripts/backup.sh)", "priority": 1, "tags": ["infra"] }
+      ]
+    }
+  ]
+}

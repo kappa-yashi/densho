@@ -1,0 +1,484 @@
+// densho web UI — no framework, no build step. Strict CSP: no inline script/style; dynamic values via CSSOM.
+import { md } from "/ui/md.js";
+
+const $ = (s, el = document) => el.querySelector(s);
+const VIEWS = ["board", "list", "handoff", "activity", "decisions"];
+const STATUSES = ["todo", "doing", "blocked", "done", "dropped"];
+const THEMES = {
+  kappa:    { bg: "#111111", bg2: "#0b0b0b", panel: "#0e0e0e", raise: "#1c1c1c", text: "#e6dfcf", dim: "#8b867b", line: "#2b2a27", primary: "#c83637", link: "#d9a35b", warm: "#e18f4c", good: "#6fbf73", scheme: "dark" },
+  emerald:  { bg: "#111111", bg2: "#0b0b0b", panel: "#0e0e0e", raise: "#2b2b2b", text: "#d3e1c1", dim: "#8b867b", line: "#35322d", primary: "#00a313", link: "#dd4646", warm: "#e18f4c", good: "#0f8000", scheme: "dark" },
+  amber:    { bg: "#0d0b07", bg2: "#090805", panel: "#110e08", raise: "#1f1a10", text: "#ffcc66", dim: "#a07a3a", line: "#3a2d14", primary: "#ffb000", link: "#ffd98a", warm: "#ff8c1a", good: "#c6d96b", scheme: "dark" },
+  mono:     { bg: "#0f0f0f", bg2: "#0a0a0a", panel: "#141414", raise: "#222222", text: "#dddddd", dim: "#8a8a8a", line: "#2e2e2e", primary: "#ffffff", link: "#bbbbbb", warm: "#cccccc", good: "#aaaaaa", scheme: "dark" },
+  electron: { bg: "#ffffff", bg2: "#f2f2f2", panel: "#e6e6e6", raise: "#7573f7", text: "#000000", dim: "#5e5b8a", line: "#b8bcff", primary: "#0008ff", link: "#474eb3", warm: "#1100ff", good: "#1d1b27", scheme: "light" },
+};
+
+const store = {
+  get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+
+const state = { projects: [], slug: null, view: "board", ctx: null, tasks: [], focus: { col: 0, row: 0 }, theme: store.get("densho:theme", "kappa"), listFilter: "", listStatus: "open", handoffVersion: null, editing: false };
+
+// ---------- helpers ----------
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "html") el.innerHTML = v; // only used with md() output
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+  return el;
+}
+const ago = (iso) => {
+  if (!iso) return "";
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return "now";
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d`;
+  return iso.slice(0, 10);
+};
+let toastTimer;
+function toast(msg, bad = false) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.toggle("bad", bad);
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("on"), 2600);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(`/api${path}`, {
+    method: opts.method ?? "GET",
+    headers: { "X-Densho": "1", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+    credentials: "same-origin",
+  });
+  if (res.status === 401 && path !== "/login") { showLogin(); throw new Error("unauthorized"); }
+  const ct = res.headers.get("content-type") ?? "";
+  const data = ct.includes("json") ? await res.json() : await res.text();
+  if (!res.ok) throw new Error(data?.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
+function applyTheme(name) {
+  const t = THEMES[name] ?? THEMES.kappa;
+  state.theme = THEMES[name] ? name : "kappa";
+  const root = document.documentElement.style;
+  for (const [k, v] of Object.entries(t)) if (k !== "scheme") root.setProperty(`--${k}`, v);
+  root.setProperty("color-scheme", t.scheme);
+  $('meta[name="theme-color"]').setAttribute("content", t.bg);
+  $("#theme-btn").textContent = `theme: ${state.theme}`;
+  store.set("densho:theme", state.theme);
+}
+const nextTheme = () => { const k = Object.keys(THEMES); applyTheme(k[(k.indexOf(state.theme) + 1) % k.length]); };
+
+// ---------- auth ----------
+function showLogin() {
+  $("#app").hidden = true;
+  $("#login").hidden = false;
+  $("#login-pw").focus();
+}
+$("#login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#login-err").textContent = "";
+  try {
+    await api("/login", { method: "POST", body: { password: $("#login-pw").value } });
+    $("#login-pw").value = "";
+    $("#login").hidden = true;
+    await boot();
+  } catch (err) { $("#login-err").textContent = err.message; }
+});
+$("#logout").addEventListener("click", async () => { await api("/logout", { method: "POST" }).catch(() => {}); showLogin(); });
+
+// ---------- routing ----------
+function parseHash() {
+  const [, slug, view] = location.hash.split("/");
+  return { slug: slug ? decodeURIComponent(slug) : null, view: VIEWS.includes(view) ? view : "board" };
+}
+const go = (slug, view = state.view) => { location.hash = `#/${encodeURIComponent(slug)}/${view}`; };
+window.addEventListener("hashchange", () => route());
+
+let pendingEdit = false;
+async function route() {
+  const { slug, view } = parseHash();
+  const has = (x) => !!x && state.projects.some((p) => p.slug === x);
+  const last = store.get("densho:last");
+  const target = has(slug) ? slug : has(last) ? last : state.projects[0]?.slug;
+  if (!target) { renderEmpty(); return; }
+  if (target !== slug) history.replaceState(null, "", `#/${encodeURIComponent(target)}/${view}`);
+  if (target !== state.slug) { state.focus = { col: 0, row: 0 }; state.handoffVersion = null; }
+  state.slug = target;
+  state.view = view;
+  state.editing = pendingEdit && view === "handoff";
+  pendingEdit = false;
+  store.set("densho:last", target);
+  $("#side").classList.remove("open");
+  $("#menu-btn").setAttribute("aria-expanded", "false");
+  renderChrome();
+  await load();
+}
+function editHandoff() {
+  if (state.view === "handoff") { state.editing = true; state.handoffVersion = null; render(); }
+  else { pendingEdit = true; go(state.slug, "handoff"); }
+}
+
+// ---------- data ----------
+async function loadProjects() { state.projects = await api("/projects"); renderProjects(); }
+async function load() {
+  if (!state.slug) return;
+  try {
+    if (state.view === "list") state.tasks = await api(`/tasks?project=${encodeURIComponent(state.slug)}&status=${state.listStatus}&limit=500`);
+    state.ctx = await api(`/context/${encodeURIComponent(state.slug)}`);
+    render();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message, true); }
+}
+async function refresh() { await loadProjects(); await load(); }
+
+// ---------- chrome ----------
+function renderProjects() {
+  const nav = $("#projects");
+  nav.replaceChildren(...state.projects.map((p) =>
+    h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, title: p.description || p.name },
+      h("span", {}, p.name), h("span", { class: "n" }, p.open_tasks))));
+}
+function renderChrome() {
+  renderProjects();
+  const p = state.projects.find((x) => x.slug === state.slug);
+  $("#title").replaceChildren(p?.name ?? "", p?.description ? h("span", { class: "desc" }, p.description) : "");
+  document.title = `${p?.name ?? "densho"} · densho`;
+  $("#views").replaceChildren(...VIEWS.map((v) => h("a", { href: `#/${encodeURIComponent(state.slug)}/${v}`, "aria-current": v === state.view ? "page" : null }, v)));
+}
+function renderEmpty() {
+  $("#title").textContent = "No projects yet";
+  $("#views").replaceChildren();
+  $("#view").replaceChildren(h("p", { class: "dim" }, "Create a project with “+ project”, or ask Claude to run create_project."));
+}
+
+// ---------- views ----------
+function render() {
+  const v = $("#view");
+  const fn = { board: renderBoard, list: renderList, handoff: renderHandoff, activity: renderActivity, decisions: renderDecisions }[state.view];
+  v.replaceChildren(fn());
+  if (state.view === "board" || state.view === "list") paintFocus();
+}
+
+function boardColumns() {
+  const t = state.ctx.tasks;
+  return [
+    { key: "ready", name: "ready", items: t.ready },
+    { key: "waiting", name: "waiting", items: t.waiting },
+    { key: "doing", name: "doing", items: t.doing },
+    { key: "blocked", name: "blocked", items: t.blocked },
+    { key: "done", name: "closed", items: state.ctx.recently_closed.map((x) => ({ ...x, closed: true })) },
+  ];
+}
+
+function card(t) {
+  const meta = t.closed
+    ? [h("span", {}, `${t.status} ${ago(t.closed_at)}`)]
+    : [
+        h("span", { class: "chip src", title: `source: ${t.source}` }, t.source),
+        ...(t.waiting_on ?? []).map((d) => h("span", { class: "chip wait", title: "waits on" }, `← #${d}`)),
+        ...t.tags.map((g) => h("span", { class: "chip" }, g)),
+        h("span", { title: t.updated_at }, ago(t.updated_at)),
+      ];
+  return h("li", { class: `card-t p${t.priority ?? 2}${t.closed ? " closed" : ""}`, "data-id": t.id, tabindex: "-1", onclick: () => openTask(t.id) },
+    h("div", {}, h("span", { class: "id" }, `#${t.id}`), t.title),
+    h("div", { class: "meta" }, ...meta));
+}
+
+function renderBoard() {
+  return h("div", { class: "board" }, boardColumns().map((c) =>
+    h("section", { class: `col ${c.key}` },
+      h("h2", {}, h("span", {}, c.name), h("span", {}, c.items.length)),
+      h("ul", { class: "cards" }, c.items.length ? c.items.map(card) : h("li", { class: "empty" }, "—")))));
+}
+
+function renderList() {
+  const f = state.listFilter.toLowerCase();
+  const rows = state.tasks.filter((t) => !f || `${t.id} ${t.title} ${t.tags.join(" ")} ${t.body}`.toLowerCase().includes(f));
+  const filter = h("input", { placeholder: "filter…", value: state.listFilter, "aria-label": "Filter tasks" });
+  filter.addEventListener("input", () => { state.listFilter = filter.value; const pos = filter.selectionStart; render(); const nf = $(".list-tools input"); nf.focus(); nf.setSelectionRange(pos, pos); });
+  const sel = h("select", { "aria-label": "Status filter" }, ["open", "all", ...STATUSES].map((s) => h("option", { value: s, selected: s === state.listStatus }, s)));
+  sel.addEventListener("change", async () => { state.listStatus = sel.value; await load(); });
+  return h("div", {},
+    h("div", { class: "list-tools" }, filter, sel, h("span", { class: "dim" }, `${rows.length} tasks`)),
+    h("table", { class: "tasks" },
+      h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "p"), h("th", {}, "status"), h("th", {}, "title"), h("th", { class: "hide-sm" }, "tags"), h("th", { class: "hide-sm" }, "updated"))),
+      h("tbody", {}, rows.map((t) => h("tr", { "data-id": t.id, onclick: () => openTask(t.id) },
+        h("td", { class: "dim" }, t.id), h("td", {}, t.priority), h("td", {}, h("span", { class: `st ${t.status}` }, t.status)),
+        h("td", {}, t.title), h("td", { class: "hide-sm dim" }, t.tags.join(", ")), h("td", { class: "hide-sm dim" }, ago(t.updated_at)))))));
+}
+
+function renderHandoff() {
+  const cur = state.ctx.handoff;
+  const wrap = h("div", { class: "handoff" });
+  const left = h("div", {});
+  const showing = state.handoffVersion && state.handoffVersion.version !== cur?.version ? state.handoffVersion : cur;
+  if (state.editing) {
+    const ta = h("textarea", { "aria-label": "Handoff markdown" });
+    ta.value = cur?.body ?? "";
+    const err = h("p", { class: "err" });
+    const save = async () => {
+      try {
+        const r = await api(`/handoff/${encodeURIComponent(state.slug)}`, { method: "PUT", body: { body: ta.value, expected_version: cur?.version ?? 0 } });
+        state.editing = false;
+        toast(`handoff v${r.version} saved`);
+        await load();
+      } catch (e) { err.textContent = e.message; }
+    };
+    ta.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } if (e.key === "Escape") { state.editing = false; render(); } });
+    left.append(
+      h("div", { class: "handoff-bar" }, h("span", { class: "grow" }, `editing v${cur?.version ?? 0} → v${(cur?.version ?? 0) + 1}  ·  Ctrl+S saves`),
+        h("button", { class: "primary", onclick: save }, "Save"), h("button", { class: "ghost", onclick: () => { state.editing = false; render(); } }, "Cancel")),
+      ta, err);
+    setTimeout(() => ta.focus(), 0);
+  } else {
+    left.append(
+      h("div", { class: "handoff-bar" },
+        h("span", { class: "grow" }, showing ? `v${showing.version} · ${showing.source} · ${ago(showing.created_at)}${showing !== cur ? "  (old version)" : ""}` : "no handoff yet"),
+        h("button", { onclick: () => { state.editing = true; state.handoffVersion = null; render(); }, title: "e" }, cur ? "Edit" : "Write")),
+      h("article", { class: "prose", html: md(showing?.body ?? "") }));
+  }
+  const hist = h("aside", { class: "hist" }, h("h3", {}, "versions"));
+  wrap.append(left, hist);
+  api(`/handoff/${encodeURIComponent(state.slug)}/history`).then((vs) => {
+    for (const v of vs) {
+      const active = (state.handoffVersion?.version ?? cur?.version) === v.version;
+      hist.append(h("button", { "aria-current": active ? "true" : null, onclick: async () => {
+        state.handoffVersion = v.version === cur?.version ? null : await api(`/handoff/${encodeURIComponent(state.slug)}/${v.version}`);
+        render();
+      } }, `v${v.version} · ${v.source} · ${ago(v.created_at)}`));
+    }
+  }).catch(() => {});
+  return wrap;
+}
+
+function renderActivity() {
+  const list = h("ul", { class: "feed" }, h("li", { class: "dim" }, "loading…"));
+  api(`/feed?project=${encodeURIComponent(state.slug)}&limit=100`).then((items) => {
+    list.replaceChildren(...items.map((it) => {
+      const what = {
+        note: () => [h("a", { href: "#", onclick: (e) => { e.preventDefault(); openTask(it.ref); } }, `#${it.ref} ${it.title}`), h("div", { class: "text" }, it.text)],
+        task: () => [h("a", { href: "#", onclick: (e) => { e.preventDefault(); openTask(it.ref); } }, `#${it.ref} ${it.title}`), h("div", { class: "text" }, "created")],
+        session: () => [h("div", { class: "text" }, it.text)],
+        handoff: () => [h("span", {}, `handoff v${it.ref}`)],
+        decision: () => [h("span", {}, it.title), it.text ? h("div", { class: "text" }, it.text) : null],
+      }[it.kind]();
+      return h("li", {}, h("span", { class: "when", title: it.at }, `${ago(it.at)} · ${it.source}`), h("span", { class: `kind ${it.kind}` }, it.kind), h("div", {}, ...what));
+    }));
+    if (!items.length) list.replaceChildren(h("li", { class: "dim" }, "nothing yet"));
+  }).catch((e) => toast(e.message, true));
+  return list;
+}
+
+function renderDecisions() {
+  const title = h("input", { placeholder: "decision in one line", "aria-label": "Decision" });
+  const body = h("textarea", { rows: "3", placeholder: "why, what was rejected", "aria-label": "Why" });
+  const add = async () => {
+    if (!title.value.trim()) return;
+    try {
+      await api("/decisions", { method: "POST", body: { project: state.slug, title: title.value.trim(), body: body.value } });
+      toast("decision recorded");
+      await load();
+    } catch (e) { toast(e.message, true); }
+  };
+  return h("div", { class: "decisions" },
+    h("div", { class: "add-decision" }, title, body, h("div", { class: "dlg-actions" }, h("button", { class: "primary", onclick: add }, "Record decision"))),
+    ...state.ctx.decisions.map((d) => h("div", { class: "decision" }, h("div", { class: "t" }, d.title), d.body ? h("div", { class: "b" }, d.body) : null, h("div", { class: "m" }, `${d.source} · ${ago(d.created_at)}`))),
+    state.ctx.decisions.length ? null : h("p", { class: "dim" }, "No decisions yet."));
+}
+
+// ---------- task dialog ----------
+const dlg = $("#task-dlg");
+let editingId = null;
+async function openTask(id) {
+  editingId = id;
+  $("#task-err").textContent = "";
+  const f = $("#task-form");
+  f.reset();
+  $("#task-notes").replaceChildren();
+  if (id) {
+    try {
+      const t = await api(`/tasks/${id}`);
+      $("#task-head").textContent = `#${t.id} · ${t.project} · created ${ago(t.created_at)} by ${t.source}`;
+      f.title.value = t.title; f.status.value = t.status; f.priority.value = String(t.priority);
+      f.deps.value = t.depends_on.join(", "); f.tags.value = t.tags.join(", "); f.body.value = t.body;
+      $("#task-notes").replaceChildren(...t.notes.slice().reverse().map((n) => h("p", {}, h("span", { class: "who" }, `${n.source} · ${ago(n.created_at)}  `), n.body)));
+    } catch (e) { toast(e.message, true); return; }
+  } else {
+    $("#task-head").textContent = `new task · ${state.slug}`;
+    f.priority.value = "2";
+  }
+  dlg.showModal();
+  f.title.focus();
+}
+const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+$("#task-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const deps = list(f.deps.value).map((x) => Number(x.replace(/^#/, "")));
+  if (deps.some((n) => !Number.isInteger(n))) { $("#task-err").textContent = "depends on: task numbers, comma separated"; return; }
+  const payload = { title: f.title.value.trim(), body: f.body.value, status: f.status.value, priority: Number(f.priority.value), tags: list(f.tags.value), depends_on: deps };
+  try {
+    if (editingId) {
+      if (f.note.value.trim()) payload.note = f.note.value.trim();
+      await api(`/tasks/${editingId}`, { method: "PATCH", body: payload });
+      toast(`#${editingId} saved`);
+    } else {
+      const t = await api("/tasks", { method: "POST", body: { ...payload, project: state.slug } });
+      toast(`#${t.id} created`);
+    }
+    dlg.close();
+    await refresh();
+  } catch (err) { $("#task-err").textContent = err.message; }
+});
+for (const b of document.querySelectorAll("[data-close]")) b.addEventListener("click", () => b.closest("dialog").close());
+
+async function setStatus(id, status) {
+  try { await api(`/tasks/${id}`, { method: "PATCH", body: { status } }); toast(`#${id} → ${status}`); await refresh(); }
+  catch (e) { toast(e.message, true); }
+}
+
+// ---------- project dialog ----------
+$("#new-project").addEventListener("click", () => { $("#project-form").reset(); $("#project-err").textContent = ""; $("#project-dlg").showModal(); });
+$("#project-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const p = await api("/projects", { method: "POST", body: { slug: $("#p-slug").value.trim(), name: $("#p-name").value.trim(), description: $("#p-desc").value.trim() } });
+    $("#project-dlg").close();
+    await loadProjects();
+    go(p.slug, "handoff");
+  } catch (err) { $("#project-err").textContent = err.message; }
+});
+
+// ---------- focus (keyboard navigation) ----------
+function focusables() {
+  if (state.view === "board") return [...document.querySelectorAll(".col")].map((c) => [...c.querySelectorAll(".card-t")]);
+  if (state.view === "list") return [[...document.querySelectorAll("table.tasks tbody tr")]];
+  return [];
+}
+let kbd = false; // show the focus ring only after the keyboard is used
+function paintFocus(scroll = false) {
+  document.querySelectorAll(".focused").forEach((el) => el.classList.remove("focused"));
+  if (!kbd) return;
+  const cols = focusables();
+  if (!cols.length) return;
+  state.focus.col = Math.max(0, Math.min(state.focus.col, cols.length - 1));
+  const col = cols[state.focus.col];
+  if (!col.length) return;
+  state.focus.row = Math.max(0, Math.min(state.focus.row, col.length - 1));
+  const el = col[state.focus.row];
+  el.classList.add("focused");
+  if (scroll) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function focusedId() { return Number($(".focused")?.dataset.id) || null; }
+function moveFocus(dc, dr) {
+  if (!kbd) { kbd = true; paintFocus(true); return; }
+  const cols = focusables();
+  if (!cols.length) return;
+  if (dc) {
+    let c = state.focus.col;
+    do { c += dc; } while (c >= 0 && c < cols.length && !cols[c].length);
+    if (c < 0 || c >= cols.length) return;
+    state.focus.col = c;
+  }
+  state.focus.row += dr;
+  paintFocus(true);
+}
+
+// ---------- palette ----------
+const pal = $("#palette"), palInput = $("#pal-input"), palList = $("#pal-list");
+let palItems = [], palSel = 0, palTimer;
+function baseCommands() {
+  return [
+    { label: "new task", k: "n", run: () => openTask(null) },
+    ...VIEWS.map((v) => ({ label: `view: ${v}`, k: "v", run: () => go(state.slug, v) })),
+    ...state.projects.map((p) => ({ label: `go: ${p.name}`, k: `${p.open_tasks} open`, run: () => go(p.slug) })),
+    ...Object.keys(THEMES).map((t) => ({ label: `theme: ${t}`, k: "t", run: () => applyTheme(t) })),
+    { label: "edit handoff", k: "e", run: editHandoff },
+    { label: "refresh", k: "r", run: refresh },
+    { label: "logout", k: "", run: () => $("#logout").click() },
+  ];
+}
+function paintPalette() {
+  palList.replaceChildren(...palItems.map((it, i) => {
+    const li = h("li", { role: "option", "aria-selected": i === palSel ? "true" : "false", onclick: () => runPal(i) }, h("span", {}, it.label), h("span", { class: "k" }, it.k ?? ""));
+    return li;
+  }));
+  palList.children[palSel]?.scrollIntoView({ block: "nearest" });
+}
+function filterPalette() {
+  const q = palInput.value.trim().toLowerCase();
+  const base = baseCommands().filter((c) => !q || c.label.toLowerCase().includes(q));
+  palItems = base.slice(0, 30);
+  palSel = 0;
+  paintPalette();
+  clearTimeout(palTimer);
+  if (q.length >= 2) palTimer = setTimeout(async () => {
+    try {
+      const r = await api(`/search?q=${encodeURIComponent(q)}`);
+      const hits = r.tasks.map((t) => ({ label: `#${t.id} ${t.title}`, k: `${t.project} · ${t.status}`, run: async () => { if (t.project !== state.slug) go(t.project); openTask(t.id); } }));
+      if (palInput.value.trim().toLowerCase() === q) { palItems = [...base.slice(0, 12), ...hits]; paintPalette(); }
+    } catch { /* ignore */ }
+  }, 180);
+}
+function openPalette() { palInput.value = ""; filterPalette(); pal.showModal(); palInput.focus(); }
+function runPal(i) { const it = palItems[i]; pal.close(); it?.run(); }
+palInput.addEventListener("input", filterPalette);
+palInput.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown") { e.preventDefault(); palSel = Math.min(palSel + 1, palItems.length - 1); paintPalette(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); palSel = Math.max(palSel - 1, 0); paintPalette(); }
+  else if (e.key === "Enter") { e.preventDefault(); runPal(palSel); }
+});
+pal.addEventListener("click", (e) => { if (e.target === pal) pal.close(); });
+
+// ---------- keys ----------
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.querySelector("dialog[open]")) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? "")) return;
+  if ($("#app").hidden) return;
+  const k = e.key;
+  const idx = state.projects.findIndex((p) => p.slug === state.slug);
+  const actions = {
+    "/": openPalette, "?": () => $("#help").showModal(), n: () => openTask(null), t: nextTheme, r: () => refresh().then(() => toast("refreshed")),
+    v: () => go(state.slug, VIEWS[(VIEWS.indexOf(state.view) + 1) % VIEWS.length]),
+    "[": () => idx > 0 && go(state.projects[idx - 1].slug), "]": () => idx < state.projects.length - 1 && go(state.projects[idx + 1].slug),
+    h: () => moveFocus(-1, 0), l: () => moveFocus(1, 0), j: () => moveFocus(0, 1), k: () => moveFocus(0, -1),
+    ArrowLeft: () => moveFocus(-1, 0), ArrowRight: () => moveFocus(1, 0), ArrowDown: () => moveFocus(0, 1), ArrowUp: () => moveFocus(0, -1),
+    Enter: () => focusedId() && openTask(focusedId()),
+    e: () => state.view === "handoff" && editHandoff(),
+  };
+  if (/^[1-5]$/.test(k) && focusedId() && (state.view === "board" || state.view === "list")) { e.preventDefault(); setStatus(focusedId(), STATUSES[+k - 1]); return; }
+  if (state.view !== "board" && state.view !== "list" && /^(h|j|k|l|Arrow\w+|Enter)$/.test(k)) return;
+  const fn = actions[k];
+  if (fn) { e.preventDefault(); fn(); }
+});
+
+// ---------- misc chrome ----------
+$("#theme-btn").addEventListener("click", nextTheme);
+$("#help-btn").addEventListener("click", () => $("#help").showModal());
+$("#new-task").addEventListener("click", () => openTask(null));
+$("#menu-btn").addEventListener("click", () => { const s = $("#side"); s.classList.toggle("open"); $("#menu-btn").setAttribute("aria-expanded", String(s.classList.contains("open"))); });
+document.addEventListener("click", (e) => { const s = $("#side"); if (s.classList.contains("open") && !s.contains(e.target) && e.target !== $("#menu-btn")) s.classList.remove("open"); });
+
+// live-ish: refresh when the tab comes back and every 45 s while visible (chat and Code write here too)
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#app").hidden && !document.querySelector("dialog[open]") && !state.editing) refresh(); });
+setInterval(() => { if (!document.hidden && !$("#app").hidden && !document.querySelector("dialog[open]") && !state.editing) refresh(); }, 45000);
+
+// ---------- boot ----------
+async function boot() {
+  try { await api("/me"); } catch { return; }
+  $("#app").hidden = false;
+  await loadProjects();
+  await route();
+}
+applyTheme(state.theme);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+boot();

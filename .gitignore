@@ -1,0 +1,10 @@
+node_modules/
+data/
+backup/
+.env
+*.db
+*.db-wal
+*.db-shm
+# your own starter data stays out of git
+seed/seed.json
+seed/handoffs/

@@ -1,0 +1,123 @@
+// REST API for the web UI (cookie session) and for hooks/scripts (bearer token).
+import { Hono, type Context } from "hono";
+import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import { config } from "./config";
+import { db, now } from "./db";
+import { callTool, type ToolResult } from "./mcp";
+import * as oauth from "./oauth";
+import * as S from "./store";
+
+const COOKIE = "densho_s";
+const UI_TTL = 60 * 60 * 24 * 30;
+const secure = config.publicUrl.startsWith("https://");
+
+type Vars = { Variables: { via: "cookie" | "bearer" } };
+export const api = new Hono<Vars>();
+
+function sessionValid(c: Context) {
+  const tok = getCookie(c, COOKIE);
+  if (!tok || tok.length > 200) return false;
+  return !!db.query("SELECT 1 FROM ui_sessions WHERE token_hash = ? AND expires_at > ?").get(oauth.sha256hex(tok), now());
+}
+
+// ---- login / logout (no auth needed) ----
+api.post("/login", async (c) => {
+  const ip = oauth.clientIp(c);
+  if (oauth.limited(ip)) return c.json({ error: "Too many failed attempts. Try again in 15 minutes." }, 429);
+  let pw = "";
+  try { pw = String(((await c.req.json()) as any)?.password ?? ""); } catch { /* empty */ }
+  const good = pw.length > 0 && pw.length < 1024 && (await Bun.password.verify(pw, config.passwordHash).catch(() => false));
+  if (!good) {
+    oauth.recordFail(ip);
+    console.warn(`[ui] failed login from ${ip}`);
+    return c.json({ error: "Wrong password" }, 401);
+  }
+  const tok = oauth.randomToken(32);
+  db.query("INSERT INTO ui_sessions (token_hash, expires_at, created_at, user_agent) VALUES (?, ?, ?, ?)")
+    .run(oauth.sha256hex(tok), now() + UI_TTL, now(), (c.req.header("user-agent") ?? "").slice(0, 200));
+  setCookie(c, COOKIE, tok, { httpOnly: true, secure, sameSite: "Strict", path: "/", maxAge: UI_TTL });
+  return c.json({ ok: true });
+});
+
+api.post("/logout", (c) => {
+  const tok = getCookie(c, COOKIE);
+  if (tok) db.query("DELETE FROM ui_sessions WHERE token_hash = ?").run(oauth.sha256hex(tok));
+  deleteCookie(c, COOKIE, { path: "/", secure, sameSite: "Strict" });
+  return c.json({ ok: true });
+});
+
+// ---- auth for everything else ----
+api.use("*", async (c, next) => {
+  if (oauth.verifyBearer(c.req.header("authorization"))) { c.set("via", "bearer"); return next(); }
+  if (sessionValid(c)) {
+    // CSRF: cookie requests that change state must carry our header (cross-site forms cannot set it)
+    if (c.req.method !== "GET" && c.req.header("x-densho") !== "1") return c.json({ error: "missing X-Densho header" }, 403);
+    c.set("via", "cookie");
+    return next();
+  }
+  return c.json({ error: "unauthorized" }, 401);
+});
+
+const send = (c: Context, r: ToolResult) => (r.ok ? c.json(r.data as object) : c.json({ error: r.error }, r.status));
+const body = async (c: Context) => { try { return (await c.req.json()) as Record<string, unknown>; } catch { return {}; } };
+// UI writes come from the person at the keyboard ("me"); bearer callers (hooks) say who they are, default "code"
+const src = (c: Context<Vars>, b: Record<string, unknown>) => (b.source as string) ?? (c.get("via") === "cookie" ? "me" : "code");
+const wrap = (c: Context, fn: () => unknown) => {
+  try { return c.json(fn() as object); }
+  catch (e) {
+    if (e instanceof S.UserError) return c.json({ error: e.message }, /not found/i.test(e.message) ? 404 : 400);
+    throw e;
+  }
+};
+const intParam = (v: string | undefined) => (v && /^\d+$/.test(v) ? Number(v) : NaN);
+
+api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.version }));
+
+api.get("/projects", (c) => send(c, callTool("list_projects", {})));
+api.post("/projects", async (c) => send(c, callTool("create_project", await body(c))));
+
+api.get("/context/:p", (c) => {
+  if (c.req.query("format") === "md") {
+    try { return c.text(S.contextMarkdown(c.req.param("p"))); }
+    catch (e) { if (e instanceof S.UserError) return c.text(e.message, 404); throw e; }
+  }
+  return send(c, callTool("get_context", { project: c.req.param("p") }));
+});
+
+api.get("/tasks", (c) => {
+  const q = c.req.query();
+  const args: Record<string, unknown> = {};
+  if (q.project) args.project = q.project;
+  if (q.status) args.status = q.status;
+  if (q.tag) args.tag = q.tag;
+  if (q.limit) args.limit = Number(q.limit);
+  return send(c, callTool("list_tasks", args));
+});
+api.get("/tasks/:id", (c) => send(c, callTool("get_task", { id: intParam(c.req.param("id")) })));
+api.post("/tasks", async (c) => { const b = await body(c); return send(c, callTool("create_task", { ...b, source: src(c, b) })); });
+api.patch("/tasks/:id", async (c) => {
+  const b = await body(c);
+  return send(c, callTool("update_task", { ...b, id: intParam(c.req.param("id")), source: src(c, b) }));
+});
+
+api.get("/handoff/:p/history", (c) => wrap(c, () => S.handoffHistory(c.req.param("p"))));
+api.get("/handoff/:p/:v", (c) => wrap(c, () => S.handoffVersion(c.req.param("p"), intParam(c.req.param("v")))));
+api.put("/handoff/:p", async (c) => {
+  const b = await body(c);
+  return send(c, callTool("write_handoff", { ...b, project: c.req.param("p"), source: src(c, b) }));
+});
+
+api.post("/sessions", async (c) => { const b = await body(c); return send(c, callTool("log_session", { ...b, source: src(c, b) })); });
+api.post("/decisions", async (c) => { const b = await body(c); return send(c, callTool("add_decision", { ...b, source: src(c, b) })); });
+api.get("/decisions/:p", (c) => wrap(c, () => S.getContext(c.req.param("p")).decisions));
+
+api.get("/search", (c) => {
+  const q = c.req.query();
+  return send(c, callTool("search", { query: q.q ?? "", ...(q.project ? { project: q.project } : {}) }));
+});
+
+api.get("/feed", (c) => wrap(c, () => S.feed(c.req.query("project") || undefined, Math.min(Number(c.req.query("limit") ?? 60) || 60, 200))));
+
+export function cleanupUiSessions() {
+  db.query("DELETE FROM ui_sessions WHERE expires_at < ?").run(now());
+}
