@@ -97,7 +97,7 @@ await page.keyboard.press("Escape");
 
 // theme
 await page.keyboard.press("t");
-check("theme switch via CSSOM", (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim())) === "#00a313");
+check("theme switch via CSSOM", (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim())) === "#c83637");
 await page.keyboard.press("t"); await page.keyboard.press("t"); await page.keyboard.press("t"); await page.keyboard.press("t");
 
 // decisions

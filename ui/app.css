@@ -1,8 +1,8 @@
 /* densho — kappa.yashi house style: thin lines, no shadows, one weight, mono. */
 :root {
-  --bg: #111111; --bg2: #0b0b0b; --panel: #0e0e0e; --raise: #1c1c1c;
-  --text: #e6dfcf; --dim: #8b867b; --line: #2b2a27;
-  --primary: #c83637; --link: #d9a35b; --warm: #e18f4c; --good: #6fbf73;
+  --bg: #001015; --bg2: #00090d; --panel: #010d11; --raise: #032129;
+  --text: #e4f1f5; --dim: #74a8b7; --line: #002730;
+  --primary: #f36358; --link: #16f6a1; --warm: #9e7335; --good: #5bbd74;
   --font: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
   --r: 0;
   color-scheme: dark;
@@ -68,7 +68,7 @@ input, select, textarea { font-size: var(--t-input); }
 
 button { background: transparent; border: 1px solid var(--line); padding: .35rem .7rem; cursor: pointer; border-radius: var(--r); }
 button:hover { border-color: var(--dim); }
-button.primary { background: var(--primary); border-color: var(--primary); color: var(--bg); }
+button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary, var(--bg)); }
 button.primary:hover { filter: brightness(1.1); }
 button.ghost { border-color: transparent; color: var(--dim); }
 button.ghost:hover { color: var(--text); border-color: var(--line); }

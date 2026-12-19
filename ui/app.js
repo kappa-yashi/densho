@@ -4,12 +4,27 @@ import { md } from "/ui/md.js";
 const $ = (s, el = document) => el.querySelector(s);
 const VIEWS = ["board", "list", "handoff", "activity", "decisions"];
 const STATUSES = ["todo", "doing", "blocked", "done", "dropped"];
+// Same list, names and colours as kappayashi.page (src/config/themes.ts). First = default.
 const THEMES = {
-  kappa:    { bg: "#111111", bg2: "#0b0b0b", panel: "#0e0e0e", raise: "#1c1c1c", text: "#e6dfcf", dim: "#8b867b", line: "#2b2a27", primary: "#c83637", link: "#d9a35b", warm: "#e18f4c", good: "#6fbf73", scheme: "dark" },
-  emerald:  { bg: "#111111", bg2: "#0b0b0b", panel: "#0e0e0e", raise: "#2b2b2b", text: "#d3e1c1", dim: "#8b867b", line: "#35322d", primary: "#00a313", link: "#dd4646", warm: "#e18f4c", good: "#0f8000", scheme: "dark" },
-  amber:    { bg: "#0d0b07", bg2: "#090805", panel: "#110e08", raise: "#1f1a10", text: "#ffcc66", dim: "#a07a3a", line: "#3a2d14", primary: "#ffb000", link: "#ffd98a", warm: "#ff8c1a", good: "#c6d96b", scheme: "dark" },
-  mono:     { bg: "#0f0f0f", bg2: "#0a0a0a", panel: "#141414", raise: "#222222", text: "#dddddd", dim: "#8a8a8a", line: "#2e2e2e", primary: "#ffffff", link: "#bbbbbb", warm: "#cccccc", good: "#aaaaaa", scheme: "dark" },
-  electron: { bg: "#ffffff", bg2: "#f2f2f2", panel: "#e6e6e6", raise: "#7573f7", text: "#000000", dim: "#5e5b8a", line: "#b8bcff", primary: "#0008ff", link: "#474eb3", warm: "#1100ff", good: "#1d1b27", scheme: "light" },
+  "kappa": { name: "kappa.yashi", bg: "#001015", bg2: "#00090d", panel: "#010d11", raise: "#032129", text: "#e4f1f5", dim: "#74a8b7", line: "#002730", primary: "#f36358", link: "#16f6a1", warm: "#9e7335", good: "#5bbd74", scheme: "dark" },
+  "outpost": { name: "Outpost", bg: "#111111", bg2: "#0b0b0b", panel: "#0e0e0e", raise: "#2b2b2b", text: "#e8e3d6", dim: "#8b867b", line: "#35322d", primary: "#c83637", link: "#5fc3cf", warm: "#e0b04a", good: "#58b98a", scheme: "dark" },
+  "green": { name: "Phosphor Green", bg: "#0a120b", bg2: "#040905", panel: "#0d1a0e", raise: "#122414", text: "#66ff99", dim: "#00aa44", line: "#00441b", primary: "#00ff66", link: "#00ffcc", warm: "#00dd88", good: "#66ff99", scheme: "dark" },
+  "amber": { name: "Amber CRT", bg: "#140d04", bg2: "#0a0602", panel: "#1d1306", raise: "#291a08", text: "#ffd066", dim: "#b37b00", line: "#4a3200", primary: "#ffb000", link: "#ffcc00", warm: "#e69d00", good: "#ffd066", scheme: "dark" },
+  "cyan": { name: "Cyber Cyan", bg: "#051014", bg2: "#02070a", panel: "#091920", raise: "#0e242e", text: "#70f5ff", dim: "#009cb3", line: "#003d47", primary: "#00f0ff", link: "#ff007f", warm: "#00d5e6", good: "#70f5ff", scheme: "dark" },
+  "dracula": { name: "Dracula Synth", bg: "#110e1b", bg2: "#08060e", panel: "#191428", raise: "#221c38", text: "#d6bbfb", dim: "#9175cc", line: "#3b2c59", primary: "#bd93f9", link: "#ff79c6", warm: "#50fa7b", good: "#d6bbfb", scheme: "dark" },
+  "mono": { name: "Monochrome", bg: "#0f0f0f", bg2: "#080808", panel: "#191919", raise: "#252525", text: "#eeeeee", dim: "#888888", line: "#333333", primary: "#ffffff", link: "#00e5ff", warm: "#aaaaaa", good: "#eeeeee", scheme: "dark" },
+  "cappuccino": { name: "Cappuccino", bg: "#1b1411", bg2: "#0e0a08", panel: "#251c18", raise: "#322620", text: "#f5e6d3", dim: "#a88e79", line: "#4a352c", primary: "#e69a58", link: "#e69a58", warm: "#d4813b", good: "#f5e6d3", scheme: "dark" },
+  "nord": { name: "Nord", bg: "#2e3440", bg2: "#242933", panel: "#2a303b", raise: "#3b4252", text: "#d8dee9", dim: "#98a2b7", line: "#434c5e", primary: "#88c0d0", link: "#81a1c1", warm: "#ebcb8b", good: "#a3be8c", scheme: "dark" },
+  "tokyo-night": { name: "Tokyo Night", bg: "#1a1b26", bg2: "#14141b", panel: "#16161e", raise: "#292e42", text: "#c0caf5", dim: "#7982a9", line: "#2f334d", primary: "#7aa2f7", link: "#7dcfff", warm: "#e0af68", good: "#9ece6a", scheme: "dark" },
+  "tokyo-storm": { name: "Tokyo Night Storm", bg: "#24283b", bg2: "#1f2335", panel: "#20243a", raise: "#2f3549", text: "#c0caf5", dim: "#8c94bc", line: "#3b4261", primary: "#7aa2f7", link: "#7dcfff", warm: "#e0af68", good: "#9ece6a", scheme: "dark" },
+  "gruvbox-dark": { name: "Gruvbox Dark", bg: "#282828", bg2: "#1d2021", panel: "#242424", raise: "#3c3836", text: "#ebdbb2", dim: "#a89984", line: "#504945", primary: "#fe8019", link: "#83a598", warm: "#fabd2f", good: "#b8bb26", scheme: "dark" },
+  "gruvbox-light": { name: "Gruvbox Light", bg: "#fbf1c7", bg2: "#f2e5bc", panel: "#ebdbb2", raise: "#e6d8b3", text: "#3c3836", dim: "#6a5d52", line: "#bdae93", primary: "#af3a03", link: "#076678", warm: "#84570a", good: "#6b670c", scheme: "light" },
+  "electron": { name: "Electron", bg: "#ffffff", bg2: "#f2f2f2", panel: "#e6e6e6", raise: "#c7c6fb", text: "#000000", dim: "#67648f", line: "#001eff", primary: "#0008ff", link: "#474eb3", warm: "#1100ff", good: "#1d1b27", scheme: "light" },
+  "electron-dark": { name: "Electron Dark", bg: "#121212", bg2: "#1f1f1f", panel: "#121212", raise: "#00003d", text: "#ffffff", dim: "#a19dcd", line: "#0000ff", primary: "#6b75ff", link: "#717af8", warm: "#7d86ff", good: "#d9d9d9", scheme: "dark" },
+  "emerald": { name: "Emerald", bg: "#111111", bg2: "#0b0b0b", panel: "#0e0e0e", raise: "#2b2b2b", text: "#d3e1c1", dim: "#8b867b", line: "#35322d", primary: "#00a313", link: "#dd4646", warm: "#e18f4c", good: "#169a08", scheme: "dark" },
+  "pine-forest": { name: "Pine Forest", bg: "#051f1c", bg2: "#040905", panel: "#051f1c", raise: "#0e3a34", text: "#ffffff", dim: "#00a5a8", line: "#1d9083", primary: "#008a7a", link: "#00f5d8", warm: "#179586", good: "#71bcb3", scheme: "dark" },
+  "kachi": { name: "Kachi", bg: "#0b0d11", bg2: "#0b0d11", panel: "#0b0d11", raise: "#111419", text: "#ece6d6", dim: "#8f8a7e", line: "#1f2229", primary: "#d43125", link: "#ece6d6", warm: "#c9952e", good: "#4e9a73", scheme: "dark" },
+  "softimage": { name: "Softimage XSI", bg: "#aca8a7", bg2: "#b4b2b0", panel: "#bfbfbf", raise: "#729ec0", text: "#111111", dim: "#3e3e3e", line: "#617388", primary: "#335478", link: "#173a63", warm: "#27401e", good: "#1d4b15", scheme: "light" },
 };
 
 const store = {
@@ -69,10 +84,14 @@ function applyTheme(name) {
   const t = THEMES[name] ?? THEMES.kappa;
   state.theme = THEMES[name] ? name : "kappa";
   const root = document.documentElement.style;
-  for (const [k, v] of Object.entries(t)) if (k !== "scheme") root.setProperty(`--${k}`, v);
+  for (const [k, v] of Object.entries(t)) if (k !== "scheme" && k !== "name") root.setProperty(`--${k}`, v);
   root.setProperty("color-scheme", t.scheme);
+  // text on primary-coloured buttons: black or white, whichever has more contrast (like the site's onPrimary)
+  const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const L = lum(t.primary);
+  root.setProperty("--on-primary", (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? "#000000" : "#ffffff");
   $('meta[name="theme-color"]').setAttribute("content", t.bg);
-  $("#theme-btn").textContent = `theme: ${state.theme}`;
+  $("#theme-btn").textContent = `theme: ${THEMES[state.theme].name}`;
   store.set("densho:theme", state.theme);
 }
 const nextTheme = () => { const k = Object.keys(THEMES); applyTheme(k[(k.indexOf(state.theme) + 1) % k.length]); };
@@ -402,7 +421,7 @@ function baseCommands() {
     { label: "new project", k: "", run: () => $("#new-project").click() },
     ...VIEWS.map((v) => ({ label: `view: ${v}`, k: "v", run: () => go(state.slug, v) })),
     ...state.projects.map((p) => ({ label: `go: ${p.name}`, k: `${p.open_tasks} open`, run: () => go(p.slug) })),
-    ...Object.keys(THEMES).map((t) => ({ label: `theme: ${t}`, k: "t", run: () => applyTheme(t) })),
+    ...Object.keys(THEMES).map((t) => ({ label: `theme: ${THEMES[t].name}`, k: t === state.theme ? "current" : "t", run: () => applyTheme(t) })),
     { label: "edit handoff", k: "e", run: editHandoff },
     { label: "refresh", k: "r", run: refresh },
     { label: "logout", k: "", run: () => $("#logout").click() },
@@ -426,7 +445,7 @@ function filterPalette() {
     try {
       const r = await api(`/search?q=${encodeURIComponent(q)}`);
       const hits = r.tasks.map((t) => ({ label: `#${t.id} ${t.title}`, k: `${t.project} · ${t.status}`, run: async () => { if (t.project !== state.slug) go(t.project); openTask(t.id); } }));
-      if (palInput.value.trim().toLowerCase() === q) { palItems = [...base.slice(0, 12), ...hits]; paintPalette(); }
+      if (palInput.value.trim().toLowerCase() === q) { palItems = [...base.slice(0, 30), ...hits]; paintPalette(); }
     } catch { /* ignore */ }
   }, 180);
 }
@@ -464,7 +483,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- misc chrome ----------
-$("#theme-btn").addEventListener("click", nextTheme);
+$("#theme-btn").addEventListener("click", () => { openPalette(); palInput.value = "theme"; filterPalette(); });
 $("#help-btn").addEventListener("click", () => $("#help").showModal());
 $("#new-task").addEventListener("click", () => openTask(null));
 // Projects panel: overlay on phones/tablets, a column on desktop that opens and closes (remembered).
