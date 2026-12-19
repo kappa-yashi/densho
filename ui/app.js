@@ -118,7 +118,7 @@ async function route() {
   pendingEdit = false;
   store.set("densho:last", target);
   $("#side").classList.remove("open");
-  $("#menu-btn").setAttribute("aria-expanded", "false");
+  syncMenu();
   renderChrome();
   await load();
 }
@@ -398,6 +398,8 @@ let palItems = [], palSel = 0, palTimer;
 function baseCommands() {
   return [
     { label: "new task", k: "n", run: () => openTask(null) },
+    { label: "projects panel: open / close", k: "p", run: toggleSide },
+    { label: "new project", k: "", run: () => $("#new-project").click() },
     ...VIEWS.map((v) => ({ label: `view: ${v}`, k: "v", run: () => go(state.slug, v) })),
     ...state.projects.map((p) => ({ label: `go: ${p.name}`, k: `${p.open_tasks} open`, run: () => go(p.slug) })),
     ...Object.keys(THEMES).map((t) => ({ label: `theme: ${t}`, k: "t", run: () => applyTheme(t) })),
@@ -447,7 +449,7 @@ document.addEventListener("keydown", (e) => {
   const k = e.key;
   const idx = state.projects.findIndex((p) => p.slug === state.slug);
   const actions = {
-    "/": openPalette, "?": () => $("#help").showModal(), n: () => openTask(null), t: nextTheme, r: () => refresh().then(() => toast("refreshed")),
+    "/": openPalette, "?": () => $("#help").showModal(), p: toggleSide, n: () => openTask(null), t: nextTheme, r: () => refresh().then(() => toast("refreshed")),
     v: () => go(state.slug, VIEWS[(VIEWS.indexOf(state.view) + 1) % VIEWS.length]),
     "[": () => idx > 0 && go(state.projects[idx - 1].slug), "]": () => idx < state.projects.length - 1 && go(state.projects[idx + 1].slug),
     h: () => moveFocus(-1, 0), l: () => moveFocus(1, 0), j: () => moveFocus(0, 1), k: () => moveFocus(0, -1),
@@ -465,7 +467,21 @@ document.addEventListener("keydown", (e) => {
 $("#theme-btn").addEventListener("click", nextTheme);
 $("#help-btn").addEventListener("click", () => $("#help").showModal());
 $("#new-task").addEventListener("click", () => openTask(null));
-$("#menu-btn").addEventListener("click", () => { const s = $("#side"); s.classList.toggle("open"); $("#menu-btn").setAttribute("aria-expanded", String(s.classList.contains("open"))); });
+// Projects panel: overlay on phones/tablets, a column on desktop that opens and closes (remembered).
+const mobile = () => matchMedia("(max-width: 900px)").matches;
+function sideOpen() { return mobile() ? $("#side").classList.contains("open") : !$("#app").classList.contains("side-closed"); }
+function syncMenu() { $("#menu-btn").setAttribute("aria-expanded", String(sideOpen())); }
+function toggleSide() {
+  if (mobile()) $("#side").classList.toggle("open");
+  else {
+    const closed = $("#app").classList.toggle("side-closed");
+    store.set("densho:side", closed ? "closed" : "open");
+  }
+  syncMenu();
+}
+$("#app").classList.toggle("side-closed", store.get("densho:side", "closed") === "closed");
+$("#menu-btn").addEventListener("click", toggleSide);
+matchMedia("(max-width: 900px)").addEventListener("change", syncMenu);
 document.addEventListener("click", (e) => { const s = $("#side"); if (s.classList.contains("open") && !s.contains(e.target) && e.target !== $("#menu-btn")) s.classList.remove("open"); });
 
 // live-ish: refresh when the tab comes back and every 45 s while visible (chat and Code write here too)

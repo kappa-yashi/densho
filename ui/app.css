@@ -101,7 +101,10 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .views a { color: var(--dim); text-decoration: none; padding: .25rem .55rem; border: 1px solid transparent; font-size: var(--t-view-tab); }
 .views a:hover { color: var(--text); }
 .views a[aria-current="page"] { color: var(--text); border-color: var(--line); background: var(--panel); }
-.menu { display: none; font-size: var(--t-menu); padding: .1rem .5rem; }
+.menu { font-size: var(--t-menu); padding: .1rem .5rem; }
+/* desktop: the projects column can be closed (state remembered per browser) */
+.app.side-closed { grid-template-columns: 1fr; }
+.app.side-closed .side { display: none; }
 .view { flex: 1; overflow: auto; padding: 1rem; outline: none; }
 
 /* ---------- board ---------- */
@@ -213,10 +216,10 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
 
 /* ---------- phones / tablets ---------- */
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; }
+  .app, .app.side-closed { grid-template-columns: 1fr; }
+  .app.side-closed .side { display: flex; }
   .side { position: fixed; inset: 0 auto 0 0; width: min(17rem, 85vw); z-index: 10; transform: translateX(-100%); transition: transform .18s; }
   .side.open { transform: none; }
-  .menu { display: inline-block; }
   .top { flex-wrap: wrap; gap: .4rem .5rem; padding: .45rem .6rem; }
   .title { flex: 1; min-width: 0; }
   .title .desc { display: none; }
