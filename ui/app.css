@@ -7,13 +7,63 @@
   --r: 0;
   color-scheme: dark;
 }
+/* KINSEI roles: one size per kind of element. Up to 2560 the px value; above, every size (and every rem)
+   grows linearly to ×1.0547 at 3840 (SCALE_AT_4K = 2700/2560). JetBrains Mono x-height 0.55: 15px reads as 15.9. */
+:root {
+  font-size: max(16px, calc(14.2500px + 0.06836vw)); /* root: the rem unit, follows the same law above 2K */
+  --t-body: max(15px, calc(13.3594px + 0.06409vw)); /* Κείμενο (βάση) — ό,τι δεν έχει δικό του ρόλο: κείμενα, κελιά, feed */
+  --t-brand-kanji: max(22px, calc(19.5938px + 0.09399vw)); /* Λογότυπο 伝書 — πάνω αριστερά στο sidebar και στο login */
+  --t-brand-word: max(12px, calc(10.6875px + 0.05127vw)); /* Λέξη densho — δίπλα στο 伝書 */
+  --t-project: max(15px, calc(13.3594px + 0.06409vw)); /* Όνομα project — λίστα projects στο sidebar */
+  --t-project-n: max(13px, calc(11.5781px + 0.05554vw)); /* Πλήθος ανοιχτών — αριθμός δίπλα σε κάθε project */
+  --t-side-btn: max(13px, calc(11.5781px + 0.05554vw)); /* Κουμπιά sidebar — + project, theme, keys, logout */
+  --t-title: max(18px, calc(16.0312px + 0.07690vw)); /* Τίτλος project — πάνω μπάρα */
+  --t-title-desc: max(13px, calc(11.5781px + 0.05554vw)); /* Περιγραφή project — δίπλα στον τίτλο */
+  --t-view-tab: max(14px, calc(12.4688px + 0.05981vw)); /* Καρτέλες προβολής — board · list · handoff · activity · decisions */
+  --t-button: max(14px, calc(12.4688px + 0.05981vw)); /* Κουμπιά — + task, Save, Cancel κ.λπ. */
+  --t-menu: max(20px, calc(17.8125px + 0.08545vw)); /* Κουμπί μενού ≡ — κινητό */
+  --t-col-head: max(12px, calc(10.6875px + 0.05127vw)); /* Τίτλος στήλης — ready / waiting / doing / blocked / closed */
+  --t-card: max(16px, calc(14.2500px + 0.06836vw)); /* Τίτλος κάρτας — κάρτες στο board */
+  --t-card-id: max(12px, calc(10.6875px + 0.05127vw)); /* Αριθμός κάρτας — #12 πριν τον τίτλο */
+  --t-card-meta: max(12px, calc(10.6875px + 0.05127vw)); /* Στοιχεία κάρτας — source, tags, ← εξαρτήσεις, χρόνος */
+  --t-empty: max(13px, calc(11.5781px + 0.05554vw)); /* Κενή στήλη — — όταν δεν έχει κάρτες */
+  --t-th: max(12px, calc(10.6875px + 0.05127vw)); /* Κεφαλίδα πίνακα — list: # p status title */
+  --t-td: max(15px, calc(13.3594px + 0.06409vw)); /* Γραμμή πίνακα — list: κάθε task */
+  --t-status: max(14px, calc(12.4688px + 0.05981vw)); /* Status — list: todo / doing / … */
+  --t-bar: max(13px, calc(11.5781px + 0.05554vw)); /* Μπάρα handoff — vN · source · πότε, Edit */
+  --t-editor: max(15px, calc(13.3594px + 0.06409vw)); /* Editor handoff — textarea όταν γράφεις */
+  --t-hist-head: max(12px, calc(10.6875px + 0.05127vw)); /* Τίτλος versions — δεξιά στο handoff */
+  --t-hist: max(13px, calc(11.5781px + 0.05554vw)); /* Λίστα versions — vN · source · πότε */
+  --t-h1: max(24px, calc(21.3750px + 0.10254vw)); /* Handoff h1 — κείμενο handoff */
+  --t-h2: max(20px, calc(17.8125px + 0.08545vw)); /* Handoff h2 — κείμενο handoff */
+  --t-h3: max(18px, calc(16.0312px + 0.07690vw)); /* Handoff h3 — κείμενο handoff */
+  --t-h4: max(16px, calc(14.2500px + 0.06836vw)); /* Handoff h4 — κείμενο handoff */
+  --t-prose-table: max(15px, calc(13.3594px + 0.06409vw)); /* Πίνακας στο handoff — markdown πίνακες */
+  --t-feed-when: max(12px, calc(10.6875px + 0.05127vw)); /* Χρόνος activity — πριν από κάθε γραμμή */
+  --t-feed-kind: max(12px, calc(10.6875px + 0.05127vw)); /* Είδος activity — note / task / session / handoff / decision */
+  --t-decision: max(16px, calc(14.2500px + 0.06836vw)); /* Τίτλος απόφασης — decisions */
+  --t-decision-b: max(15px, calc(13.3594px + 0.06409vw)); /* Κείμενο απόφασης — decisions */
+  --t-meta: max(12px, calc(10.6875px + 0.05127vw)); /* Πηγή · χρόνος απόφασης — κάτω από κάθε απόφαση */
+  --t-dlg-head: max(13px, calc(11.5781px + 0.05554vw)); /* Κεφαλίδα διαλόγου — #12 · project · created … */
+  --t-label: max(13px, calc(11.5781px + 0.05554vw)); /* Ετικέτα πεδίου — title, status, tags … */
+  --t-input: max(15px, calc(13.3594px + 0.06409vw)); /* Πεδία — inputs, select, textarea */
+  --t-notes: max(15px, calc(13.3594px + 0.06409vw)); /* Ιστορικό task — κάτω στο task dialog */
+  --t-err: max(14px, calc(12.4688px + 0.05981vw)); /* Μήνυμα λάθους — κόκκινο κάτω από φόρμες */
+  --t-palette: max(16px, calc(14.2500px + 0.06836vw)); /* Palette: πεδίο — / πάνω στο παράθυρο */
+  --t-pal-item: max(15px, calc(13.3594px + 0.06409vw)); /* Palette: γραμμή — εντολές και αποτελέσματα */
+  --t-pal-k: max(13px, calc(11.5781px + 0.05554vw)); /* Palette: υπόδειξη — δεξιά σε κάθε γραμμή */
+  --t-keys: max(15px, calc(13.3594px + 0.06409vw)); /* Πλήκτρα — βοήθεια ? */
+  --t-toast: max(14px, calc(12.4688px + 0.05981vw)); /* Toast — μήνυμα κάτω στο κέντρο */
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { background: var(--bg); color: var(--text); font: 400 14px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+body { background: var(--bg); color: var(--text); font: 400 var(--t-body)/1.55 var(--font); -webkit-font-smoothing: antialiased; }
 b, strong, h1, h2, h3, h4, th { font-weight: 400; }
 [hidden] { display: none !important; }
 a { color: var(--link); }
 button, input, select, textarea { font: inherit; color: inherit; }
+button { font-size: var(--t-button); }
+input, select, textarea { font-size: var(--t-input); }
 :focus-visible { outline: 1px solid var(--primary); outline-offset: 2px; }
 
 button { background: transparent; border: 1px solid var(--line); padding: .35rem .7rem; cursor: pointer; border-radius: var(--r); }
@@ -22,132 +72,133 @@ button.primary { background: var(--primary); border-color: var(--primary); color
 button.primary:hover { filter: brightness(1.1); }
 button.ghost { border-color: transparent; color: var(--dim); }
 button.ghost:hover { color: var(--text); border-color: var(--line); }
-button.small { padding: .2rem .45rem; font-size: 12px; }
+button.small { padding: .2rem .45rem; font-size: var(--t-side-btn); }
 input, select, textarea { width: 100%; background: var(--bg2); border: 1px solid var(--line); padding: .45rem .55rem; border-radius: var(--r); }
 textarea { resize: vertical; line-height: 1.5; }
-label { display: block; margin: .7rem 0 .25rem; font-size: 12px; color: var(--dim); text-transform: lowercase; }
+label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color: var(--dim); text-transform: lowercase; }
 .dim { color: var(--dim); }
-.err { color: var(--primary); min-height: 1em; margin: .4rem 0 0; font-size: 13px; }
+.err { color: var(--primary); min-height: 1em; margin: .4rem 0 0; font-size: var(--t-err); }
 
 /* ---------- layout ---------- */
 .app { display: grid; grid-template-columns: 15rem 1fr; height: 100dvh; }
 .side { border-right: 1px solid var(--line); background: var(--bg2); display: flex; flex-direction: column; min-height: 0; }
 .brand { display: flex; gap: .55rem; align-items: baseline; padding: .9rem 1rem .7rem; color: var(--primary); }
-.brand .kanji { font-size: 1.35rem; }
-.brand .word { letter-spacing: .25em; text-transform: uppercase; font-size: 11px; color: var(--dim); }
+.brand .kanji { font-size: var(--t-brand-kanji); }
+.brand .word { letter-spacing: .25em; text-transform: uppercase; font-size: var(--t-brand-word); color: var(--dim); }
 .projects { flex: 1; overflow: auto; padding: .2rem 0; }
-.projects a { display: flex; justify-content: space-between; gap: .5rem; padding: .32rem 1rem; color: var(--text); text-decoration: none; border-left: 2px solid transparent; }
+.projects a { font-size: var(--t-project); display: flex; justify-content: space-between; gap: .5rem; padding: .32rem 1rem; color: var(--text); text-decoration: none; border-left: 2px solid transparent; }
 .projects a:hover { background: var(--panel); }
 .projects a[aria-current="page"] { border-left-color: var(--primary); background: var(--panel); color: var(--primary); }
-.projects .n { color: var(--dim); font-size: 12px; }
+.projects .n { color: var(--dim); font-size: var(--t-project-n); }
 #new-project { margin: .3rem 1rem; align-self: flex-start; }
 .side-foot { display: flex; flex-wrap: wrap; gap: .2rem; padding: .6rem .7rem; border-top: 1px solid var(--line); }
 
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .top { display: flex; align-items: center; gap: .8rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
-.title { font-size: 15px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.title .desc { color: var(--dim); font-size: 12px; margin-left: .6rem; }
+.title { font-size: var(--t-title); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title .desc { color: var(--dim); font-size: var(--t-title-desc); margin-left: .6rem; }
 .views { display: flex; gap: .1rem; margin-left: auto; }
-.views a { color: var(--dim); text-decoration: none; padding: .25rem .55rem; border: 1px solid transparent; font-size: 13px; }
+.views a { color: var(--dim); text-decoration: none; padding: .25rem .55rem; border: 1px solid transparent; font-size: var(--t-view-tab); }
 .views a:hover { color: var(--text); }
 .views a[aria-current="page"] { color: var(--text); border-color: var(--line); background: var(--panel); }
-.menu { display: none; font-size: 18px; padding: .1rem .5rem; }
+.menu { display: none; font-size: var(--t-menu); padding: .1rem .5rem; }
 .view { flex: 1; overflow: auto; padding: 1rem; outline: none; }
 
 /* ---------- board ---------- */
 .board { display: grid; grid-template-columns: repeat(5, minmax(14rem, 1fr)); gap: .8rem; align-items: start; min-height: 100%; }
 .col { border: 1px solid var(--line); background: var(--panel); min-width: 0; }
-.col > h2 { display: flex; justify-content: space-between; margin: 0; padding: .45rem .7rem; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); border-bottom: 1px solid var(--line); }
+.col > h2 { display: flex; justify-content: space-between; margin: 0; padding: .45rem .7rem; font-size: var(--t-col-head); text-transform: uppercase; letter-spacing: .12em; color: var(--dim); border-bottom: 1px solid var(--line); }
 .col.doing > h2 { color: var(--warm); }
 .col.blocked > h2 { color: var(--primary); }
 .col.done > h2 { color: var(--good); }
 .cards { list-style: none; margin: 0; padding: .45rem; display: flex; flex-direction: column; gap: .45rem; }
-.card-t { border: 1px solid var(--line); background: var(--bg); padding: .5rem .6rem .5rem .75rem; cursor: pointer; position: relative; }
+.card-t { font-size: var(--t-card); border: 1px solid var(--line); background: var(--bg); padding: .5rem .6rem .5rem .75rem; cursor: pointer; position: relative; }
 .card-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--line); }
 .card-t.p0::before { background: var(--primary); }
 .card-t.p1::before { background: var(--warm); }
 .card-t.p2::before { background: var(--dim); }
 .card-t:hover { border-color: var(--dim); }
 .card-t.focused { border-color: var(--primary); }
-.card-t .meta { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; font-size: 11px; color: var(--dim); margin-top: .3rem; }
-.card-t .id { color: var(--dim); font-size: 11px; margin-right: .35rem; }
+.card-t .meta { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; font-size: var(--t-card-meta); color: var(--dim); margin-top: .3rem; }
+.card-t .id { color: var(--dim); font-size: var(--t-card-id); margin-right: .35rem; }
 .card-t.closed { opacity: .6; }
-.chip { border: 1px solid var(--line); padding: 0 .35rem; font-size: 11px; color: var(--dim); }
+.chip { border: 1px solid var(--line); padding: 0 .35rem; font-size: var(--t-card-meta); color: var(--dim); }
 .chip.wait { color: var(--warm); border-color: color-mix(in srgb, var(--warm) 40%, var(--line)); }
 .chip.src { text-transform: uppercase; letter-spacing: .08em; }
-.empty { color: var(--dim); font-size: 12px; padding: .5rem .3rem; }
+.empty { color: var(--dim); font-size: var(--t-empty); padding: .5rem .3rem; }
 
 /* ---------- list ---------- */
 .list-tools { display: flex; gap: .6rem; margin-bottom: .7rem; align-items: center; }
 .list-tools input { max-width: 22rem; }
 .list-tools select { width: auto; }
-table.tasks { width: 100%; border-collapse: collapse; font-size: 13px; }
-table.tasks th { text-align: left; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; padding: .35rem .5rem; border-bottom: 1px solid var(--line); }
+table.tasks { width: 100%; border-collapse: collapse; font-size: var(--t-td); }
+table.tasks th { text-align: left; color: var(--dim); font-size: var(--t-th); text-transform: uppercase; letter-spacing: .1em; padding: .35rem .5rem; border-bottom: 1px solid var(--line); }
 table.tasks td { padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.tasks tr { cursor: pointer; }
 table.tasks tbody tr:hover, table.tasks tr.focused { background: var(--panel); }
 table.tasks tr.focused td:first-child { box-shadow: inset 2px 0 var(--primary); }
-.st { font-size: 12px; }
+.st { font-size: var(--t-status); }
 .st.doing { color: var(--warm); } .st.blocked { color: var(--primary); } .st.done { color: var(--good); } .st.dropped { color: var(--dim); text-decoration: line-through; }
 
 /* ---------- handoff / prose ---------- */
 .handoff { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: 1.2rem; max-width: 72rem; }
-.handoff-bar { display: flex; gap: .6rem; align-items: center; margin-bottom: .8rem; color: var(--dim); font-size: 12px; }
+.handoff-bar { display: flex; gap: .6rem; align-items: center; margin-bottom: .8rem; color: var(--dim); font-size: var(--t-bar); }
 .handoff-bar .grow { flex: 1; }
-.handoff textarea { min-height: 65vh; font-size: 13px; }
-.hist { border-left: 1px solid var(--line); padding-left: .8rem; font-size: 12px; }
-.hist h3 { margin: 0 0 .4rem; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+.handoff textarea { min-height: 65vh; font-size: var(--t-editor); }
+.hist { border-left: 1px solid var(--line); padding-left: .8rem; font-size: var(--t-hist); }
+.hist h3 { margin: 0 0 .4rem; color: var(--dim); font-size: var(--t-hist-head); text-transform: uppercase; letter-spacing: .12em; }
 .hist button { display: block; width: 100%; text-align: left; border: 0; padding: .2rem .3rem; color: var(--dim); }
 .hist button[aria-current="true"] { color: var(--primary); }
 .prose { max-width: 48rem; }
 .prose h1, .prose h2, .prose h3, .prose h4 { margin: 1.3rem 0 .5rem; line-height: 1.3; }
-.prose h1 { font-size: 18px; color: var(--primary); }
-.prose h2 { font-size: 15px; color: var(--warm); }
-.prose h3 { font-size: 14px; color: var(--link); }
+.prose h4 { font-size: var(--t-h4); }
+.prose h1 { font-size: var(--t-h1); color: var(--primary); }
+.prose h2 { font-size: var(--t-h2); color: var(--warm); }
+.prose h3 { font-size: var(--t-h3); color: var(--link); }
 .prose p, .prose ul, .prose ol { margin: .5rem 0; }
 .prose ul, .prose ol { padding-left: 1.3rem; }
-.prose code { background: var(--panel); border: 1px solid var(--line); padding: 0 .25rem; font-size: 12.5px; }
-.prose pre { background: var(--panel); border: 1px solid var(--line); padding: .7rem; overflow: auto; }
+.prose code { background: var(--panel); border: 1px solid var(--line); padding: 0 .25rem; font-size: 1em; }
+.prose pre { font-size: var(--t-body); background: var(--panel); border: 1px solid var(--line); padding: .7rem; overflow: auto; }
 .prose pre code { border: 0; padding: 0; }
 .prose blockquote { border-left: 2px solid var(--line); margin: .6rem 0; padding-left: .8rem; color: var(--dim); }
-.prose table { border-collapse: collapse; font-size: 13px; margin: .6rem 0; }
+.prose table { border-collapse: collapse; font-size: var(--t-prose-table); margin: .6rem 0; }
 .prose th, .prose td { border: 1px solid var(--line); padding: .25rem .5rem; text-align: left; }
 .prose hr { border: 0; border-top: 1px solid var(--line); }
 
 /* ---------- feed / decisions ---------- */
 .feed { list-style: none; margin: 0; padding: 0; max-width: 56rem; }
-.feed li { display: grid; grid-template-columns: 7.5rem 5.5rem 1fr; gap: .7rem; padding: .45rem 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-.feed .when { color: var(--dim); font-size: 12px; }
-.feed .kind { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.feed li { display: grid; grid-template-columns: 7.5rem 5.5rem 1fr; gap: .7rem; padding: .45rem 0; border-bottom: 1px solid var(--line); font-size: var(--t-body); }
+.feed .when { color: var(--dim); font-size: var(--t-feed-when); }
+.feed .kind { font-size: var(--t-feed-kind); text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
 .feed .kind.session { color: var(--good); } .feed .kind.handoff { color: var(--link); } .feed .kind.decision { color: var(--warm); }
 .feed .text { white-space: pre-wrap; color: var(--dim); margin-top: .15rem; }
 .feed a { color: var(--text); text-decoration: none; }
 .feed a:hover { color: var(--primary); }
 .decisions { max-width: 52rem; }
 .decision { border: 1px solid var(--line); background: var(--panel); padding: .6rem .8rem; margin-bottom: .6rem; }
-.decision .t { color: var(--warm); }
-.decision .b { color: var(--dim); white-space: pre-wrap; margin-top: .3rem; font-size: 13px; }
-.decision .m { color: var(--dim); font-size: 11px; margin-top: .3rem; }
+.decision .t { color: var(--warm); font-size: var(--t-decision); }
+.decision .b { color: var(--dim); white-space: pre-wrap; margin-top: .3rem; font-size: var(--t-decision-b); }
+.decision .m { color: var(--dim); font-size: var(--t-meta); margin-top: .3rem; }
 .add-decision { border: 1px dashed var(--line); padding: .6rem .8rem; margin-bottom: 1rem; }
 
 /* ---------- dialogs ---------- */
 dialog.dlg { width: min(44rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); background: var(--bg); color: var(--text); border: 1px solid var(--line); padding: 1rem 1.1rem; }
 dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent); }
-.dlg-head { display: flex; justify-content: space-between; align-items: center; color: var(--dim); font-size: 12px; }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; color: var(--dim); font-size: var(--t-dlg-head); }
 .dlg-head .x { padding: .1rem .4rem; }
 .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .6rem; }
 .dlg-actions { display: flex; gap: .5rem; margin-top: .9rem; }
-.notes { margin-top: 1rem; border-top: 1px solid var(--line); font-size: 12px; }
+.notes { margin-top: 1rem; border-top: 1px solid var(--line); font-size: var(--t-notes); }
 .notes:empty { display: none; }
 .notes p { margin: .45rem 0; color: var(--dim); }
 .notes .who { color: var(--text); }
 .palette { padding: 0; width: min(36rem, calc(100vw - 1.5rem)); margin-top: 12vh; }
-.palette input { border: 0; border-bottom: 1px solid var(--line); padding: .8rem 1rem; background: var(--bg); }
+.palette input { font-size: var(--t-palette); border: 0; border-bottom: 1px solid var(--line); padding: .8rem 1rem; background: var(--bg); }
 .pal-list { list-style: none; margin: 0; padding: .3rem 0; max-height: 50vh; overflow: auto; }
-.pal-list li { padding: .4rem 1rem; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; }
-.pal-list li .k { color: var(--dim); font-size: 12px; }
+.pal-list li { font-size: var(--t-pal-item); padding: .4rem 1rem; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; }
+.pal-list li .k { color: var(--dim); font-size: var(--t-pal-k); }
 .pal-list li[aria-selected="true"] { background: var(--panel); color: var(--primary); }
-.keys { display: grid; grid-template-columns: 6rem 1fr; gap: .35rem .8rem; margin: .8rem 0 .2rem; font-size: 13px; }
+.keys { display: grid; grid-template-columns: 6rem 1fr; gap: .35rem .8rem; margin: .8rem 0 .2rem; font-size: var(--t-keys); }
 .keys dt { color: var(--primary); }
 .keys dd { margin: 0; color: var(--dim); }
 
@@ -156,7 +207,7 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
 .login .card { width: 100%; max-width: 22rem; border: 1px solid var(--line); background: var(--panel); padding: 1.2rem; }
 .login .brand { padding: 0 0 .5rem; }
 .login button { width: 100%; margin-top: .7rem; }
-.toast { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: .45rem .9rem; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.toast { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: .45rem .9rem; font-size: var(--t-toast); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .toast.on { opacity: 1; }
 .toast.bad { border-color: var(--primary); color: var(--primary); }
 
