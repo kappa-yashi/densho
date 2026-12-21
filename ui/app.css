@@ -114,7 +114,7 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .board { display: grid; grid-template-columns: repeat(5, minmax(14rem, 1fr)); grid-template-rows: minmax(0, 1fr); gap: .8rem; align-items: start; flex: 1; min-height: 0; overflow-x: auto; }
 .col { border: 1px solid var(--line); background: var(--panel); min-width: 0; max-height: 100%; display: flex; flex-direction: column; min-height: 0; }
 /* Status colours: fixed, the same in every theme. Strong fields with black text, so they read on dark and light themes alike. */
-:root { --s-ready: #1fd65f; --s-waiting: #ff9f1a; --s-doing: #2f80ff; --s-blocked: #ff2d55; --s-closed: #b07cff; --s-dropped: #9a9a9a; }
+:root { --s-ready: #2f80ff; --s-waiting: #ff9f1a; --s-doing: #b07cff; --s-blocked: #ff2d55; --s-closed: #1fd65f; --s-dropped: #9a9a9a; }
 .col > h2 { display: flex; justify-content: space-between; margin: 0; padding: .45rem .7rem; font-size: var(--t-col-head); text-transform: uppercase; letter-spacing: .12em; color: #000; background: var(--s); }
 .col.ready { --s: var(--s-ready); } .col.waiting { --s: var(--s-waiting); } .col.doing { --s: var(--s-doing); }
 .col.blocked { --s: var(--s-blocked); } .col.done { --s: var(--s-closed); }

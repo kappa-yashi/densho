@@ -4,13 +4,13 @@ import { md } from "/ui/md.js";
 const $ = (s, el = document) => el.querySelector(s);
 const VIEWS = ["board", "list", "handoff", "activity", "decisions"];
 const STATUSES = ["todo", "doing", "blocked", "done", "dropped"];
-// "todo" is how a task is stored; on screen it is "ready" or "waiting" (open dependencies), like the board columns.
+// "todo" is how a task is stored; on screen it is "to do" or "waiting" (open dependencies), like the board columns.
 function shown(t) {
   if (t.status !== "todo") return t.status;
   const waits = t.waiting_on ? t.waiting_on.length > 0 : (state.ctx?.tasks?.waiting ?? []).some((w) => w.id === t.id);
   return waits ? "waiting" : "ready";
 }
-const statusName = (s) => (s === "todo" ? "ready" : s);
+const statusName = (s) => (s === "todo" || s === "ready" ? "to do" : s);
 // Same list, names and colours as kappayashi.page (src/config/themes.ts). First = default.
 const THEMES = {
   "kappa": { name: "kappa.yashi", bg: "#001015", bg2: "#00090d", panel: "#010d11", raise: "#032129", text: "#e4f1f5", dim: "#74a8b7", line: "#002730", primary: "#f36358", link: "#16f6a1", warm: "#9e7335", good: "#5bbd74", scheme: "dark" },
@@ -196,7 +196,7 @@ function render() {
 function boardColumns() {
   const t = state.ctx.tasks;
   return [
-    { key: "ready", name: "ready", items: t.ready },
+    { key: "ready", name: "to do", items: t.ready },
     { key: "waiting", name: "waiting", items: t.waiting },
     { key: "doing", name: "doing", items: t.doing },
     { key: "blocked", name: "blocked", items: t.blocked },
@@ -267,14 +267,14 @@ function renderList() {
   const rows = state.tasks.filter((t) => !f || `${t.id} ${t.title} ${t.tags.join(" ")} ${t.body}`.toLowerCase().includes(f));
   const filter = h("input", { placeholder: "filter…", value: state.listFilter, "aria-label": "Filter tasks" });
   filter.addEventListener("input", () => { state.listFilter = filter.value; const pos = filter.selectionStart; render(); const nf = $(".list-tools input"); nf.focus(); nf.setSelectionRange(pos, pos); });
-  const sel = h("select", { "aria-label": "Status filter" }, ["open", "all", ...STATUSES].map((s) => h("option", { value: s, selected: s === state.listStatus }, s === "todo" ? "ready + waiting" : s)));
+  const sel = h("select", { "aria-label": "Status filter" }, ["open", "all", ...STATUSES].map((s) => h("option", { value: s, selected: s === state.listStatus }, s === "todo" ? "to do + waiting" : s)));
   sel.addEventListener("change", async () => { state.listStatus = sel.value; await load(); });
   return h("div", {},
     h("div", { class: "list-tools" }, filter, sel, h("span", { class: "dim" }, `${rows.length} tasks`)),
     h("table", { class: "tasks" },
       h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "p"), h("th", {}, "status"), h("th", {}, "title"), h("th", { class: "hide-sm" }, "tags"), h("th", { class: "hide-sm" }, "updated"))),
       h("tbody", {}, rows.map((t) => h("tr", { "data-id": t.id, onclick: () => openTask(t.id) },
-        h("td", { class: "dim" }, t.id), h("td", {}, t.priority), h("td", {}, h("span", { class: `st ${shown(t)}` }, shown(t))),
+        h("td", { class: "dim" }, t.id), h("td", {}, t.priority), h("td", {}, h("span", { class: `st ${shown(t)}` }, statusName(shown(t)))),
         h("td", {}, t.title), h("td", { class: "hide-sm dim" }, t.tags.join(", ")), h("td", { class: "hide-sm dim" }, ago(t.updated_at)))))));
 }
 
@@ -364,13 +364,13 @@ async function openTask(id) {
   editingId = id;
   $("#task-err").textContent = "";
   const f = $("#task-form");
-  f.reset(); f.status.querySelector('[value="todo"]').textContent = "ready";
+  f.reset(); f.status.querySelector('[value="todo"]').textContent = "to do";
   $("#task-notes").replaceChildren();
   if (id) {
     try {
       const t = await api(`/tasks/${id}`);
       $("#task-head").textContent = `#${t.id} · ${t.project} · created ${ago(t.created_at)} by ${t.source}`;
-      f.title.value = t.title; f.status.value = t.status; f.status.querySelector('[value="todo"]').textContent = t.depends_on.some((d) => (state.ctx?.tasks?.waiting ?? []).some((w) => w.id === t.id)) ? "waiting" : "ready"; f.priority.value = String(t.priority);
+      f.title.value = t.title; f.status.value = t.status; f.status.querySelector('[value="todo"]').textContent = t.depends_on.some((d) => (state.ctx?.tasks?.waiting ?? []).some((w) => w.id === t.id)) ? "waiting" : "to do"; f.priority.value = String(t.priority);
       f.deps.value = t.depends_on.join(", "); f.tags.value = t.tags.join(", "); f.body.value = t.body;
       $("#task-notes").replaceChildren(...t.notes.slice().reverse().map((n) => h("p", {}, h("span", { class: "who" }, `${n.source} · ${ago(n.created_at)}  `), n.body)));
     } catch (e) { toast(e.message, true); return; }
