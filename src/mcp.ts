@@ -125,8 +125,8 @@ const tools: Tool[] = [
   },
   {
     name: "search", title: "Search", annotations: RO,
-    description: "Substring search over tasks, decisions and session summaries.",
-    inputSchema: obj({ query: str("Text to find", { minLength: 2 }), project: str("Limit to one project") }, ["query"]),
+    description: "Search tasks (title, body, tags), decisions and session summaries. Task numbers (\"107\", \"#107 #112\") return those tasks first, in any project.",
+    inputSchema: obj({ query: str("Text or task numbers to find", { minLength: 1 }), project: str("Limit to one project") }, ["query"]),
     run: (a) => S.search(a.query, a.project),
   },
 ];

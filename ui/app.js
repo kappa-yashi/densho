@@ -488,7 +488,7 @@ function filterPalette() {
   if (q.length >= 2) palTimer = setTimeout(async () => {
     try {
       const r = await api(`/search?q=${encodeURIComponent(q)}`);
-      const hits = r.tasks.map((t) => ({ label: `#${t.id} ${t.title}`, k: `${t.project} · ${t.status}`, run: async () => { if (t.project !== state.slug) go(t.project); openTask(t.id); } }));
+      const hits = r.tasks.map((t) => ({ label: `#${t.id} ${t.title}`, k: `${t.project} · ${statusName(shown(t))}`, run: async () => { if (t.project !== state.slug) go(t.project); openTask(t.id); } }));
       if (palInput.value.trim().toLowerCase() === q) { palItems = [...base.slice(0, 30), ...hits]; paintPalette(); }
     } catch { /* ignore */ }
   }, 180);
@@ -503,6 +503,54 @@ palInput.addEventListener("keydown", (e) => {
 });
 pal.addEventListener("click", (e) => { if (e.target === pal) pal.close(); });
 
+// ---------- search (task numbers or words, all projects) ----------
+const sDlg = $("#search"), sInput = $("#search-input"), sList = $("#search-list"), sHint = $("#search-hint");
+const HINT = sHint.textContent;
+let sItems = [], sSel = 0, sTimer, sSeq = 0;
+function paintSearch() {
+  sList.replaceChildren(...sItems.map((t, i) => {
+    const st = shown(t);
+    const proj = state.projects.find((p) => p.slug === t.project)?.name ?? t.project;
+    return h("li", { role: "option", class: st, "aria-selected": i === sSel ? "true" : "false", onclick: () => pickSearch(i) },
+      h("div", { class: "r-t" }, h("span", { class: "id" }, `#${t.id}`), t.title),
+      h("div", { class: "r-m" }, h("span", { class: `st ${st}` }, statusName(st)), h("span", {}, proj),
+        ...(t.waiting_on ?? []).map((d) => h("span", {}, `waits on #${d}`)), h("span", { title: t.updated_at }, ago(t.updated_at))));
+  }));
+  sList.children[sSel]?.scrollIntoView({ block: "nearest" });
+}
+function runSearch() {
+  const q = sInput.value.trim();
+  clearTimeout(sTimer);
+  if (!q) { sItems = []; sHint.textContent = HINT; paintSearch(); return; }
+  const numeric = /^[\s,#\d]+$/.test(q);
+  if (!numeric && q.length < 2) return;
+  const seq = ++sSeq;
+  sTimer = setTimeout(async () => {
+    try {
+      const r = await api(`/search?q=${encodeURIComponent(q)}`);
+      if (seq !== sSeq) return;
+      sItems = r.tasks; sSel = 0;
+      sHint.textContent = sItems.length ? "" : numeric ? "No task with that number." : "Nothing found.";
+      paintSearch();
+    } catch (e) { sHint.textContent = e.message; }
+  }, numeric ? 60 : 180);
+}
+function openSearch() { sInput.value = ""; runSearch(); sDlg.showModal(); sInput.focus(); }
+async function pickSearch(i) {
+  const t = sItems[i]; if (!t) return;
+  sDlg.close();
+  if (t.project !== state.slug) await go(t.project);
+  openTask(t.id);
+}
+sInput.addEventListener("input", runSearch);
+sInput.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown") { e.preventDefault(); sSel = Math.min(sSel + 1, sItems.length - 1); paintSearch(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); sSel = Math.max(sSel - 1, 0); paintSearch(); }
+  else if (e.key === "Enter") { e.preventDefault(); pickSearch(sSel); }
+});
+sDlg.addEventListener("click", (e) => { if (e.target === sDlg) sDlg.close(); });
+$("#search-btn").addEventListener("click", openSearch);
+
 // ---------- keys ----------
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -512,7 +560,7 @@ document.addEventListener("keydown", (e) => {
   const k = e.key;
   const idx = state.projects.findIndex((p) => p.slug === state.slug);
   const actions = {
-    "/": openPalette, "?": () => $("#help").showModal(), p: toggleSide, n: () => openTask(null), t: nextTheme, r: () => refresh().then(() => toast("refreshed")),
+    "/": openPalette, s: openSearch, "?": () => $("#help").showModal(), p: toggleSide, n: () => openTask(null), t: nextTheme, r: () => refresh().then(() => toast("refreshed")),
     v: () => go(state.slug, VIEWS[(VIEWS.indexOf(state.view) + 1) % VIEWS.length]),
     "[": () => idx > 0 && go(state.projects[idx - 1].slug), "]": () => idx < state.projects.length - 1 && go(state.projects[idx + 1].slug),
     h: () => moveFocus(-1, 0), l: () => moveFocus(1, 0), j: () => moveFocus(0, 1), k: () => moveFocus(0, -1),

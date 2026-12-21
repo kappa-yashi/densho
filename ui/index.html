@@ -29,6 +29,7 @@
       <button type="button" class="ghost menu" id="menu-btn" aria-label="Projects (p)" title="Projects (p)" aria-controls="side" aria-expanded="false">≡</button>
       <h1 id="title" class="title"></h1>
       <nav class="views" id="views" aria-label="Views"></nav>
+      <button type="button" class="ghost find" id="search-btn" title="Search tasks (s)" aria-label="Search tasks (s)">⌕ search</button>
       <button type="button" class="primary" id="new-task" title="New task (n)">+ task</button>
     </header>
     <section id="view" class="view" tabindex="-1"></section>
@@ -85,10 +86,17 @@
   </form>
 </dialog>
 
+<dialog id="search" class="dlg search" aria-label="Search tasks">
+  <input id="search-input" type="search" placeholder="#107 or words…" autocomplete="off" enterkeyhint="search" aria-label="Task number or words" aria-controls="search-list">
+  <p id="search-hint" class="search-hint">Type a task number (107, #107, #107 #112) or words from the title, text or tags. All projects.</p>
+  <ul id="search-list" class="search-list" role="listbox" aria-label="Results"></ul>
+</dialog>
+
 <dialog id="help" class="dlg">
   <header class="dlg-head"><span>Keys</span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
   <dl class="keys">
-    <dt>/</dt><dd>command palette &amp; search</dd>
+    <dt>s</dt><dd>search tasks by number or words</dd>
+    <dt>/</dt><dd>command palette</dd>
     <dt>h j k l</dt><dd>move between columns / cards</dd>
     <dt>Enter</dt><dd>open the focused task</dd>
     <dt>1–5</dt><dd>set status: to do · doing · blocked · done · dropped</dd>

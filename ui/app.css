@@ -51,6 +51,11 @@
   --t-err: max(14px, calc(12.4688px + 0.05981vw)); /* Μήνυμα λάθους — κόκκινο κάτω από φόρμες */
   --t-palette: max(16px, calc(14.2500px + 0.06836vw)); /* Palette: πεδίο — / πάνω στο παράθυρο */
   --t-pal-item: max(15px, calc(13.3594px + 0.06409vw)); /* Palette: γραμμή — εντολές και αποτελέσματα */
+  --t-search-input: max(16px, calc(14.2500px + 0.06836vw)); /* Search: πεδίο — αριθμός task ή λέξεις */
+  --t-search-hint: max(14px, calc(12.4688px + 0.05981vw)); /* Search: οδηγία — κάτω από το πεδίο */
+  --t-search-title: max(15px, calc(13.3594px + 0.06409vw)); /* Search: τίτλος αποτελέσματος — #αριθμός και τίτλος */
+  --t-search-meta: max(13px, calc(11.5781px + 0.05554vw)); /* Search: στοιχεία αποτελέσματος — project, κατάσταση, πότε */
+  --t-search-btn: max(14px, calc(12.4688px + 0.05981vw)); /* Top bar: κουμπί search */
   --t-pal-k: max(13px, calc(11.5781px + 0.05554vw)); /* Palette: υπόδειξη — δεξιά σε κάθε γραμμή */
   --t-keys: max(15px, calc(13.3594px + 0.06409vw)); /* Πλήκτρα — βοήθεια ? */
   --t-toast: max(14px, calc(12.4688px + 0.05981vw)); /* Toast — μήνυμα κάτω στο κέντρο */
@@ -212,6 +217,21 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
 .pal-list li { font-size: var(--t-pal-item); padding: .4rem 1rem; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; }
 .pal-list li .k { color: var(--dim); font-size: var(--t-pal-k); }
 .pal-list li[aria-selected="true"] { background: var(--panel); color: var(--primary); }
+.find { font-size: var(--t-search-btn); padding: .25rem .6rem; }
+.search { padding: 0; width: min(40rem, calc(100vw - 1.5rem)); margin-top: 10vh; }
+.search input { font-size: var(--t-search-input); border: 0; border-bottom: 1px solid var(--line); padding: .8rem 1rem; background: var(--bg); width: 100%; box-sizing: border-box; }
+.search-hint { font-size: var(--t-search-hint); color: var(--dim); margin: 0; padding: .6rem 1rem; }
+.search-hint:empty { display: none; }
+.search-list { list-style: none; margin: 0; padding: 0 0 .3rem; max-height: 60vh; overflow: auto; overscroll-behavior: contain; }
+.search-list li { padding: .5rem 1rem .5rem calc(1rem - 4px); border-left: 4px solid var(--s, var(--line)); cursor: pointer; }
+.search-list li[aria-selected="true"] { background: var(--panel); }
+.search-list .r-t { font-size: var(--t-search-title); }
+.search-list .r-t .id { color: var(--dim); margin-right: .35rem; }
+.search-list li[aria-selected="true"] .r-t { color: var(--primary); }
+.search-list .r-m { font-size: var(--t-search-meta); color: var(--dim); display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: center; margin-top: .15rem; }
+.search-list .r-m .st { font-size: var(--t-search-meta); }
+.search-list li.ready { --s: var(--s-ready); } .search-list li.waiting { --s: var(--s-waiting); } .search-list li.doing { --s: var(--s-doing); }
+.search-list li.blocked { --s: var(--s-blocked); } .search-list li.done { --s: var(--s-closed); } .search-list li.dropped { --s: var(--s-dropped); }
 .keys { display: grid; grid-template-columns: 6rem 1fr; gap: .35rem .8rem; margin: .8rem 0 .2rem; font-size: var(--t-keys); }
 .keys dt { color: var(--primary); }
 .keys dd { margin: 0; color: var(--dim); }

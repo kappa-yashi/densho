@@ -265,11 +265,22 @@ export function search(q: string, project?: string) {
   if (project) requireProject(project);
   const like = `%${q.replace(/[\\%_]/g, (m) => "\\" + m)}%`;
   const pf = project ? "AND project = ?" : "";
-  const a = project ? [like, like, project] : [like, like];
+  const a = project ? [like, like, like, project] : [like, like, like];
+  // "107", "#107" or "#107 #112": those tasks by number first, then the text matches.
+  const ids = /^[\s,#\d]+$/.test(q) ? [...new Set((q.match(/\d+/g) ?? []).map(Number))].slice(0, 30) : [];
+  const byId = ids.map((id) => db.query(`SELECT * FROM tasks WHERE id = ? ${pf}`).get(...(project ? [id, project] : [id])) as TaskRow | null).filter((r): r is TaskRow => !!r);
+  // For numbers, the rest are tasks that wait on them or mention "#107"; for words, title/body/tags matches.
+  const text = ids.length
+    ? ids.flatMap((id) => (db.query(`SELECT * FROM tasks WHERE (title LIKE ? OR body LIKE ? OR depends_on LIKE ?) ${pf} ORDER BY id DESC LIMIT 60`)
+        .all(...[`%#${id}%`, `%#${id}%`, `%${id}%`, ...(project ? [project] : [])]) as TaskRow[])
+        .filter((r) => !ids.includes(r.id) && (shapeTask(r).depends_on.includes(id) || new RegExp(`#${id}(?!\\d)`).test(`${r.title} ${r.body}`))))
+        .filter((r, i, all) => all.findIndex((x) => x.id === r.id) === i)
+    : (db.query(`SELECT * FROM tasks WHERE (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\') ${pf} ORDER BY id DESC LIMIT 30`).all(...a) as TaskRow[]);
+  const ta = project ? [like, like, project] : [like, like];
   return {
-    tasks: (db.query(`SELECT * FROM tasks WHERE (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\') ${pf} ORDER BY id DESC LIMIT 30`).all(...a) as TaskRow[]).map(shapeTask),
-    decisions: db.query(`SELECT id, project, title, body FROM decisions WHERE (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\') ${pf} ORDER BY id DESC LIMIT 20`).all(...a),
-    sessions: db.query(`SELECT id, project, source, summary FROM sessions WHERE (summary LIKE ? ESCAPE '\\' OR refs LIKE ? ESCAPE '\\') ${pf} ORDER BY id DESC LIMIT 20`).all(...a),
+    tasks: withReadiness([...byId, ...text].slice(0, 30).map(shapeTask)),
+    decisions: db.query(`SELECT id, project, title, body FROM decisions WHERE (title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\') ${pf} ORDER BY id DESC LIMIT 20`).all(...ta),
+    sessions: db.query(`SELECT id, project, source, summary FROM sessions WHERE (summary LIKE ? ESCAPE '\\' OR refs LIKE ? ESCAPE '\\') ${pf} ORDER BY id DESC LIMIT 20`).all(...ta),
   };
 }
 

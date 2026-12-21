@@ -140,6 +140,13 @@ check("bad batch rolls back entirely", badBatch.isError && before === after);
 check("batch item validation", (await call("create_tasks", { project: "demo-site", source: "code", tasks: [{ title: 5 }] })).text.includes('"tasks"[0]'));
 check("context has handoff/session/decision", ctx.handoff?.version === 1 && ctx.recent_sessions.length === 1 && ctx.decisions.length === 1);
 check("search", (await call("search", { query: "tunnel" })).json?.tasks?.length >= 1);
+{
+  const all = (await call("search", { query: "tunnel" })).json.tasks;
+  const n = all[0].id;
+  const r = (await call("search", { query: `#${n}` })).json.tasks;
+  check("search by number: that task first", r[0]?.id === n && Array.isArray(r[0].waiting_on));
+  check("search by unknown number: empty", (await call("search", { query: "987654" })).json.tasks.length === 0);
+}
 check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.open_tasks === 4);
 
 r = await fetch(`${BASE}/mcp`, { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example", authorization: `Bearer ${tok.access_token}` }, body: "{}" });
