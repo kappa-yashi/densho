@@ -152,7 +152,7 @@ table.tasks tr { cursor: pointer; }
 table.tasks tbody tr:hover, table.tasks tr.focused { background: var(--panel); }
 table.tasks tr.focused td:first-child { box-shadow: inset 2px 0 var(--primary); }
 .st { font-size: var(--t-status); color: #000; padding: 0 .4rem; background: var(--s-ready); }
-.st.doing { background: var(--s-doing); } .st.blocked { background: var(--s-blocked); } .st.done { background: var(--s-closed); } .st.dropped { background: var(--s-dropped); text-decoration: line-through; }
+.st.waiting { background: var(--s-waiting); } .st.doing { background: var(--s-doing); } .st.blocked { background: var(--s-blocked); } .st.done { background: var(--s-closed); } .st.dropped { background: var(--s-dropped); text-decoration: line-through; }
 
 /* ---------- handoff / prose ---------- */
 .handoff { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 13rem); gap: 1.2rem; max-width: 72rem; }

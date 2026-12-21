@@ -52,7 +52,7 @@
     <input id="f-title" name="title" required maxlength="300" autocomplete="off">
     <div class="row3">
       <div><label for="f-status">Status</label>
-        <select id="f-status" name="status"><option>todo</option><option>doing</option><option>blocked</option><option>done</option><option>dropped</option></select></div>
+        <select id="f-status" name="status"><option value="todo">ready</option><option>doing</option><option>blocked</option><option>done</option><option>dropped</option></select></div>
       <div><label for="f-priority">Priority</label>
         <select id="f-priority" name="priority"><option value="0">0 urgent</option><option value="1">1 high</option><option value="2">2 normal</option><option value="3">3 someday</option></select></div>
       <div><label for="f-deps">Depends on</label><input id="f-deps" name="deps" placeholder="12, 15" autocomplete="off"></div>
@@ -91,7 +91,7 @@
     <dt>/</dt><dd>command palette &amp; search</dd>
     <dt>h j k l</dt><dd>move between columns / cards</dd>
     <dt>Enter</dt><dd>open the focused task</dd>
-    <dt>1–5</dt><dd>set status: todo · doing · blocked · done · dropped</dd>
+    <dt>1–5</dt><dd>set status: ready · doing · blocked · done · dropped</dd>
     <dt>n</dt><dd>new task</dd>
     <dt>v</dt><dd>next view (board · list · handoff · activity · decisions)</dd>
     <dt>p</dt><dd>open / close the projects panel</dd>
