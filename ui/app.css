@@ -122,7 +122,9 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .col > h2 { flex: none; padding: 0; }
 .col-head { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .45rem .7rem; cursor: default; }
 .col-head:focus-visible { outline: 2px solid #000; outline-offset: -3px; }
-.chev { display: none; margin-right: .5rem; transition: transform .15s; }
+.chev { display: none; margin-right: .5rem; transition: transform .25s ease; }
+.col-body { display: contents; }
+.keep-open { display: none; }
 .card-t { font-size: var(--t-card); border: 1px solid var(--line); background: var(--bg); padding: .5rem .6rem .5rem .75rem; cursor: pointer; position: relative; }
 .card-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--s, var(--line)); }
 .card-t { padding-left: .9rem; }
@@ -252,7 +254,16 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
   .col-head { cursor: pointer; min-height: 44px; padding: .6rem .8rem; }
   .chev { display: inline-block; }
   .col.open .chev { transform: rotate(90deg); }
-  .col:not(.open) .cards { display: none; }
-  .cards { overflow: visible; }
+  /* smooth open/close: the body's row grows from 0fr to 1fr */
+  .col-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease; }
+  .col.open .col-body { grid-template-rows: 1fr; }
+  .cards { overflow: hidden; min-height: 0; padding-block: 0; transition: padding .28s ease; }
+  .col.open .cards { padding-block: .45rem; }
+  .keep-open { display: flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--dim); font-size: var(--t-label); cursor: pointer; }
+  .keep-open input { appearance: none; width: 2.4rem; height: 1.3rem; border: 1px solid var(--line); background: var(--bg2); position: relative; margin: 0; cursor: pointer; flex: none; }
+  .keep-open input::after { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.3rem - 6px); height: calc(1.3rem - 6px); background: var(--dim); transition: transform .2s ease, background .2s; }
+  .keep-open input:checked { border-color: var(--primary); }
+  .keep-open input:checked::after { transform: translateX(1.1rem); background: var(--primary); }
+  .keep-open input:checked + span { color: var(--text); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

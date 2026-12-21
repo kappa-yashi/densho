@@ -212,24 +212,45 @@ function card(t) {
     h("div", { class: "meta" }, ...meta));
 }
 
-// Phones: columns stack as closed sections that open on tap (remembered per browser). Wider screens ignore this.
+// Phones: columns stack as closed sections (FAQ style). By default one open at a time; the "keep open" switch lets
+// several stay open. Both remembered per browser. Wider screens ignore all of this.
 const phone = () => matchMedia("(max-width: 640px)").matches;
 const openCols = new Set((() => { try { return JSON.parse(store.get("densho:cols-open", "[]")); } catch { return []; } })());
-function toggleCol(key, col, btn) {
+let keepOpen = store.get("densho:cols-multi", "0") === "1";
+const saveCols = () => store.set("densho:cols-open", JSON.stringify([...openCols]));
+function setCol(col, open) {
+  col.classList.toggle("open", open);
+  col.querySelector(".col-head").setAttribute("aria-expanded", String(open));
+  open ? openCols.add(col.dataset.key) : openCols.delete(col.dataset.key);
+}
+function toggleCol(col) {
   if (!phone()) return;
-  const open = col.classList.toggle("open");
-  btn.setAttribute("aria-expanded", String(open));
-  open ? openCols.add(key) : openCols.delete(key);
-  store.set("densho:cols-open", JSON.stringify([...openCols]));
+  const open = !col.classList.contains("open");
+  if (open && !keepOpen) for (const other of document.querySelectorAll(".board .col.open")) if (other !== col) setCol(other, false);
+  setCol(col, open);
+  saveCols();
 }
 function renderBoard() {
-  return h("div", { class: "board" }, boardColumns().map((c) => {
+  if (!keepOpen && openCols.size > 1) { const last = [...openCols].pop(); openCols.clear(); openCols.add(last); saveCols(); }
+  const sw = h("label", { class: "keep-open" },
+    h("input", { type: "checkbox", checked: keepOpen, role: "switch" }), h("span", {}, "keep sections open"));
+  sw.querySelector("input").addEventListener("change", (e) => {
+    keepOpen = e.target.checked;
+    store.set("densho:cols-multi", keepOpen ? "1" : "0");
+    if (!keepOpen) { // back to one-at-a-time: keep only the first open section
+      const open = [...document.querySelectorAll(".board .col.open")];
+      open.slice(1).forEach((c) => setCol(c, false));
+      saveCols();
+    }
+  });
+  return h("div", { class: "board" }, sw, boardColumns().map((c) => {
     const isOpen = openCols.has(c.key);
-    const col = h("section", { class: `col ${c.key}${isOpen ? " open" : ""}` });
+    const col = h("section", { class: `col ${c.key}${isOpen ? " open" : ""}`, "data-key": c.key });
     const btn = h("button", { type: "button", class: "col-head", "aria-expanded": String(isOpen) },
       h("span", {}, h("span", { class: "chev", "aria-hidden": "true" }, "▸"), c.name), h("span", {}, c.items.length));
-    btn.addEventListener("click", () => toggleCol(c.key, col, btn));
-    col.append(h("h2", {}, btn), h("ul", { class: "cards" }, c.items.length ? c.items.map(card) : h("li", { class: "empty" }, "—")));
+    btn.addEventListener("click", () => toggleCol(col));
+    col.append(h("h2", {}, btn),
+      h("div", { class: "col-body" }, h("ul", { class: "cards" }, c.items.length ? c.items.map(card) : h("li", { class: "empty" }, "—"))));
     return col;
   }));
 }
