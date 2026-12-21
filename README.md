@@ -1,16 +1,51 @@
 # densho 伝書
 
-**A shared task list and handoff log for Claude chat, Claude Code and you, on your own server.**
+**A shared task list and handoff log for Claude chat, Claude Code and you, on your own computer or your own server.**
 
 Every new Claude session starts from zero. densho is the scroll that gets handed on: a living handoff document per project, open tasks with dependencies, a log of what each session did, and the decisions you don't want to argue again. Claude Desktop and Claude Code read and write it over MCP, Claude Code also gets it at the start of every session, and you see it all on a small board in the browser or on your phone.
 
-One SQLite file in one small container, reachable only inside your [Tailscale](https://tailscale.com) network. Part of the [kappa.yashi](https://www.kappayashi.page/) lab.
+Two ways to run it, from the same code:
+
+- **On your computer** — download one program, run it, connect Claude with one command. Nothing to host. Claude Desktop and Claude Code on that computer share it ([Desktop app](#desktop-app)).
+- **On a server for all your devices** — one small container, reachable only inside your [Tailscale](https://tailscale.com) network, so claude.ai on the web and on your phone can use it too ([Install on a server](#install)).
+
+Part of the [kappa.yashi](https://www.kappayashi.page/) lab.
 
 ```
 Claude Desktop (mcp-remote) ─┐
 Claude Code ────────────────┼─ tailnet ─▶ tailscale serve (HTTPS) ─▶ 127.0.0.1:8080 densho (Bun + Hono + SQLite)
 browser / phone (PWA) ──────┘
 ```
+
+## Desktop app
+
+One file, no Node, Bun or Docker needed. Downloads are on the [Releases](https://github.com/kappa-yashi/densho/releases) page:
+
+| | program | Claude Desktop extension |
+|---|---|---|
+| Windows | `densho-windows-x64.exe` | `densho-windows-x64.mcpb` |
+| macOS (Apple Silicon / Intel) | `densho-macos-arm64` / `densho-macos-x64` | `densho-macos-arm64.mcpb` / `densho-macos-x64.mcpb` |
+| Linux (x64 / arm64) | `densho-linux-x64` / `densho-linux-arm64` | `densho-linux-x64.mcpb` (Claude Desktop for Linux is in beta) |
+
+1. Put the program somewhere it can stay (for example `C:\Tools\densho.exe`, `~/Applications/densho`, `~/.local/bin/densho`) and rename it to `densho` (`densho.exe` on Windows). On macOS and Linux make it runnable: `chmod +x densho`.
+2. **Run it.** densho starts and opens in your browser, already signed in. Keep its window open while you use it (a tray app comes later).
+3. **Connect Claude:** in a terminal, `densho connect`. It adds densho to Claude Code (MCP server + the session hooks) and to Claude Desktop, then tells you to restart Claude Desktop. Or install the `.mcpb` file in Claude Desktop: double-click it, or *Settings → Extensions → Advanced settings → Install Extension…*.
+4. In each repo that belongs to a project, add a file `.densho` with one line, `project=<slug>`, so Claude Code knows which project it is in.
+
+Your data stays in one folder on your computer (`densho where` shows it: `%APPDATA%\densho`, `~/Library/Application Support/densho` or `~/.local/share/densho`). densho listens on `127.0.0.1` only. Claude reaches it through `densho mcp`, a program Claude starts itself: no network, no token. The browser signs in with a one-time link that densho opens for you (`densho open` makes a new one); `densho set-password` adds a password if you want one.
+
+**Unsigned downloads.** Until the downloads are signed, Windows may show *Windows protected your PC*: click *More info → Run anyway*. On macOS, if it says the program can't be opened: *System Settings → Privacy & Security → Open Anyway*, or run `xattr -d com.apple.quarantine densho` once.
+
+**What a computer-only densho cannot do:** claude.ai in the browser and the Claude phone app can't reach it, and your other computers can't either. For that, run densho on a server (below).
+
+```
+densho                 start and open in the browser      densho connect [code|desktop]  connect Claude
+densho open            new sign-in link                   densho backup <file.db> | export <file.json>
+densho mcp             MCP over stdio (Claude runs it)    densho import <seed.json>
+densho hook start|end  Claude Code hooks                  densho where | set-password | version
+```
+
+`densho connect` never replaces a `densho` that points somewhere else (your server, say); add `--replace` if you want this computer's densho instead. A copy of each file it changes is kept next to it (`*.before-densho`).
 
 ## What it does
 
@@ -22,7 +57,7 @@ browser / phone (PWA) ──────┘
 | **Decisions** | lasting choices, so later sessions don't reopen them |
 | **MCP** | 13 tools; `get_context` returns the handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
 | **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes; installable on a phone (PWA) |
-| **Claude Code hooks** | project context added at session start; commits logged at session end (`hooks/`) |
+| **Claude Code hooks** | project context added at session start; commits logged at session end (`densho connect code`, or `hooks/` for a server without the program) |
 | **Backups** | consistent snapshot + JSON export while running; copy to a USB stick or external disk with one command |
 
 ## Security
@@ -41,6 +76,8 @@ browser / phone (PWA) ──────┘
 ---
 
 ## Install
+
+On a server, for every device (the [desktop app](#desktop-app) is simpler if one computer is enough).
 
 On the server:
 ```bash
@@ -124,6 +161,15 @@ docker compose logs -f densho                  # logs
 New Claude token (the old one stops working): `docker compose run --rm densho bun run cli gen-token`, put the new `DENSHO_API_TOKEN_SHA256` in `.env`, `docker compose up -d`, then update the token on each computer.
 
 ## Develop / test
+
+The server (`src/index.ts`) and the desktop program (`src/main.ts`) share everything else in `src/`; a feature written once is in both.
+
+```bash
+bun run scripts/build.ts linux-x64     # dist/densho-linux-x64 + .mcpb (all platforms: no argument)
+bun run scripts/stdio-smoke.ts [binary] # MCP over stdio + hooks, from source or a built binary
+```
+A tag `v*` runs `.github/workflows/release.yml`: tests, builds every platform, and makes a draft GitHub Release.
+
 ```bash
 bun install
 HASH=$(bun -e "console.log(await Bun.password.hash('test-password-123'))")

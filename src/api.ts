@@ -20,17 +20,35 @@ function sessionValid(c: Context) {
   return !!db.query("SELECT 1 FROM ui_sessions WHERE token_hash = ? AND expires_at > ?").get(oauth.sha256hex(tok), now());
 }
 
+// ---- one-time sign-in links (desktop app only) ----
+// The desktop app opens the browser at /#k=<key>; the page posts the key to /login. A key works once, for 2 minutes.
+const linkKeys = new Map<string, number>();
+export function newLoginKey(): string {
+  const k = oauth.randomToken(24);
+  linkKeys.set(oauth.sha256hex(k), now() + 120);
+  return k;
+}
+function useLoginKey(k: string): boolean {
+  const h = oauth.sha256hex(k), exp = linkKeys.get(h);
+  linkKeys.delete(h);
+  for (const [x, e] of linkKeys) if (e < now()) linkKeys.delete(x);
+  return !!exp && exp >= now();
+}
+
 // ---- login / logout (no auth needed) ----
+api.get("/login", (c) => c.json({ local: config.local, password: !!config.passwordHash }));
 api.post("/login", async (c) => {
   const ip = oauth.clientIp(c);
   if (oauth.limited(ip)) return c.json({ error: "Too many failed attempts. Try again in 15 minutes." }, 429);
-  let pw = "";
-  try { pw = String(((await c.req.json()) as any)?.password ?? ""); } catch { /* empty */ }
-  const good = pw.length > 0 && pw.length < 1024 && (await Bun.password.verify(pw, config.passwordHash).catch(() => false));
+  let pw = "", key = "";
+  try { const b = (await c.req.json()) as any; pw = String(b?.password ?? ""); key = String(b?.key ?? ""); } catch { /* empty */ }
+  const good = config.local && key
+    ? key.length < 200 && useLoginKey(key)
+    : !!config.passwordHash && pw.length > 0 && pw.length < 1024 && (await Bun.password.verify(pw, config.passwordHash).catch(() => false));
   if (!good) {
     oauth.recordFail(ip);
     console.warn(`[ui] failed login from ${ip}`);
-    return c.json({ error: "Wrong password" }, 401);
+    return c.json({ error: key ? "This sign-in link has expired or was used. Open densho again." : "Wrong password" }, 401);
   }
   const tok = oauth.randomToken(32);
   db.query("INSERT INTO ui_sessions (token_hash, expires_at, created_at, user_agent) VALUES (?, ?, ?, ?)")
@@ -71,7 +89,9 @@ const wrap = (c: Context, fn: () => unknown) => {
 };
 const intParam = (v: string | undefined) => (v && /^\d+$/.test(v) ? Number(v) : NaN);
 
-api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.version }));
+api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.version, local: config.local }));
+// desktop: a second `densho` start asks the running one for a fresh sign-in link (needs the local token)
+api.post("/local/link", (c) => (config.local && c.get("via") === "bearer" ? c.json({ key: newLoginKey() }) : c.json({ error: "not found" }, 404)));
 
 api.get("/projects", (c) => send(c, callTool("list_projects", {})));
 api.post("/projects", async (c) => send(c, callTool("create_project", await body(c))));

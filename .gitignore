@@ -8,3 +8,4 @@ backup/
 # your own starter data stays out of git
 seed/seed.json
 seed/handoffs/
+dist/

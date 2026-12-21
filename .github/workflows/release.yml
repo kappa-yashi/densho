@@ -1,0 +1,70 @@
+# On a version tag (v0.4.0 …): test, build the desktop downloads, publish them as a GitHub Release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc --noEmit -p .
+      - name: server smoke test
+        run: |
+          export DENSHO_DB=/tmp/s.db DENSHO_PUBLIC_URL=http://localhost:8080 NODE_ENV=production
+          export DENSHO_PASSWORD_HASH="$(bun -e "console.log(await Bun.password.hash('test-password-123'))")"
+          bun run src/index.ts & sleep 2
+          DENSHO_TEST_PASSWORD=test-password-123 bun run scripts/smoke.ts
+      - name: desktop (stdio MCP + hooks) from source
+        run: bun run scripts/stdio-smoke.ts
+
+  build:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, targets: "linux-x64 linux-arm64 windows-x64" }
+          - { os: macos-latest, targets: "macos-arm64 macos-x64" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bun install --frozen-lockfile
+      - run: bun run scripts/build.ts ${{ matrix.targets }}
+      - name: the built binary passes the stdio checks
+        if: matrix.os == 'ubuntu-latest'
+        run: bun run scripts/stdio-smoke.ts dist/densho-linux-x64
+      - name: the built binary passes the stdio checks (macOS)
+        if: matrix.os == 'macos-latest'
+        run: bun run scripts/stdio-smoke.ts dist/densho-macos-arm64
+      - run: mv dist/SHA256SUMS.txt dist/SHA256SUMS-${{ runner.os }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ runner.os }}
+          path: dist/densho-*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sums-${{ runner.os }}
+          path: dist/SHA256SUMS-*.txt
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: cat out/SHA256SUMS-*.txt > out/SHA256SUMS.txt && rm out/SHA256SUMS-*.txt && ls -la out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" out/* --repo "${{ github.repository }}" --title "densho ${{ github.ref_name }}" --generate-notes --draft

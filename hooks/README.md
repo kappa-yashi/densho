@@ -7,6 +7,8 @@ Two automatic things on every Claude Code session in a repo that has a `.densho`
 
 Works on Linux and on Windows (Claude Code runs hooks through Git Bash, which comes with Git for Windows). Needs `curl` and `git`, and the computer must be on the tailnet. When densho can't be reached (e.g. Tailscale is off), the hooks stay silent and the session starts normally.
 
+**Easier, on any OS:** if the [densho program](../README.md#desktop-app) is on the PC, `densho connect code` installs hooks that run `densho hook start|end` — no bash, curl or Git Bash. They use the densho on that computer, or your server when `~/.densho` has `DENSHO_URL` and `DENSHO_TOKEN` (below). The script here is for PCs without the program.
+
 ## Install (once per PC)
 
 1. Copy `densho-hook.sh` to `~/.claude/hooks/densho-hook.sh`.

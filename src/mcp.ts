@@ -239,3 +239,6 @@ export function handleMcpBody(body: unknown): [number, unknown] {
   const out = handle(body as Msg);
   return out ? [200, out] : [202, null];
 }
+
+// name + first sentence of each tool, for the Claude Desktop extension manifest (scripts/build.ts)
+export const toolSummaries = () => tools.map((t) => ({ name: t.name, description: t.description.split(/(?<=\.)\s/)[0]! }));

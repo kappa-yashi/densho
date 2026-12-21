@@ -72,6 +72,7 @@
   --t-groups-name: max(15px, calc(13.3594px + 0.06409vw)); /* Groups: όνομα ομάδας — πεδίο μετονομασίας */
   --t-groups-n: max(13px, calc(11.5781px + 0.05554vw)); /* Groups: πόσα projects έχει η ομάδα */
   --t-groups-project: max(15px, calc(13.3594px + 0.06409vw)); /* Groups: όνομα project και η ομάδα του */
+  --t-login-local: max(15px, calc(13.3594px + 0.06409vw)); /* Είσοδος: οδηγία για το desktop app (densho open) */
   --t-pal-k: max(13px, calc(11.5781px + 0.05554vw)); /* Palette: υπόδειξη — δεξιά σε κάθε γραμμή */
   --t-keys: max(15px, calc(13.3594px + 0.06409vw)); /* Πλήκτρα — βοήθεια ? */
   --t-toast: max(14px, calc(12.4688px + 0.05981vw)); /* Toast — μήνυμα κάτω στο κέντρο */
@@ -137,6 +138,9 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .top { display: flex; align-items: center; gap: .8rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
 .title { font-size: var(--t-title); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pname, .projects a > span:first-child, .gn-p, .search-list .r-proj, .g-p { text-transform: uppercase; }
+.login-local { font-size: var(--t-login-local); line-height: 1.5; max-width: 26rem; }
+.login-local code { font-size: 1em; }
+#login-pw-wrap[hidden] { display: none; }
 .title .desc { color: var(--dim); font-size: var(--t-title-desc); margin-left: .6rem; }
 .views { display: flex; gap: .1rem; margin-left: auto; }
 .views a { color: var(--dim); text-decoration: none; padding: .25rem .55rem; border: 1px solid transparent; font-size: var(--t-view-tab); }

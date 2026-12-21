@@ -1,4 +1,7 @@
 // All runtime settings come from the environment (see .env.example).
+// Two ways to run, one codebase: the server (Docker, src/index.ts) and the desktop binary (src/main.ts),
+// which sets DENSHO_LOCAL=1 and the rest of these variables before anything else is loaded.
+const local = process.env.DENSHO_LOCAL === "1";
 
 function req(name: string): string {
   const v = process.env[name];
@@ -13,12 +16,15 @@ const list = (v: string | undefined, d: string) =>
   (v || d).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
 export const config = {
+  local,
+  host: process.env.DENSHO_HOST ?? (local ? "127.0.0.1" : "0.0.0.0"),
   port: Number(process.env.DENSHO_PORT ?? 8080),
   dbPath: process.env.DENSHO_DB ?? "./data/densho.db",
   publicUrl,
   mcpResource: `${publicUrl}/mcp`,
   // argon2id hash from `bun run cli hash-password` — gates the OAuth login page
-  passwordHash: req("DENSHO_PASSWORD_HASH"),
+  // (desktop: optional — the app signs the browser in with a one-time link instead)
+  passwordHash: local ? (process.env.DENSHO_PASSWORD_HASH ?? "") : req("DENSHO_PASSWORD_HASH"),
   // optional static bearer for Claude Code / scripts (from `bun run cli gen-token`); stored as sha256 hex
   apiTokenSha256: (process.env.DENSHO_API_TOKEN_SHA256 ?? "").toLowerCase(),
   // OAuth clients may only redirect to these hosts
@@ -33,5 +39,5 @@ export const config = {
   codeTtl: 60, // 1 min
   authReqTtl: 10 * 60, // login form valid 10 min
   maxClients: 100,
-  version: "0.3.0",
+  version: "0.4.0",
 };

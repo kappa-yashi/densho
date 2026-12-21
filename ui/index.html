@@ -39,10 +39,13 @@
 <div id="login" class="login" hidden>
   <form id="login-form" class="card">
     <header class="brand"><span class="kanji">伝書</span><span class="word">densho</span></header>
-    <label for="login-pw">Password</label>
-    <input id="login-pw" type="password" autocomplete="current-password" required>
+    <p id="login-local" class="login-local" hidden>This is the densho on your computer. To sign in, run <code>densho open</code> (or start densho again): it opens a sign-in link in your browser.</p>
+    <div id="login-pw-wrap">
+      <label for="login-pw">Password</label>
+      <input id="login-pw" type="password" autocomplete="current-password" required>
+      <button type="submit" class="primary">Enter</button>
+    </div>
     <p class="err" id="login-err" role="alert"></p>
-    <button type="submit" class="primary">Enter</button>
   </form>
 </div>
 

@@ -105,10 +105,23 @@ function applyTheme(name) {
 const nextTheme = () => { const k = Object.keys(THEMES); applyTheme(k[(k.indexOf(state.theme) + 1) % k.length]); };
 
 // ---------- auth ----------
-function showLogin() {
+async function showLogin() {
   $("#app").hidden = true;
   $("#login").hidden = false;
-  $("#login-pw").focus();
+  // the desktop app signs in with a one-time link; a password is optional there
+  let info = { local: false, password: true };
+  try { info = await (await fetch("/api/login", { headers: { "X-Densho": "1" } })).json(); } catch { /* server */ }
+  $("#login-local").hidden = !info.local;
+  $("#login-pw-wrap").hidden = info.local && !info.password;
+  if (!$("#login-pw-wrap").hidden) $("#login-pw").focus();
+}
+// one-time sign-in link from the desktop app: /#k=<key>
+async function linkLogin() {
+  const m = /^#k=([A-Za-z0-9_-]{10,200})$/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname);
+  try { await api("/login", { method: "POST", body: { key: m[1] } }); }
+  catch (err) { $("#login-err").textContent = err.message; }
 }
 $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -128,7 +141,7 @@ function parseHash() {
   return { slug: slug ? decodeURIComponent(slug) : null, view: VIEWS.includes(view) ? view : "board" };
 }
 const go = (slug, view = state.view) => { location.hash = `#/${encodeURIComponent(slug)}/${view}`; };
-window.addEventListener("hashchange", () => route());
+window.addEventListener("hashchange", () => (/^#k=/.test(location.hash) ? ($("#login").hidden = true, boot()) : route()));
 
 let pendingEdit = false;
 async function route() {
@@ -676,6 +689,7 @@ setInterval(() => { if (!document.hidden && !$("#app").hidden && !document.query
 
 // ---------- boot ----------
 async function boot() {
+  await linkLogin();
   try { await api("/me"); } catch { return; }
   $("#app").hidden = false;
   await loadProjects();
