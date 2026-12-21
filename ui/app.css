@@ -263,7 +263,7 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
   /* smooth open/close: the body's row grows from 0fr to 1fr */
   .col-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease; }
   .col.open .col-body { grid-template-rows: 1fr; }
-  .cards { overflow: hidden; min-height: 0; padding-block: 0; transition: padding .28s ease; }
+  .cards { overflow: hidden; overscroll-behavior: auto; min-height: 0; padding-block: 0; transition: padding .28s ease; }
   .col.open .cards { padding-block: .45rem; }
   .keep-open { display: flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--dim); font-size: var(--t-label); cursor: pointer; }
   .keep-open input { appearance: none; width: 2.4rem; height: 1.3rem; border: 1px solid var(--line); background: var(--bg2); position: relative; margin: 0; cursor: pointer; flex: none; }
