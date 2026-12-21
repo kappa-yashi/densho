@@ -110,23 +110,25 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 /* ---------- board ---------- */
 .board { display: grid; grid-template-columns: repeat(5, minmax(14rem, 1fr)); gap: .8rem; align-items: start; min-height: 100%; }
 .col { border: 1px solid var(--line); background: var(--panel); min-width: 0; }
-.col > h2 { display: flex; justify-content: space-between; margin: 0; padding: .45rem .7rem; font-size: var(--t-col-head); text-transform: uppercase; letter-spacing: .12em; color: var(--dim); border-bottom: 1px solid var(--line); }
-.col.doing > h2 { color: var(--warm); }
-.col.blocked > h2 { color: var(--primary); }
-.col.done > h2 { color: var(--good); }
+/* Status colours: fixed, the same in every theme. Strong fields with black text, so they read on dark and light themes alike. */
+:root { --s-ready: #1fd65f; --s-waiting: #ff9f1a; --s-doing: #2f80ff; --s-blocked: #ff2d55; --s-closed: #b07cff; --s-dropped: #9a9a9a; }
+.col > h2 { display: flex; justify-content: space-between; margin: 0; padding: .45rem .7rem; font-size: var(--t-col-head); text-transform: uppercase; letter-spacing: .12em; color: #000; background: var(--s); }
+.col.ready { --s: var(--s-ready); } .col.waiting { --s: var(--s-waiting); } .col.doing { --s: var(--s-doing); }
+.col.blocked { --s: var(--s-blocked); } .col.done { --s: var(--s-closed); }
+.col { border-top: 0; }
 .cards { list-style: none; margin: 0; padding: .45rem; display: flex; flex-direction: column; gap: .45rem; }
 .card-t { font-size: var(--t-card); border: 1px solid var(--line); background: var(--bg); padding: .5rem .6rem .5rem .75rem; cursor: pointer; position: relative; }
-.card-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--line); }
-.card-t.p0::before { background: var(--primary); }
-.card-t.p1::before { background: var(--warm); }
-.card-t.p2::before { background: var(--dim); }
+.card-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--s, var(--line)); }
+.card-t { padding-left: .9rem; }
+.chip.prio { color: var(--on-primary, #000); background: var(--primary); border-color: var(--primary); }
+.chip.prio.p1 { background: transparent; color: var(--text); border-color: var(--primary); }
 .card-t:hover { border-color: var(--dim); }
 .card-t.focused { border-color: var(--primary); }
 .card-t .meta { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; font-size: var(--t-card-meta); color: var(--dim); margin-top: .3rem; }
 .card-t .id { color: var(--dim); font-size: var(--t-card-id); margin-right: .35rem; }
-.card-t.closed { opacity: .6; }
+.card-t.closed > div:first-child { color: var(--dim); }
 .chip { border: 1px solid var(--line); padding: 0 .35rem; font-size: var(--t-card-meta); color: var(--dim); }
-.chip.wait { color: var(--warm); border-color: color-mix(in srgb, var(--warm) 40%, var(--line)); }
+.chip.wait { color: var(--text); border-color: var(--s-waiting); }
 .chip.src { text-transform: uppercase; letter-spacing: .08em; }
 .empty { color: var(--dim); font-size: var(--t-empty); padding: .5rem .3rem; }
 
@@ -140,8 +142,8 @@ table.tasks td { padding: .4rem .5rem; border-bottom: 1px solid var(--line); ver
 table.tasks tr { cursor: pointer; }
 table.tasks tbody tr:hover, table.tasks tr.focused { background: var(--panel); }
 table.tasks tr.focused td:first-child { box-shadow: inset 2px 0 var(--primary); }
-.st { font-size: var(--t-status); }
-.st.doing { color: var(--warm); } .st.blocked { color: var(--primary); } .st.done { color: var(--good); } .st.dropped { color: var(--dim); text-decoration: line-through; }
+.st { font-size: var(--t-status); color: #000; padding: 0 .4rem; background: var(--s-ready); }
+.st.doing { background: var(--s-doing); } .st.blocked { background: var(--s-blocked); } .st.done { background: var(--s-closed); } .st.dropped { background: var(--s-dropped); text-decoration: line-through; }
 
 /* ---------- handoff / prose ---------- */
 .handoff { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: 1.2rem; max-width: 72rem; }

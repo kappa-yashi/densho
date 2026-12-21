@@ -201,12 +201,13 @@ function card(t) {
   const meta = t.closed
     ? [h("span", {}, `${t.status} ${ago(t.closed_at)}`)]
     : [
+        (t.priority ?? 2) <= 1 ? h("span", { class: `chip prio p${t.priority}`, title: t.priority === 0 ? "priority 0: urgent" : "priority 1: high" }, `P${t.priority}`) : null,
         h("span", { class: "chip src", title: `source: ${t.source}` }, t.source),
         ...(t.waiting_on ?? []).map((d) => h("span", { class: "chip wait", title: "waits on" }, `← #${d}`)),
         ...t.tags.map((g) => h("span", { class: "chip" }, g)),
         h("span", { title: t.updated_at }, ago(t.updated_at)),
       ];
-  return h("li", { class: `card-t p${t.priority ?? 2}${t.closed ? " closed" : ""}`, "data-id": t.id, tabindex: "-1", onclick: () => openTask(t.id) },
+  return h("li", { class: `card-t${t.closed ? " closed" : ""}`, "data-id": t.id, tabindex: "-1", onclick: () => openTask(t.id) },
     h("div", {}, h("span", { class: "id" }, `#${t.id}`), t.title),
     h("div", { class: "meta" }, ...meta));
 }
