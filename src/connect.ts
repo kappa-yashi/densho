@@ -43,7 +43,22 @@ async function connectCode(run: string[], replace: boolean) {
   const claude = Bun.which("claude");
   const addArgs = ["mcp", "add", "--scope", "user", "densho", "--", ...run, "mcp"];
   if (!claude) {
-    console.log(`  Claude Code (the \`claude\` command) was not found. When it is installed, run:\n    claude ${addArgs.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ")}`);
+    // no `claude` command (e.g. Claude Code only inside the Claude app): write the user-scope server ourselves,
+    // in ~/.claude.json "mcpServers", where `claude mcp add --scope user` keeps it
+    const file = join(home, ".claude.json");
+    const c = readJson(file);
+    if (c === null) console.log(`  ✗ ${file} is not valid JSON, so it was not changed.`);
+    else {
+      c.mcpServers ??= {};
+      const cur = c.mcpServers.densho;
+      if (cur && !isOurs(cur.command, cur.args) && !replace) {
+        console.log("  Claude Code already has an MCP server called \"densho\" that points somewhere else (your densho server?). Left it as it is.\n  To use this computer's densho instead: densho connect code --replace");
+      } else {
+        c.mcpServers.densho = { type: "stdio", command: run[0], args: [...run.slice(1), "mcp"], env: {} };
+        writeJson(file, c);
+        console.log(`  ✓ MCP server "densho" added to ${file} (all projects).`);
+      }
+    }
   } else {
     const sh = async (a: string[]) => { const p = Bun.spawn([claude, ...a], { stdout: "pipe", stderr: "pipe" }); const o = (await new Response(p.stdout).text()) + (await new Response(p.stderr).text()); return { ok: (await p.exited) === 0, o }; };
     const cur = await sh(["mcp", "get", "densho"]);
