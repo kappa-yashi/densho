@@ -91,7 +91,7 @@ docker compose exec densho bun run cli import /app/seed/seed.json
 ```
 Importing again only adds what is missing. `seed/seed.json` and `seed/handoffs/` are git-ignored.
 
-**Groups.** A project can belong to a group, its umbrella: for example the Claude app Project it lives in. Set it in the seed (`"group": "My Group"`), in the UI (*edit project* in the projects panel), or from Claude (`create_project` / `update_project`). The projects panel lists projects by group, and the graph can show one project, its whole group, or everything with a frame around each group.
+**Groups.** A project can belong to a group, its umbrella: for example the Claude app Project it lives in. Set it in the seed (`"group": "My Group"`), in the UI (*groups* in the projects panel: move projects, make or rename groups; or *edit project*), or from Claude (`create_project` / `update_project`). The projects panel lists projects by group, and the graph can show one project, its whole group, or everything with a frame around each group.
 
 ## Backups
 ```bash

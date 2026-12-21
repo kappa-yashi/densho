@@ -17,7 +17,7 @@
   <aside class="side" id="side">
     <header class="brand"><span class="kanji">伝書</span><span class="word">densho</span></header>
     <nav id="projects" class="projects" aria-label="Projects"></nav>
-    <div class="side-acts"><button type="button" class="ghost small" id="new-project">+ project</button><button type="button" class="ghost small" id="edit-project" title="Name, one line, group">edit project</button></div>
+    <div class="side-acts"><button type="button" class="ghost small" id="new-project">+ project</button><button type="button" class="ghost small" id="edit-project" title="Name, one line, group">edit project</button><button type="button" class="ghost small" id="groups-btn" title="Put projects in groups, rename groups">groups</button></div>
     <footer class="side-foot">
       <button type="button" class="ghost small" id="theme-btn" title="Theme (t)">theme</button>
       <button type="button" class="ghost small" id="help-btn" title="Keys (?)">? keys</button>
@@ -85,6 +85,13 @@
     <p class="err" id="project-err" role="alert"></p>
     <div class="dlg-actions"><button type="submit" class="primary" id="project-save">Create</button><button type="button" class="ghost" data-close>Cancel</button></div>
   </form>
+</dialog>
+
+<dialog id="groups-dlg" class="dlg groups" aria-labelledby="groups-h">
+  <header class="dlg-head"><span id="groups-h">Groups</span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
+  <p class="groups-hint">Pick a group for each project, or type a new name to make a new group. A group with no projects left disappears. Changes save at once.</p>
+  <div id="groups-body"></div>
+  <datalist id="g-names"></datalist>
 </dialog>
 
 <dialog id="search" class="dlg search" aria-label="Search tasks">

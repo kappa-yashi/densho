@@ -327,7 +327,7 @@ export function renderGraph(ctx) {
       const decs = [...up].filter((x) => byId.get(x)?.kind === "decision").length;
       parts.push(h("span", { class: `gn-st ${key(t)}` }, statusName(key(t))),
         h("span", { class: "gi-t" }, `#${t.id} ${t.title}`),
-        h("span", { class: "gi-m" }, [all || t.external ? projName(t.project) : null, waits ? `waits on ${waits} open` : "nothing open before it", u ? `unlocks ${u}` : "unlocks nothing yet", decs ? `${decs} decision${decs > 1 ? "s" : ""} behind it` : null].filter(Boolean).join(" · ")),
+        h("span", { class: "gi-m" }, [all || t.external ? projName(t.project).toUpperCase() : null, waits ? `waits on ${waits} open` : "nothing open before it", u ? `unlocks ${u}` : "unlocks nothing yet", decs ? `${decs} decision${decs > 1 ? "s" : ""} behind it` : null].filter(Boolean).join(" · ")),
         h("button", { type: "button", class: "primary small", onclick: () => openTask(t.id) }, "open"));
     } else {
       parts.push(h("span", { class: "gi-t" }, `decision: ${n.d.title}`), h("span", { class: "gi-m" }, `leads to ${down.size} node${down.size === 1 ? "" : "s"}`),

@@ -68,6 +68,10 @@
   --t-search-graph: max(13px, calc(11.5781px + 0.05554vw)); /* Search: κουμπί «graph» σε κάθε αποτέλεσμα */
   --t-project-group: max(13px, calc(11.5781px + 0.05554vw)); /* Πλαϊνό: τίτλος ομάδας — π.χ. KAPPA.YASHI, SHINOBINO */
   --t-graph-band: 20px; /* Graph: όνομα ομάδας πάνω αριστερά στο πλαίσιό της — μεγαλώνει με το zoom */
+  --t-groups-hint: max(14px, calc(12.4688px + 0.05981vw)); /* Groups: οδηγία στην κορυφή του διαλόγου */
+  --t-groups-name: max(15px, calc(13.3594px + 0.06409vw)); /* Groups: όνομα ομάδας — πεδίο μετονομασίας */
+  --t-groups-n: max(13px, calc(11.5781px + 0.05554vw)); /* Groups: πόσα projects έχει η ομάδα */
+  --t-groups-project: max(15px, calc(13.3594px + 0.06409vw)); /* Groups: όνομα project και η ομάδα του */
   --t-pal-k: max(13px, calc(11.5781px + 0.05554vw)); /* Palette: υπόδειξη — δεξιά σε κάθε γραμμή */
   --t-keys: max(15px, calc(13.3594px + 0.06409vw)); /* Πλήκτρα — βοήθεια ? */
   --t-toast: max(14px, calc(12.4688px + 0.05981vw)); /* Toast — μήνυμα κάτω στο κέντρο */
@@ -113,12 +117,26 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .side-acts { display: flex; flex-wrap: wrap; gap: .2rem; padding: 0 .7rem .3rem; }
 .gband { position: absolute; border: 1px dashed color-mix(in srgb, var(--dim) 55%, transparent); background: color-mix(in srgb, var(--panel) 35%, transparent); pointer-events: none; }
 .gband-l { position: absolute; left: -1px; bottom: calc(100% + 6px); transform: scale(var(--inv, 1)); transform-origin: 0 100%; white-space: nowrap; font-size: var(--t-graph-band); color: var(--text); letter-spacing: .1em; text-transform: uppercase; }
-.side-acts #new-project, .side-acts #edit-project { margin: 0; }
+.side-acts #new-project, .side-acts #edit-project, .side-acts #groups-btn { margin: 0; }
+.groups { width: min(40rem, calc(100vw - 1.5rem)); }
+.groups-hint { font-size: var(--t-groups-hint); color: var(--dim); margin: .4rem 0 .8rem; }
+.g-sec { border-top: 1px solid var(--line); padding: .6rem 0 .4rem; }
+.g-head { display: flex; align-items: center; gap: .7rem; margin-bottom: .35rem; }
+.g-rename { font-size: var(--t-groups-name); text-transform: uppercase; letter-spacing: .06em; flex: 1; min-width: 0; }
+.g-none { font-size: var(--t-groups-name); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; flex: 1; }
+.g-n { font-size: var(--t-groups-n); color: var(--dim); white-space: nowrap; }
+.g-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.g-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 13rem); gap: .6rem; align-items: center; }
+.g-p { font-size: var(--t-groups-project); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-pick { font-size: var(--t-groups-project); }
+.g-empty { color: var(--dim); margin: 0; }
+@media (max-width: 640px) { .g-list li { grid-template-columns: 1fr; gap: .15rem; } }
 .side-foot { display: flex; flex-wrap: wrap; gap: .2rem; padding: .6rem .7rem; border-top: 1px solid var(--line); }
 
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .top { display: flex; align-items: center; gap: .8rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
 .title { font-size: var(--t-title); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pname, .projects a > span:first-child, .gn-p, .search-list .r-proj, .g-p { text-transform: uppercase; }
 .title .desc { color: var(--dim); font-size: var(--t-title-desc); margin-left: .6rem; }
 .views { display: flex; gap: .1rem; margin-left: auto; }
 .views a { color: var(--dim); text-decoration: none; padding: .25rem .55rem; border: 1px solid transparent; font-size: var(--t-view-tab); }

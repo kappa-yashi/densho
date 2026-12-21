@@ -187,7 +187,7 @@ function renderProjects() {
 function renderChrome() {
   renderProjects();
   const p = state.projects.find((x) => x.slug === state.slug);
-  $("#title").replaceChildren(p?.name ?? "", p?.description ? h("span", { class: "desc" }, p.description) : "");
+  $("#title").replaceChildren(h("span", { class: "pname" }, p?.name ?? ""), p?.description ? h("span", { class: "desc" }, p.description) : "");
   document.title = `${p?.name ?? "densho"} · densho`;
   $("#views").replaceChildren(...VIEWS.map((v) => h("a", { href: `#/${encodeURIComponent(state.slug)}/${v}`, "aria-current": v === state.view ? "page" : null }, v)));
 }
@@ -443,6 +443,36 @@ function openProject(slug) {
 }
 $("#new-project").addEventListener("click", () => openProject(null));
 $("#edit-project").addEventListener("click", () => state.slug && openProject(state.slug));
+
+// ---------- groups dialog: move projects between groups, make and rename groups ----------
+const groupNames = () => [...new Set(state.projects.map((p) => p.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+async function setGroup(slugs, group) {
+  for (const s of slugs) await api(`/projects/${encodeURIComponent(s)}`, { method: "PATCH", body: { group } });
+  await loadProjects(); renderChrome(); paintGroups();
+  if (state.view === "graph") load();
+}
+function paintGroups() {
+  $("#g-names").replaceChildren(...groupNames().map((g) => h("option", { value: g })));
+  const sections = [...groupNames(), ""];
+  $("#groups-body").replaceChildren(...sections.map((g) => {
+    const members = state.projects.filter((p) => (p.group ?? "") === g);
+    if (!members.length && g) return null;
+    const head = g
+      ? h("div", { class: "g-head" },
+          h("input", { class: "g-rename", value: g, "aria-label": `Rename group ${g}`, maxlength: "80",
+            onchange: async (e) => { const v = e.target.value.trim(); if (v === g) return; try { await setGroup(members.map((p) => p.slug), v); toast(v ? `group renamed to ${v}` : "group removed"); } catch (err) { toast(err.message, true); } } }),
+          h("span", { class: "g-n" }, `${members.length} project${members.length === 1 ? "" : "s"}`))
+      : h("div", { class: "g-head" }, h("span", { class: "g-none" }, "no group"), h("span", { class: "g-n" }, `${members.length}`));
+    return h("section", { class: "g-sec" }, head,
+      members.length ? h("ul", { class: "g-list" }, members.map((p) => h("li", {},
+        h("span", { class: "g-p" }, p.name),
+        h("input", { class: "g-pick", list: "g-names", value: p.group ?? "", placeholder: "no group", "aria-label": `Group of ${p.name}`, maxlength: "80",
+          onchange: async (e) => { const v = e.target.value.trim(); if (v === (p.group ?? "")) return; try { await setGroup([p.slug], v); toast(`${p.name} → ${v || "no group"}`); } catch (err) { toast(err.message, true); } } }))))
+      : h("p", { class: "g-empty" }, "—"));
+  }));
+}
+function openGroups() { paintGroups(); $("#groups-dlg").showModal(); }
+$("#groups-btn").addEventListener("click", openGroups);
 $("#project-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const fields = { name: $("#p-name").value.trim(), description: $("#p-desc").value.trim(), group: $("#p-group").value.trim() };
@@ -505,6 +535,7 @@ function baseCommands() {
     { label: "projects panel: open / close", k: "p", run: toggleSide },
     { label: "new project", k: "", run: () => openProject(null) },
     { label: "edit project (name, group)", k: "", run: () => openProject(state.slug) },
+    { label: "groups: move projects, rename", k: "", run: openGroups },
     ...[...new Set(state.projects.map((p) => p.group).filter(Boolean))].map((g) => ({ label: `graph: group ${g}`, k: "", run: () => { state.graphScope = "group"; store.set("densho:graph-scope", "group"); const p = state.projects.find((x) => x.group === g); if (p) go(p.slug, "graph"); } })),
     ...VIEWS.map((v) => ({ label: `view: ${v}`, k: "v", run: () => go(state.slug, v) })),
     ...state.projects.map((p) => ({ label: `go: ${p.name}`, k: `${p.open_tasks} open`, run: () => go(p.slug) })),
@@ -557,7 +588,7 @@ function paintSearch() {
     return h("li", { role: "option", class: st, "aria-selected": i === sSel ? "true" : "false", onclick: () => pickSearch(i) },
       h("div", { class: "r-t" }, h("span", { class: "id" }, `#${t.id}`), t.title,
         h("button", { type: "button", class: "ghost small r-g", title: "Show in the graph", onclick: (e) => { e.stopPropagation(); sDlg.close(); state.graphFocus = t.id; const gOf = (s) => state.projects.find((p) => p.slug === s)?.group ?? ""; if (state.graphScope === "group" && gOf(t.project) !== gOf(state.slug)) state.graphScope = "project"; go(t.project, "graph"); if (t.project === state.slug && state.view === "graph") load(); } }, "graph")),
-      h("div", { class: "r-m" }, h("span", { class: `st ${st}` }, statusName(st)), h("span", {}, proj),
+      h("div", { class: "r-m" }, h("span", { class: `st ${st}` }, statusName(st)), h("span", { class: "r-proj" }, proj),
         ...(t.waiting_on ?? []).map((d) => h("span", {}, `waits on #${d}`)), h("span", { title: t.updated_at }, ago(t.updated_at))));
   }));
   sList.children[sSel]?.scrollIntoView({ block: "nearest" });
