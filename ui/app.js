@@ -212,11 +212,26 @@ function card(t) {
     h("div", { class: "meta" }, ...meta));
 }
 
+// Phones: columns stack as closed sections that open on tap (remembered per browser). Wider screens ignore this.
+const phone = () => matchMedia("(max-width: 640px)").matches;
+const openCols = new Set((() => { try { return JSON.parse(store.get("densho:cols-open", "[]")); } catch { return []; } })());
+function toggleCol(key, col, btn) {
+  if (!phone()) return;
+  const open = col.classList.toggle("open");
+  btn.setAttribute("aria-expanded", String(open));
+  open ? openCols.add(key) : openCols.delete(key);
+  store.set("densho:cols-open", JSON.stringify([...openCols]));
+}
 function renderBoard() {
-  return h("div", { class: "board" }, boardColumns().map((c) =>
-    h("section", { class: `col ${c.key}` },
-      h("h2", {}, h("span", {}, c.name), h("span", {}, c.items.length)),
-      h("ul", { class: "cards" }, c.items.length ? c.items.map(card) : h("li", { class: "empty" }, "—")))));
+  return h("div", { class: "board" }, boardColumns().map((c) => {
+    const isOpen = openCols.has(c.key);
+    const col = h("section", { class: `col ${c.key}${isOpen ? " open" : ""}` });
+    const btn = h("button", { type: "button", class: "col-head", "aria-expanded": String(isOpen) },
+      h("span", {}, h("span", { class: "chev", "aria-hidden": "true" }, "▸"), c.name), h("span", {}, c.items.length));
+    btn.addEventListener("click", () => toggleCol(c.key, col, btn));
+    col.append(h("h2", {}, btn), h("ul", { class: "cards" }, c.items.length ? c.items.map(card) : h("li", { class: "empty" }, "—")));
+    return col;
+  }));
 }
 
 function renderList() {

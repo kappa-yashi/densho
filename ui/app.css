@@ -119,7 +119,10 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .col.blocked { --s: var(--s-blocked); } .col.done { --s: var(--s-closed); }
 .col { border-top: 0; }
 .cards { list-style: none; margin: 0; padding: .45rem; display: flex; flex-direction: column; gap: .45rem; overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.col > h2 { flex: none; }
+.col > h2 { flex: none; padding: 0; }
+.col-head { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; width: 100%; padding: .45rem .7rem; cursor: default; }
+.col-head:focus-visible { outline: 2px solid #000; outline-offset: -3px; }
+.chev { display: none; margin-right: .5rem; transition: transform .15s; }
 .card-t { font-size: var(--t-card); border: 1px solid var(--line); background: var(--bg); padding: .5rem .6rem .5rem .75rem; cursor: pointer; position: relative; }
 .card-t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--s, var(--line)); }
 .card-t { padding-left: .9rem; }
@@ -239,5 +242,17 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
   .row3 { grid-template-columns: 1fr 1fr; }
   .row3 > div:last-child { grid-column: span 2; }
   table.tasks .hide-sm { display: none; }
+}
+/* phones: columns stacked, closed until tapped (FAQ style); the page scrolls, not the columns */
+@media (max-width: 640px) {
+  .view:has(> .board) { overflow: auto; display: block; }
+  .board { grid-template-columns: 1fr; grid-template-rows: none; scroll-snap-type: none; overflow: visible; gap: .5rem; }
+  .col { max-height: none; }
+  .col > h2 { font-size: var(--t-col-head); }
+  .col-head { cursor: pointer; min-height: 44px; padding: .6rem .8rem; }
+  .chev { display: inline-block; }
+  .col.open .chev { transform: rotate(90deg); }
+  .col:not(.open) .cards { display: none; }
+  .cards { overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
