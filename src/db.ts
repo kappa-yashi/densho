@@ -102,6 +102,10 @@ const migrations: string[] = [
   -- group: the umbrella a project belongs to (e.g. the Claude app Project it lives in); '' = none
   ALTER TABLE projects ADD COLUMN grp TEXT NOT NULL DEFAULT '';
   `,
+  `
+  -- small app-wide settings shared by every device (custom themes, …): key → JSON
+  CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
+  `,
 ];
 
 db.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at INTEGER NOT NULL)");

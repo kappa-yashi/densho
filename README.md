@@ -60,7 +60,7 @@ densho hook start|end  Claude Code hooks                  densho where | set-pas
 | **Sessions** | what each chat or Code session did, with commit SHAs and links |
 | **Decisions** | lasting choices, so later sessions don't reopen them |
 | **MCP** | 13 tools; `get_context` returns the handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
-| **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes; installable on a phone (PWA) |
+| **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
 | **Claude Code hooks** | project context added at session start; commits logged at session end (`densho connect code`, or `hooks/` for a server without the program) |
 | **Backups** | consistent snapshot + JSON export while running; copy to a USB stick or external disk with one command |
 

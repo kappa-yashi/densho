@@ -6,6 +6,7 @@ import { db, now } from "./db";
 import { callTool, type ToolResult } from "./mcp";
 import * as oauth from "./oauth";
 import * as S from "./store";
+import * as T from "./themes";
 
 const COOKIE = "densho_s";
 const UI_TTL = 60 * 60 * 24 * 30;
@@ -194,6 +195,9 @@ api.get("/search", (c) => {
 });
 
 api.get("/graph", (c) => wrap(c, () => S.graph(c.req.query("project") || undefined, c.req.query("group"))));
+api.get("/themes", (c) => wrap(c, () => T.listThemes()));
+api.put("/themes", async (c) => { const b = await body(c); return wrap(c, () => T.putTheme(b)); });
+api.delete("/themes/:id", (c) => wrap(c, () => T.deleteTheme(c.req.param("id"))));
 api.get("/feed", (c) => wrap(c, () => S.feed(c.req.query("project") || undefined, Math.min(Number(c.req.query("limit") ?? 60) || 60, 200))));
 
 export function cleanupUiSessions() {

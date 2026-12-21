@@ -20,6 +20,7 @@
     <div class="side-acts"><button type="button" class="ghost small" id="new-project">+ project</button><button type="button" class="ghost small" id="edit-project" title="Name, one line, group">edit project</button><button type="button" class="ghost small" id="groups-btn" title="Put projects in groups, rename groups">groups</button></div>
     <footer class="side-foot">
       <button type="button" class="ghost small" id="theme-btn" title="Theme (t)">theme</button>
+      <button type="button" class="ghost small" id="themer-btn" title="Make your own theme">edit theme</button>
       <button type="button" class="ghost small" id="help-btn" title="Keys (?)">? keys</button>
       <button type="button" class="ghost small" id="logout">logout</button>
     </footer>
@@ -88,6 +89,26 @@
     <p class="err" id="project-err" role="alert"></p>
     <div class="dlg-actions"><button type="submit" class="primary" id="project-save">Create</button><button type="button" class="ghost" data-close>Cancel</button></div>
   </form>
+</dialog>
+
+<dialog id="themer-dlg" class="dlg themer" aria-labelledby="themer-h">
+  <header class="dlg-head"><span id="themer-h">Theme editor</span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
+  <div class="th-top">
+    <label>start from <select id="th-base"></select></label>
+    <label>name <input id="th-name" maxlength="32" autocomplete="off" spellcheck="false" placeholder="my theme"></label>
+  </div>
+  <div id="th-grid" class="th-grid"></div>
+  <p id="th-contrast" class="th-contrast" role="status"></p>
+  <p class="th-fixed">The six status colours (to do, waiting, doing, blocked, closed, dropped) stay the same in every theme, so they always mean the same thing.</p>
+  <div class="th-btns">
+    <button type="button" class="primary" id="th-save">save</button>
+    <button type="button" class="ghost" id="th-revert">back to the start theme</button>
+    <button type="button" class="ghost" id="th-export">export .json</button>
+    <label class="ghost th-import">import .json<input id="th-import" type="file" accept=".json,application/json"></label>
+  </div>
+  <p class="th-h" id="th-saved-h">saved themes · every device sees them</p>
+  <ul id="th-list" class="th-list" aria-labelledby="th-saved-h"></ul>
+  <p id="th-note" class="th-note" role="status"></p>
 </dialog>
 
 <dialog id="groups-dlg" class="dlg groups" aria-labelledby="groups-h">

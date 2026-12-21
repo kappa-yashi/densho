@@ -3,6 +3,7 @@ import { md } from "/ui/md.js";
 import { renderGraph } from "/ui/graph.js";
 
 const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const VIEWS = ["board", "list", "graph", "handoff", "activity", "decisions"];
 const STATUSES = ["todo", "doing", "blocked", "done", "dropped"];
 // "todo" is how a task is stored; on screen it is "to do" or "waiting" (open dependencies), like the board columns.
@@ -88,9 +89,21 @@ async function api(path, opts = {}) {
   return data;
 }
 
-function applyTheme(name) {
-  const t = THEMES[name] ?? THEMES.kappa;
-  state.theme = THEMES[name] ? name : "kappa";
+// ---------- custom themes (theme editor; stored on the server, so every device has them) ----------
+const CKEYS = ["bg", "bg2", "panel", "raise", "text", "dim", "line", "primary", "link", "warm", "good"];
+const lumOf = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrastOf = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const asTheme = (t) => ({ name: t.name, ...t.colors, scheme: lumOf(t.colors.bg) < 0.18 ? "dark" : "light", custom: true });
+function addCustomThemes(list) {
+  for (const k of Object.keys(THEMES)) if (k.startsWith("c:")) delete THEMES[k];
+  for (const t of list) THEMES[`c:${t.id}`] = asTheme(t);
+}
+// a custom theme in use is kept in this browser too, so the page has its colours before it signs in
+try { const c = JSON.parse(store.get("densho:ctheme", "null")); if (c?.id && c.colors) addCustomThemes([c]); } catch { /* none */ }
+
+function applyTheme(name, preview) {
+  const t = preview ?? THEMES[name] ?? THEMES.kappa;
+  if (!preview) state.theme = THEMES[name] ? name : "kappa";
   const root = document.documentElement.style;
   for (const [k, v] of Object.entries(t)) if (k !== "scheme" && k !== "name") root.setProperty(`--${k}`, v);
   root.setProperty("color-scheme", t.scheme);
@@ -99,9 +112,86 @@ function applyTheme(name) {
   const L = lum(t.primary);
   root.setProperty("--on-primary", (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? "#000000" : "#ffffff");
   $('meta[name="theme-color"]').setAttribute("content", t.bg);
+  if (preview) return;
   $("#theme-btn").textContent = `theme: ${THEMES[state.theme].name}`;
   store.set("densho:theme", state.theme);
+  if (state.theme.startsWith("c:")) { const c = THEMES[state.theme]; store.set("densho:ctheme", JSON.stringify({ id: state.theme.slice(2), name: c.name, colors: Object.fromEntries(CKEYS.map((k) => [k, c[k]])) })); }
 }
+async function loadCustomThemes() {
+  try { state.customThemes = await api("/themes"); addCustomThemes(state.customThemes); } catch { state.customThemes = []; }
+  if (!THEMES[state.theme]) applyTheme("kappa");
+}
+
+// ---------- theme editor ----------
+const CLABEL = { bg: "background", bg2: "bars, fields, dialogs", panel: "cards, side panel", raise: "raised parts (used on kappayashi.page)", text: "text", dim: "dim text, borders of buttons", line: "lines, borders", primary: "accent, buttons, focus", link: "links, headings h3", warm: "headings h2, decisions", good: "ok, sessions" };
+// the text/background pairs densho draws, with the WCAG AA minimum each needs
+const PAIRS = [["text", "bg", 4.5, "text"], ["text", "panel", 4.5, "text on cards"], ["text", "bg2", 4.5, "text in fields"], ["dim", "bg", 4.5, "dim text"], ["dim", "panel", 4.5, "dim on cards"],
+  ["link", "bg", 4.5, "links"], ["warm", "bg", 4.5, "h2 headings"], ["good", "bg", 4.5, "ok text"], ["primary", "bg", 3, "accent, focus ring"]];
+let th = null; // the theme being edited: { name, colors }
+function openThemer() {
+  const dlg = $("#themer-dlg");
+  const base = $("#th-base");
+  base.replaceChildren(...Object.entries(THEMES).map(([k, t]) => h("option", { value: k }, t.custom ? `${t.name} (yours)` : t.name)));
+  base.value = state.theme;
+  const fromKey = (k) => { const t = THEMES[k] ?? THEMES.kappa; return { name: t.custom ? t.name : "", colors: Object.fromEntries(CKEYS.map((c) => [c, t[c]])) }; };
+  th = fromKey(state.theme);
+  $("#th-grid").replaceChildren(...CKEYS.map((k) => h("label", { class: "th-row" }, h("span", {}, CLABEL[k]),
+    h("input", { type: "color", "data-k": k, "aria-label": CLABEL[k] }), h("code", { "data-h": k }, ""))));
+  for (const i of $$("#th-grid input")) i.addEventListener("input", () => { th.colors[i.dataset.k] = i.value.toLowerCase(); reflect(); });
+  base.onchange = () => { const keep = $("#th-name").value; th = fromKey(base.value); if (!THEMES[base.value]?.custom) th.name = keep; reflect(); note(`started from ${THEMES[base.value].name}`); };
+  reflect(); paintList(); note("");
+  dlg.showModal();
+}
+const note = (m) => { $("#th-note").textContent = m; };
+function reflect() {
+  for (const i of $$("#th-grid input")) { i.value = th.colors[i.dataset.k]; $(`#th-grid [data-h="${i.dataset.k}"]`).textContent = th.colors[i.dataset.k]; }
+  $("#th-name").value = th.name;
+  applyTheme(null, { name: th.name || "preview", ...th.colors, scheme: lumOf(th.colors.bg) < 0.18 ? "dark" : "light" });
+  const bad = PAIRS.filter(([f, b, min]) => contrastOf(th.colors[f], th.colors[b]) < min).map(([f, b, min, where]) => `${where} ${contrastOf(th.colors[f], th.colors[b]).toFixed(1)}:1 (needs ${min})`);
+  const el = $("#th-contrast");
+  el.textContent = bad.length ? `Hard to read (below WCAG AA): ${bad.join(" · ")}` : "Contrast: every pair is readable (WCAG AA).";
+  el.classList.toggle("warn", bad.length > 0);
+}
+function paintList() {
+  const items = state.customThemes ?? [];
+  $("#th-list").replaceChildren(...(items.length ? items.map((t) => h("li", {},
+    h("span", { class: "th-sw", "aria-hidden": "true" }, ...["bg", "panel", "primary", "link", "warm", "text"].map((k) => { const i = h("i", {}); i.style.background = t.colors[k]; return i; })),
+    h("button", { type: "button", class: "ghost th-use", title: "use this theme", onclick: () => { applyTheme(`c:${t.id}`); th = { name: t.name, colors: { ...t.colors } }; $("#th-base").value = `c:${t.id}`; reflect(); note(`using "${t.name}"`); } }, t.name),
+    h("button", { type: "button", class: "ghost th-del", "aria-label": `delete ${t.name}`, onclick: async () => {
+      if (!confirm(`Delete the theme "${t.name}" on every device?`)) return;
+      try { await api(`/themes/${encodeURIComponent(t.id)}`, { method: "DELETE" }); if (state.theme === `c:${t.id}`) applyTheme("kappa"); await loadCustomThemes(); paintList(); note(`deleted "${t.name}"`); } catch (e) { note(e.message); }
+    } }, "✕"))) : [h("li", { class: "th-empty" }, "nothing saved yet")]));
+}
+$("#themer-btn").addEventListener("click", openThemer);
+$("#th-name").addEventListener("input", (e) => { th.name = e.target.value; });
+$("#th-save").addEventListener("click", async () => {
+  th.name = th.name.trim() || "my theme";
+  try {
+    const t = await api("/themes", { method: "PUT", body: { name: th.name, colors: th.colors } });
+    await loadCustomThemes(); applyTheme(`c:${t.id}`); paintList();
+    $("#th-base").replaceChildren(...Object.entries(THEMES).map(([k, x]) => h("option", { value: k }, x.custom ? `${x.name} (yours)` : x.name))); $("#th-base").value = `c:${t.id}`;
+    note(`saved "${t.name}" and switched to it`);
+  } catch (e) { note(e.message); }
+});
+$("#th-revert").addEventListener("click", () => { const k = $("#th-base").value; const t = THEMES[k]; th = { name: t.custom ? t.name : th.name, colors: Object.fromEntries(CKEYS.map((c) => [c, t[c]])) }; reflect(); note("back to the start theme"); });
+$("#th-export").addEventListener("click", () => {
+  const name = th.name.trim() || "my theme";
+  // same file format as the kappayashi.page theme editor
+  const blob = new Blob([JSON.stringify({ kappayashi: "theme", v: 1, name, colors: th.colors }, null, 2)], { type: "application/json" });
+  const a = h("a", { href: URL.createObjectURL(blob), download: `ky-theme-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "custom"}.json` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); note("exported");
+});
+$("#th-import").addEventListener("change", async (e) => {
+  const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+  if (f.size > 4096) return note("too big for a theme file (max 4 KB)");
+  try {
+    const o = JSON.parse(await f.text()), src = o.colors ?? o.c;
+    if (!src || CKEYS.some((k) => !/^#[0-9a-f]{6}$/i.test(src[k] ?? ""))) throw new Error();
+    th = { name: String(o.name ?? "imported").slice(0, 32), colors: Object.fromEntries(CKEYS.map((k) => [k, src[k].toLowerCase()])) };
+    reflect(); note(`imported "${th.name}" — press save to keep it`);
+  } catch { note("not a theme file (needs the 11 colours as #rrggbb)"); }
+});
+$("#themer-dlg").addEventListener("close", () => applyTheme(state.theme)); // leaving without saving: back to the theme in use
 const nextTheme = () => { const k = Object.keys(THEMES); applyTheme(k[(k.indexOf(state.theme) + 1) % k.length]); };
 
 // ---------- auth ----------
@@ -199,7 +289,7 @@ function renderProjects() {
     ...state.projects.filter((p) => (p.group ?? "") === g).map((p) =>
       h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, title: p.description || p.name },
         h("span", {}, p.name), h("span", { class: "n" }, p.open_tasks))),
-  ]));
+  ].filter(Boolean)));
 }
 function renderChrome() {
   renderProjects();
@@ -557,7 +647,8 @@ function baseCommands() {
     ...[...new Set(state.projects.map((p) => p.group).filter(Boolean))].map((g) => ({ label: `graph: group ${g}`, k: "", run: () => { state.graphScope = "group"; store.set("densho:graph-scope", "group"); const p = state.projects.find((x) => x.group === g); if (p) go(p.slug, "graph"); } })),
     ...VIEWS.map((v) => ({ label: `view: ${v}`, k: "v", run: () => go(state.slug, v) })),
     ...state.projects.map((p) => ({ label: `go: ${p.name}`, k: `${p.open_tasks} open`, run: () => go(p.slug) })),
-    ...Object.keys(THEMES).map((t) => ({ label: `theme: ${THEMES[t].name}`, k: t === state.theme ? "current" : "t", run: () => applyTheme(t) })),
+    ...Object.keys(THEMES).map((t) => ({ label: `theme: ${THEMES[t].name}${THEMES[t].custom ? " (yours)" : ""}`, k: t === state.theme ? "current" : "t", run: () => applyTheme(t) })),
+    { label: "theme editor: make your own theme", k: "", run: openThemer },
     { label: "edit handoff", k: "e", run: editHandoff },
     { label: "refresh", k: "r", run: refresh },
     { label: "logout", k: "", run: () => $("#logout").click() },
@@ -698,6 +789,7 @@ async function boot() {
   let me;
   try { me = await api("/me"); } catch { return; }
   state.local = !!me.local;
+  await loadCustomThemes();
   const wantSetup = location.hash === "#setup";
   if (wantSetup) history.replaceState(null, "", location.pathname);
   $("#app").hidden = false;
@@ -740,7 +832,7 @@ async function openSetup(pre) {
     const backBtn = h("button", { type: "button", class: "primary", onclick: (e) => run(e.currentTarget, logs.backup, async () => { const r = await api("/local/backup", { method: "POST", body: { dir: dirIn.value } }); return `backup written: ${r.file}`; }) }, s.backup.dir ? "Save and back up now" : "Back up here every day");
     const backOff = s.backup.dir ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.backup, async () => { await api("/local/backup", { method: "POST", body: { dir: "" } }); return "daily backups off"; }) }, "turn off") : null;
     const sampleBtn = h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.sample, async () => { const r = await api("/local/sample", { method: "POST" }); await loadProjects(); renderChrome(); await route(); return r.report.join("\n") || "already there"; }) }, "Add two example projects");
-    $("#setup-body").replaceChildren(
+    $("#setup-body").replaceChildren(...[
       h("p", { class: "setup-intro" }, "densho runs on this computer. Connect Claude so chats and Claude Code can read and write it. Everything here can be done again later from the / palette (setup)."),
       h("section", { class: "setup-sec" }, h("h3", {}, "Claude Code"), codeState,
         h("p", {}, "Adds densho as an MCP server for all your projects, plus two hooks: the project's context at the start of each session, and its commits at the end. In each repo that belongs to a project, add a file ", h("code", {}, ".densho"), " with one line: ", h("code", {}, "project=<slug>"), "."),
@@ -757,7 +849,7 @@ async function openSetup(pre) {
         h("div", { class: "setup-acts" }, sampleBtn), logs.sample),
       h("footer", { class: "setup-foot" }, h("span", { class: "dim" }, `Data: ${s.dataDir}`),
         h("button", { type: "button", class: "primary", onclick: async () => { await api("/local/setup-done", { method: "POST" }).catch(() => {}); dlg.close(); } }, "Done")),
-    );
+    ].filter(Boolean));
     if (first) { for (const l of Object.values(logs)) { l.textContent = ""; l.hidden = true; } }
   }
   function hostSection() {
