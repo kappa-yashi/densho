@@ -50,6 +50,7 @@ export function verifyBearer(header: string | undefined): boolean {
   if (!m) return false;
   const h = sha256hex(m[1]!);
   if (config.apiTokenSha256 && safeEq(h, config.apiTokenSha256)) return true;
+  for (const t of config.extraTokenSha256) if (safeEq(h, t)) return true;
   const row = db.query("SELECT client_id FROM oauth_tokens WHERE token_hash = ? AND kind = 'access' AND expires_at > ?").get(h, now()) as { client_id: string } | null;
   if (!row) return false;
   db.query("UPDATE oauth_clients SET last_used_at = ? WHERE client_id = ?").run(now(), row.client_id);

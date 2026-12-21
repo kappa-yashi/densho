@@ -45,12 +45,8 @@ switch (cmd) {
     const file = process.argv[3];
     if (!file) { console.error("Usage: bun run cli backup <file.db>"); process.exit(1); }
     process.env.DENSHO_PUBLIC_URL ??= "http://localhost";
-    const { db } = await import("./db");
-    const { renameSync, rmSync } = await import("node:fs");
-    const tmp = `${file}.tmp`;
-    rmSync(tmp, { force: true });
-    db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
-    renameSync(tmp, file);
+    const { backupTo } = await import("./backup");
+    backupTo(file);
     console.log(`backup written: ${file}`);
     break;
   }

@@ -9,7 +9,11 @@ import * as S from "./store";
 
 const COOKIE = "densho_s";
 const UI_TTL = 60 * 60 * 24 * 30;
-const secure = config.publicUrl.startsWith("https://");
+// Secure cookies when the page came over HTTPS (also behind `tailscale serve`, which says so in X-Forwarded-Proto)
+// Server: as before, from DENSHO_PUBLIC_URL. Desktop host mode: the tray window comes over http://127.0.0.1, devices over https.
+const isHttps = (c: Context) => config.local
+  ? c.req.url.startsWith("https://") || c.req.header("x-forwarded-proto") === "https" || !/^(127\.0\.0\.1|localhost)(:|$)/.test(c.req.header("host") ?? "")
+  : config.publicUrl.startsWith("https://");
 
 type Vars = { Variables: { via: "cookie" | "bearer" } };
 export const api = new Hono<Vars>();
@@ -53,14 +57,14 @@ api.post("/login", async (c) => {
   const tok = oauth.randomToken(32);
   db.query("INSERT INTO ui_sessions (token_hash, expires_at, created_at, user_agent) VALUES (?, ?, ?, ?)")
     .run(oauth.sha256hex(tok), now() + UI_TTL, now(), (c.req.header("user-agent") ?? "").slice(0, 200));
-  setCookie(c, COOKIE, tok, { httpOnly: true, secure, sameSite: "Strict", path: "/", maxAge: UI_TTL });
+  setCookie(c, COOKIE, tok, { httpOnly: true, secure: isHttps(c), sameSite: "Strict", path: "/", maxAge: UI_TTL });
   return c.json({ ok: true });
 });
 
 api.post("/logout", (c) => {
   const tok = getCookie(c, COOKIE);
   if (tok) db.query("DELETE FROM ui_sessions WHERE token_hash = ?").run(oauth.sha256hex(tok));
-  deleteCookie(c, COOKIE, { path: "/", secure, sameSite: "Strict" });
+  deleteCookie(c, COOKIE, { path: "/", secure: isHttps(c), sameSite: "Strict" });
   return c.json({ ok: true });
 });
 
@@ -92,6 +96,58 @@ const intParam = (v: string | undefined) => (v && /^\d+$/.test(v) ? Number(v) : 
 api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.version, local: config.local }));
 // desktop: a second `densho` start asks the running one for a fresh sign-in link (needs the local token)
 api.post("/local/link", (c) => (config.local && c.get("via") === "bearer" ? c.json({ key: newLoginKey() }) : c.json({ error: "not found" }, 404)));
+
+// ---- desktop setup page: connect Claude, starter data, daily backups (desktop program only) ----
+api.use("/local/*", async (c, next) => (config.local ? next() : c.json({ error: "not found" }, 404)));
+api.get("/local/setup", async (c) => {
+  const { readLocal, dataDir } = await import("./local");
+  const { connectStatus } = await import("./connect");
+  const { homedir } = await import("node:os");
+  const { join } = await import("node:path");
+  const l = readLocal();
+  return c.json({
+    dataDir: dataDir(), setupDone: !!l.setupDone,
+    backup: { dir: l.backupDir ?? "", last: l.lastBackup ? new Date(l.lastBackup * 1000).toISOString() : null, suggested: join(homedir(), "Documents", "densho-backups") },
+    projects: (db.query("SELECT COUNT(*) AS n FROM projects").get() as { n: number }).n,
+    claude: await connectStatus(),
+    platform: process.platform,
+  });
+});
+api.post("/local/connect", async (c) => {
+  const b = await body(c);
+  const what = b.what === "desktop" ? "desktop" : "code";
+  const { connectCapture } = await import("./connect");
+  return c.json({ log: await connectCapture(what, b.replace === true) });
+});
+api.post("/local/sample", async (c) => {
+  const { importSample } = await import("./sample");
+  return c.json({ report: await importSample() });
+});
+api.post("/local/backup", async (c) => {
+  const b = await body(c);
+  const dir = String(b.dir ?? "").trim();
+  const { updateLocal } = await import("./local");
+  if (!dir) { updateLocal((l) => { delete l.backupDir; }); return c.json({ dir: "" }); }
+  if (dir.length > 500) return c.json({ error: "folder path too long" }, 400);
+  const { dailyBackup } = await import("./backup");
+  try {
+    const file = dailyBackup(dir);
+    updateLocal((l) => { l.backupDir = dir; l.lastBackup = now(); });
+    return c.json({ dir, file });
+  } catch (e: any) { return c.json({ error: `Could not write there: ${e?.message ?? e}` }, 400); }
+});
+api.get("/local/host", async (c) => { const { hostInfo } = await import("./host"); return c.json(await hostInfo()); });
+api.post("/local/host", async (c) => {
+  const b = await body(c);
+  const h = await import("./host");
+  try { return c.json(b.on ? await h.hostOn(String(b.url ?? ""), String(b.password ?? "")) : await h.hostOff()); }
+  catch (e: any) { return c.json({ error: e?.message ?? String(e) }, 400); }
+});
+api.post("/local/setup-done", async (c) => {
+  const { updateLocal } = await import("./local");
+  updateLocal((l) => { l.setupDone = true; });
+  return c.json({ ok: true });
+});
 
 api.get("/projects", (c) => send(c, callTool("list_projects", {})));
 api.post("/projects", async (c) => send(c, callTool("create_project", await body(c))));

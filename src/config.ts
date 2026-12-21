@@ -15,7 +15,10 @@ if (!/^https?:\/\//.test(publicUrl)) throw new Error("DENSHO_PUBLIC_URL must sta
 const list = (v: string | undefined, d: string) =>
   (v || d).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
-export const config = {
+export const config: {
+  [k: string]: any; local: boolean; host: string; port: number; dbPath: string; publicUrl: string; mcpResource: string; passwordHash: string;
+  apiTokenSha256: string; extraTokenSha256: string[]; redirectHosts: string[]; allowedOrigins: string[]; version: string;
+} = {
   local,
   host: process.env.DENSHO_HOST ?? (local ? "127.0.0.1" : "0.0.0.0"),
   port: Number(process.env.DENSHO_PORT ?? 8080),
@@ -27,6 +30,8 @@ export const config = {
   passwordHash: local ? (process.env.DENSHO_PASSWORD_HASH ?? "") : req("DENSHO_PASSWORD_HASH"),
   // optional static bearer for Claude Code / scripts (from `bun run cli gen-token`); stored as sha256 hex
   apiTokenSha256: (process.env.DENSHO_API_TOKEN_SHA256 ?? "").toLowerCase(),
+  // desktop host mode: more accepted tokens (comma-separated sha256 hex) — the token handed to your other devices
+  extraTokenSha256: list(process.env.DENSHO_EXTRA_TOKENS_SHA256, ""),
   // OAuth clients may only redirect to these hosts
   redirectHosts: list(process.env.DENSHO_REDIRECT_HOSTS, "claude.ai,claude.com,localhost,127.0.0.1"),
   // browser Origins allowed on /mcp (requests without Origin are allowed: server-to-server)
@@ -39,5 +44,5 @@ export const config = {
   codeTtl: 60, // 1 min
   authReqTtl: 10 * 60, // login form valid 10 min
   maxClients: 100,
-  version: "0.4.0",
+  version: "0.5.0",
 };

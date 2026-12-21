@@ -73,6 +73,12 @@
   --t-groups-n: max(13px, calc(11.5781px + 0.05554vw)); /* Groups: πόσα projects έχει η ομάδα */
   --t-groups-project: max(15px, calc(13.3594px + 0.06409vw)); /* Groups: όνομα project και η ομάδα του */
   --t-login-local: max(15px, calc(13.3594px + 0.06409vw)); /* Είσοδος: οδηγία για το desktop app (densho open) */
+  --t-setup-intro: max(15px, calc(13.3594px + 0.06409vw)); /* Setup: εισαγωγή στην κορυφή */
+  --t-setup-h: max(17px, calc(15.1406px + 0.07263vw)); /* Setup: τίτλος ενότητας — Claude Code, Claude Desktop, Backups */
+  --t-setup-text: max(15px, calc(13.3594px + 0.06409vw)); /* Setup: κείμενο ενότητας */
+  --t-setup-st: max(14px, calc(12.4688px + 0.05981vw)); /* Setup: κατάσταση — connected / not connected */
+  --t-setup-log: max(13px, calc(11.5781px + 0.05554vw)); /* Setup: τι έκανε το κουμπί (log) */
+  --t-setup-foot: max(13px, calc(11.5781px + 0.05554vw)); /* Setup: φάκελος δεδομένων στο κάτω μέρος */
   --t-pal-k: max(13px, calc(11.5781px + 0.05554vw)); /* Palette: υπόδειξη — δεξιά σε κάθε γραμμή */
   --t-keys: max(15px, calc(13.3594px + 0.06409vw)); /* Πλήκτρα — βοήθεια ? */
   --t-toast: max(14px, calc(12.4688px + 0.05981vw)); /* Toast — μήνυμα κάτω στο κέντρο */
@@ -141,6 +147,21 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .login-local { font-size: var(--t-login-local); line-height: 1.5; max-width: 26rem; }
 .login-local code { font-size: 1em; }
 #login-pw-wrap[hidden] { display: none; }
+.setup { width: min(44rem, calc(100vw - 1.5rem)); }
+.setup-intro { font-size: var(--t-setup-intro); line-height: 1.5; margin: .5rem 0 .6rem; }
+.setup-sec { border-top: 1px solid var(--line); padding: .8rem 0 .6rem; }
+.setup-sec h3 { font-size: var(--t-setup-h); margin: 0 .6rem .2rem 0; display: inline-block; font-weight: 600; }
+.setup-sec p { font-size: var(--t-setup-text); line-height: 1.55; margin: .4rem 0 .6rem; }
+.setup-sec code { font-size: 1em; }
+.setup-st { font-size: var(--t-setup-st); color: var(--s-waiting); }
+.setup-st.ok { color: var(--s-closed); }
+.setup-acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.setup-dir input { flex: 1 1 18rem; min-width: 0; font-size: var(--t-setup-text); }
+.setup-log { font-size: var(--t-setup-log); background: var(--bg2); border: 1px solid var(--line); padding: .5rem .7rem; margin: .6rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14rem; overflow: auto; }
+.setup-log[hidden] { display: none; }
+.setup-token p { font-size: var(--t-setup-text); margin: .8rem 0 .3rem; }
+.setup-acts + .setup-acts { margin-top: .5rem; }
+.setup-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid var(--line); padding-top: .8rem; font-size: var(--t-setup-foot); overflow-wrap: anywhere; }
 .title .desc { color: var(--dim); font-size: var(--t-title-desc); margin-left: .6rem; }
 .views { display: flex; gap: .1rem; margin-left: auto; }
 .views a { color: var(--dim); text-decoration: none; padding: .25rem .55rem; border: 1px solid transparent; font-size: var(--t-view-tab); }

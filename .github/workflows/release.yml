@@ -55,8 +55,46 @@ jobs:
           name: sums-${{ runner.os }}
           path: dist/SHA256SUMS-*.txt
 
+  tray:
+    # the tray app (Tauri): window + tray + start with the computer, with the densho program inside
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, triple: x86_64-unknown-linux-gnu }
+          - { os: windows-latest, triple: x86_64-pc-windows-msvc }
+          - { os: macos-latest, triple: aarch64-apple-darwin }
+          - { os: macos-latest, triple: x86_64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "${{ matrix.triple }}" }
+      - name: Linux build packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+      - run: bun install --frozen-lockfile
+      - run: bun run scripts/sidecar.ts ${{ matrix.triple }}
+      - working-directory: desktop
+        run: npm ci && npx tauri build --target ${{ matrix.triple }}
+      - name: collect installers
+        shell: bash
+        run: |
+          mkdir -p out
+          find desktop/src-tauri/target/${{ matrix.triple }}/release/bundle \( -name '*.deb' -o -name '*.AppImage' -o -name '*.rpm' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.dmg' \) -exec cp {} out/ \;
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tray-${{ matrix.triple }}
+          path: out/*
+          if-no-files-found: error
+
   release:
-    needs: build
+    needs: [build, tray]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -64,7 +102,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
-      - run: cat out/SHA256SUMS-*.txt > out/SHA256SUMS.txt && rm out/SHA256SUMS-*.txt && ls -la out
+      - run: |
+          cd out && rm -f SHA256SUMS-*.txt && sha256sum * > SHA256SUMS.txt && ls -la
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${{ github.ref_name }}" out/* --repo "${{ github.repository }}" --title "densho ${{ github.ref_name }}" --generate-notes --draft

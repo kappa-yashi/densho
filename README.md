@@ -7,7 +7,7 @@ Every new Claude session starts from zero. densho is the scroll that gets handed
 Two ways to run it, from the same code:
 
 - **On your computer** — download one program, run it, connect Claude with one command. Nothing to host. Claude Desktop and Claude Code on that computer share it ([Desktop app](#desktop-app)).
-- **On a server for all your devices** — one small container, reachable only inside your [Tailscale](https://tailscale.com) network, so claude.ai on the web and on your phone can use it too ([Install on a server](#install)).
+- **On a server for all your devices** — one small container, reachable only inside your [Tailscale](https://tailscale.com) network, so Claude on all your computers and the browser on your phone use the same densho ([Install on a server](#install)).
 
 Part of the [kappa.yashi](https://www.kappayashi.page/) lab.
 
@@ -19,7 +19,9 @@ browser / phone (PWA) ──────┘
 
 ## Desktop app
 
-One file, no Node, Bun or Docker needed. Downloads are on the [Releases](https://github.com/kappa-yashi/densho/releases) page:
+**Easiest: the installer.** From the [Releases](https://github.com/kappa-yashi/densho/releases) page: `densho_…_x64-setup.exe` or `.msi` (Windows), `densho_…_aarch64.dmg` / `_x64.dmg` (macOS), `densho_…_amd64.deb` or `.AppImage` (Linux). It installs densho with a window and a tray icon (close the window and it keeps running in the tray; *Quit densho* in the tray stops it; *Start with the computer* is a tick there). The first time it opens a **setup page**: connect Claude Code and Claude Desktop with one button each, pick a folder for daily backups (the last 14 days are kept), add two example projects. The setup page is in the `/` palette later (*setup*), and in the tray (*Connect Claude, backups…*).
+
+**Or just the program**, one file, no installer, no Node, Bun or Docker:
 
 | | program | Claude Desktop extension |
 |---|---|---|
@@ -29,14 +31,16 @@ One file, no Node, Bun or Docker needed. Downloads are on the [Releases](https:/
 
 1. Put the program somewhere it can stay (for example `C:\Tools\densho.exe`, `~/Applications/densho`, `~/.local/bin/densho`) and rename it to `densho` (`densho.exe` on Windows). On macOS and Linux make it runnable: `chmod +x densho`.
 2. **Run it.** densho starts and opens in your browser, already signed in. Keep its window open while you use it (a tray app comes later).
-3. **Connect Claude:** in a terminal, `densho connect`. It adds densho to Claude Code (MCP server + the session hooks) and to Claude Desktop, then tells you to restart Claude Desktop. Or install the `.mcpb` file in Claude Desktop: double-click it, or *Settings → Extensions → Advanced settings → Install Extension…*.
+3. **Connect Claude:** the setup page that opens the first time, or in a terminal `densho connect`. It adds densho to Claude Code (MCP server + the session hooks) and to Claude Desktop, then tells you to restart Claude Desktop. Or install the `.mcpb` file in Claude Desktop: double-click it, or *Settings → Extensions → Advanced settings → Install Extension…*.
 4. In each repo that belongs to a project, add a file `.densho` with one line, `project=<slug>`, so Claude Code knows which project it is in.
 
 Your data stays in one folder on your computer (`densho where` shows it: `%APPDATA%\densho`, `~/Library/Application Support/densho` or `~/.local/share/densho`). densho listens on `127.0.0.1` only. Claude reaches it through `densho mcp`, a program Claude starts itself: no network, no token. The browser signs in with a one-time link that densho opens for you (`densho open` makes a new one); `densho set-password` adds a password if you want one.
 
 **Unsigned downloads.** Until the downloads are signed, Windows may show *Windows protected your PC*: click *More info → Run anyway*. On macOS, if it says the program can't be opened: *System Settings → Privacy & Security → Open Anyway*, or run `xattr -d com.apple.quarantine densho` once.
 
-**What a computer-only densho cannot do:** claude.ai in the browser and the Claude phone app can't reach it, and your other computers can't either. For that, run densho on a server (below).
+**Your other devices.** On its own, this densho is for this computer only. To use it from your other computers and your phone too, turn on *Your other devices* on the setup page (needs [Tailscale](https://tailscale.com/download) on every device): densho asks for a password for the sign-in page, runs `tailscale serve` for you, and shows a token once, with what to paste on the other computers. Nothing becomes public; *stop sharing* turns it off. That computer has to be on for the others to reach it; if you want something that is always on, run densho on a server (below). Chats on claude.ai in the browser or the Claude phone app can't reach a Tailscale network, so they see neither.
+
+**Moving** between this computer and a server: `densho backup move.db` on one side, and on the other `densho restore move.db` (desktop; quit densho first) or, on a server, `docker compose stop`, copy it to `data/densho.db`, `docker compose start`.
 
 ```
 densho                 start and open in the browser      densho connect [code|desktop]  connect Claude
@@ -162,11 +166,12 @@ New Claude token (the old one stops working): `docker compose run --rm densho bu
 
 ## Develop / test
 
-The server (`src/index.ts`) and the desktop program (`src/main.ts`) share everything else in `src/`; a feature written once is in both.
+The server (`src/index.ts`) and the desktop program (`src/main.ts`) share everything else in `src/`; a feature written once is in both. The tray app (`desktop/`, Tauri) is only a window and a tray around the same program, which it runs as a sidecar.
 
 ```bash
 bun run scripts/build.ts linux-x64     # dist/densho-linux-x64 + .mcpb (all platforms: no argument)
 bun run scripts/stdio-smoke.ts [binary] # MCP over stdio + hooks, from source or a built binary
+cd desktop && npm ci && npm run build   # tray app installers for this machine (needs Rust; Linux: libwebkit2gtk-4.1-dev)
 ```
 A tag `v*` runs `.github/workflows/release.yml`: tests, builds every platform, and makes a draft GitHub Release.
 
