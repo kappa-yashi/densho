@@ -126,6 +126,22 @@ await mp.goto(BASE + "/#/my-site/handoff");
 await mp.waitForSelector(".prose h1");
 await mp.screenshot({ path: `${out}/10-mobile-handoff.png`, fullPage: false });
 
+await mp.goto(BASE + "/#/my-site/graph");
+await mp.waitForTimeout(800);
+check("mobile: graph shows nodes", (await mp.locator(".gn").count()) >= 1);
+await mp.screenshot({ path: `${out}/11-mobile-graph.png` });
+await page.goto(BASE + "/#/my-site/graph");
+await page.waitForSelector(".gn");
+await page.waitForTimeout(500);
+const gNode = await page.locator(".gn").first().getAttribute("data-id");
+await page.click(`.gn[data-id="${gNode}"]`);
+await page.waitForTimeout(300);
+check("graph: tap focuses a node", (await page.locator(".gn.focus").count()) === 1 && !(await page.locator(".ginfo").isHidden()));
+await page.click(".gb:has-text('cloud')");
+await page.waitForTimeout(500);
+check("graph: cloud layout", (await page.locator(".gn").count()) >= 1);
+await page.screenshot({ path: `${out}/12-graph.png` });
+
 check("no console / CSP errors", consoleErr.length === 0, consoleErr.join(" | "));
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED:\n- ${fails.join("\n- ")}` : "\nall passed");

@@ -116,6 +116,7 @@ api.get("/search", (c) => {
   return send(c, callTool("search", { query: q.q ?? "", ...(q.project ? { project: q.project } : {}) }));
 });
 
+api.get("/graph", (c) => wrap(c, () => S.graph(c.req.query("project") || undefined)));
 api.get("/feed", (c) => wrap(c, () => S.feed(c.req.query("project") || undefined, Math.min(Number(c.req.query("limit") ?? 60) || 60, 200))));
 
 export function cleanupUiSessions() {

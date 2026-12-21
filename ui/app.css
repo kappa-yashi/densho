@@ -56,6 +56,16 @@
   --t-search-title: max(15px, calc(13.3594px + 0.06409vw)); /* Search: τίτλος αποτελέσματος — #αριθμός και τίτλος */
   --t-search-meta: max(13px, calc(11.5781px + 0.05554vw)); /* Search: στοιχεία αποτελέσματος — project, κατάσταση, πότε */
   --t-search-btn: max(14px, calc(12.4688px + 0.05981vw)); /* Top bar: κουμπί search */
+  --t-graph-btn: max(14px, calc(12.4688px + 0.05981vw)); /* Graph: κουμπιά εργαλειοθήκης — flow, cloud, φίλτρα, zoom */
+  --t-graph-zoom: max(13px, calc(11.5781px + 0.05554vw)); /* Graph: ποσοστό zoom */
+  --t-graph-hint: max(13px, calc(11.5781px + 0.05554vw)); /* Graph: γραμμή οδηγιών — πόσα tasks, πώς δουλεύει */
+  --t-graph-node: 16px; /* Graph: τίτλος κόμβου — μεγαλώνει με το zoom του γράφου */
+  --t-graph-id: 13px; /* Graph: αριθμός, κατάσταση, «ξεκλειδώνει» στην κορυφή του κόμβου */
+  --t-graph-meta: 13px; /* Graph: project και πότε, στη βάση του κόμβου */
+  --t-graph-loose: 14px; /* Graph: ετικέτα «no links» πάνω από τα ασύνδετα */
+  --t-graph-info: max(15px, calc(13.3594px + 0.06409vw)); /* Graph: λωρίδα εστίασης — τίτλος και στοιχεία του επιλεγμένου */
+  --t-graph-info-btn: max(14px, calc(12.4688px + 0.05981vw)); /* Graph: κουμπιά open / clear στη λωρίδα εστίασης */
+  --t-search-graph: max(13px, calc(11.5781px + 0.05554vw)); /* Search: κουμπί «graph» σε κάθε αποτέλεσμα */
   --t-pal-k: max(13px, calc(11.5781px + 0.05554vw)); /* Palette: υπόδειξη — δεξιά σε κάθε γραμμή */
   --t-keys: max(15px, calc(13.3594px + 0.06409vw)); /* Πλήκτρα — βοήθεια ? */
   --t-toast: max(14px, calc(12.4688px + 0.05981vw)); /* Toast — μήνυμα κάτω στο κέντρο */
@@ -293,3 +303,75 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
   .keep-open input:checked + span { color: var(--text); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- graph view ---------- */
+.view:has(> .graph) { overflow: hidden; }
+.graph { display: flex; flex-direction: column; gap: .45rem; }
+.gbar { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; }
+.ggrp { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.gb { font-size: var(--t-graph-btn); line-height: 1; padding: .35rem .6rem; min-height: 2rem; border: 1px solid var(--line); background: var(--bg2); color: var(--dim); cursor: pointer; }
+.gb:hover { color: var(--text); }
+.gb[aria-pressed="true"] { color: var(--text); border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--bg2)); }
+.gctl { display: inline-flex; gap: 4px; align-items: center; margin-left: auto; }
+.gz { font-size: var(--t-graph-zoom); color: var(--dim); min-width: 3.2rem; text-align: center; }
+.ghint { font-size: var(--t-graph-hint); color: var(--dim); margin: 0; }
+.gstage { position: relative; overflow: hidden; border: 1px solid var(--line); background: var(--bg2); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+.gstage:focus-visible { border-color: var(--primary); }
+.gstage.drag { cursor: grabbing; }
+.gworld { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.gwires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.gw path { fill: none; stroke: color-mix(in srgb, var(--text) 45%, transparent); stroke-width: 1.6; }
+.gw .head { fill: color-mix(in srgb, var(--text) 45%, transparent); stroke: none; }
+.gw.past path:not(.head) { stroke: color-mix(in srgb, var(--dim) 45%, transparent); stroke-dasharray: 5 5; }
+.gw.past .head { fill: color-mix(in srgb, var(--dim) 45%, transparent); }
+.gw.dec path:not(.head) { stroke: var(--s-waiting); stroke-dasharray: 2 4; stroke-width: 1.8; }
+.gw.dec .head { fill: var(--s-waiting); }
+.gw.crit path:not(.head) { stroke: var(--primary); stroke-width: 3; }
+.gw.crit .head { fill: var(--primary); }
+.gw.dim { opacity: .1; }
+.gn { position: absolute; width: 250px; height: 100px; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; gap: .2rem; padding: .45rem .6rem .4rem calc(.6rem + 4px); border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; transition: opacity .15s; }
+.gn::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--s, var(--line)); }
+.gn.ready { --s: var(--s-ready); } .gn.waiting { --s: var(--s-waiting); } .gn.doing { --s: var(--s-doing); }
+.gn.blocked { --s: var(--s-blocked); } .gn.done { --s: var(--s-closed); } .gn.dropped { --s: var(--s-dropped); }
+.gn.done .gn-t, .gn.dropped .gn-t { color: var(--dim); }
+.gn.dropped .gn-t { text-decoration: line-through; }
+.gn-h { display: flex; gap: .4rem; align-items: center; font-size: var(--t-graph-id); color: var(--dim); white-space: nowrap; overflow: hidden; }
+.gn-st { font-size: var(--t-graph-id); color: #000; padding: 0 .35rem; background: var(--s-ready); }
+.gn-st.waiting { background: var(--s-waiting); } .gn-st.doing { background: var(--s-doing); } .gn-st.blocked { background: var(--s-blocked); }
+.gn-st.done { background: var(--s-closed); } .gn-st.dropped { background: var(--s-dropped); }
+.gn-u { margin-left: auto; color: var(--text); border: 1px solid var(--line); padding: 0 .3rem; }
+.gn-await { color: var(--s-waiting); border: 1px solid var(--s-waiting); padding: 0 .3rem; }
+.gn-t { font-size: var(--t-graph-node); line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.gn-m { display: flex; gap: .6rem; font-size: var(--t-graph-meta); color: var(--dim); white-space: nowrap; overflow: hidden; }
+.gn-p { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.gn.ext { border-style: dashed; }
+.gn.stale1 { opacity: .8; } .gn.stale2 { opacity: .62; }
+.gn.await { border-color: var(--s-waiting); }
+.gn.crit { box-shadow: 0 0 0 2px var(--primary); }
+.gn.dec { background: color-mix(in srgb, var(--s-waiting) 10%, var(--panel)); border-color: color-mix(in srgb, var(--s-waiting) 60%, var(--line)); --s: var(--s-waiting); }
+.gn-dia { width: 9px; height: 9px; background: var(--s-waiting); transform: rotate(45deg); flex: none; }
+.gn:hover { border-color: var(--primary); }
+.gn.focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary), 0 0 24px color-mix(in srgb, var(--primary) 40%, transparent); opacity: 1; }
+.gn.dim { opacity: .14; }
+.gn.dim:hover { opacity: .5; }
+.gn.grab { z-index: 2; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.gloose { position: absolute; white-space: nowrap; font-size: var(--t-graph-loose); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+.ginfo { position: absolute; left: .6rem; right: .6rem; bottom: .6rem; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; padding: .55rem .7rem; background: var(--bg); border: 1px solid var(--primary); cursor: default; }
+.ginfo[hidden] { display: none; }
+.gi-t { font-size: var(--t-graph-info); flex: 1 1 14rem; min-width: 0; }
+.gi-m { font-size: var(--t-graph-info); color: var(--dim); flex: 1 1 100%; order: 3; }
+.ginfo .gn-st { font-size: var(--t-graph-info); }
+.ginfo button { font-size: var(--t-graph-info-btn); padding: .3rem .7rem; min-height: 2rem; }
+.search-list .r-t { display: flex; gap: .2rem .4rem; align-items: baseline; }
+.search-list .r-g { margin-left: auto; font-size: var(--t-search-graph); padding: .15rem .45rem; flex: none; }
+.gmore { display: none; }
+@media (max-width: 640px) {
+  .gbar { gap: .4rem; }
+  .gmore { display: inline-block; }
+  .gbar:not(.more) .gopt { display: none; }
+  .gbar.more .gopt { flex-basis: 100%; }
+  .gctl { margin-left: auto; }
+  .gctl .gb:last-child { display: none; }
+  .gb { min-height: 2.2rem; padding: .35rem .5rem; }
+  .ghow { display: none; }
+}

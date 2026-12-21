@@ -1,6 +1,6 @@
 // densho service worker: app shell cache-first, API always from the network (never cached).
-const CACHE = "densho-shell-v2";
-const SHELL = ["/", "/ui/app.css", "/ui/app.js", "/ui/md.js", "/manifest.webmanifest", "/ui/icon-192.png", "/ui/icon-32.png"];
+const CACHE = "densho-shell-v3";
+const SHELL = ["/", "/ui/app.css", "/ui/app.js", "/ui/md.js", "/ui/graph.js", "/manifest.webmanifest", "/ui/icon-192.png", "/ui/icon-32.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

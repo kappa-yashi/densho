@@ -284,6 +284,32 @@ export function search(q: string, project?: string) {
   };
 }
 
+// ---------- graph ----------
+// Everything the graph view needs: tasks (all statuses) of one project or of all, plus tasks of other projects that
+// they depend on (marked external), and decisions with the task numbers they mention (#107).
+export function graph(project?: string) {
+  if (project) requireProject(project);
+  const rows = (project
+    ? db.query("SELECT * FROM tasks WHERE project = ? ORDER BY id LIMIT 1500").all(project)
+    : db.query("SELECT * FROM tasks ORDER BY id LIMIT 3000").all()) as TaskRow[];
+  const tasks: (Task & { external?: boolean })[] = rows.map(shapeTask);
+  const have = new Set(tasks.map((t) => t.id));
+  for (const t of [...tasks]) for (const d of t.depends_on) if (!have.has(d)) {
+    const r = db.query("SELECT * FROM tasks WHERE id = ?").get(d) as TaskRow | null;
+    if (r) { tasks.push({ ...shapeTask(r), external: true }); have.add(d); }
+  }
+  const decisions = (project
+    ? db.query("SELECT id, project, title, body, source, created_at FROM decisions WHERE project = ? ORDER BY id").all(project)
+    : db.query("SELECT id, project, title, body, source, created_at FROM decisions ORDER BY id").all()) as any[];
+  return {
+    tasks: withReadiness(tasks).map((t) => ({ ...t, body: undefined, notes: undefined })),
+    decisions: decisions.map((d) => ({
+      id: d.id, project: d.project, title: d.title, source: d.source, created_at: iso(d.created_at),
+      refs: [...new Set([...`${d.title} ${d.body}`.matchAll(/#(\d+)/g)].map((m) => Number(m[1])))].filter((n) => have.has(n)),
+    })),
+  };
+}
+
 // ---------- history / feed / markdown context ----------
 export function handoffHistory(project: string) {
   requireProject(project);

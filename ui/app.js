@@ -1,8 +1,9 @@
 // densho web UI — no framework, no build step. Strict CSP: no inline script/style; dynamic values via CSSOM.
 import { md } from "/ui/md.js";
+import { renderGraph } from "/ui/graph.js";
 
 const $ = (s, el = document) => el.querySelector(s);
-const VIEWS = ["board", "list", "handoff", "activity", "decisions"];
+const VIEWS = ["board", "list", "graph", "handoff", "activity", "decisions"];
 const STATUSES = ["todo", "doing", "blocked", "done", "dropped"];
 // "todo" is how a task is stored; on screen it is "to do" or "waiting" (open dependencies), like the board columns.
 function shown(t) {
@@ -39,7 +40,7 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 
-const state = { projects: [], slug: null, view: "board", ctx: null, tasks: [], focus: { col: 0, row: 0 }, theme: store.get("densho:theme", "kappa"), listFilter: "", listStatus: "open", handoffVersion: null, editing: false };
+const state = { projects: [], slug: null, view: "board", ctx: null, tasks: [], focus: { col: 0, row: 0 }, theme: store.get("densho:theme", "kappa"), listFilter: "", listStatus: "open", handoffVersion: null, editing: false, graph: null, graphScope: store.get("densho:graph-scope", "project"), graphFocus: null };
 
 // ---------- helpers ----------
 function h(tag, attrs = {}, ...kids) {
@@ -159,6 +160,7 @@ async function load() {
   if (!state.slug) return;
   try {
     if (state.view === "list") state.tasks = await api(`/tasks?project=${encodeURIComponent(state.slug)}&status=${state.listStatus}&limit=500`);
+    if (state.view === "graph") state.graph = await api(state.graphScope === "all" ? "/graph" : `/graph?project=${encodeURIComponent(state.slug)}`);
     state.ctx = await api(`/context/${encodeURIComponent(state.slug)}`);
     render();
   } catch (e) { if (e.message !== "unauthorized") toast(e.message, true); }
@@ -188,9 +190,15 @@ function renderEmpty() {
 // ---------- views ----------
 function render() {
   const v = $("#view");
-  const fn = { board: renderBoard, list: renderList, handoff: renderHandoff, activity: renderActivity, decisions: renderDecisions }[state.view];
+  const fn = { board: renderBoard, list: renderList, graph: graphView, handoff: renderHandoff, activity: renderActivity, decisions: renderDecisions }[state.view];
   v.replaceChildren(fn());
   if (state.view === "board" || state.view === "list") paintFocus();
+}
+
+function graphView() {
+  if (!state.graph) return h("p", { class: "dim" }, "loading…");
+  return renderGraph({ data: state.graph, state, h, store, openTask, go, statusName, ago, rerender: render,
+    onScope: (s) => { state.graphScope = s; store.set("densho:graph-scope", s); load(); } });
 }
 
 function boardColumns() {
@@ -512,7 +520,8 @@ function paintSearch() {
     const st = shown(t);
     const proj = state.projects.find((p) => p.slug === t.project)?.name ?? t.project;
     return h("li", { role: "option", class: st, "aria-selected": i === sSel ? "true" : "false", onclick: () => pickSearch(i) },
-      h("div", { class: "r-t" }, h("span", { class: "id" }, `#${t.id}`), t.title),
+      h("div", { class: "r-t" }, h("span", { class: "id" }, `#${t.id}`), t.title,
+        h("button", { type: "button", class: "ghost small r-g", title: "Show in the graph", onclick: (e) => { e.stopPropagation(); sDlg.close(); state.graphFocus = t.id; if (state.graphScope !== "all" && t.project !== state.slug) { state.graphScope = "project"; } go(t.project, "graph"); if (t.project === state.slug && state.view === "graph") load(); } }, "graph")),
       h("div", { class: "r-m" }, h("span", { class: `st ${st}` }, statusName(st)), h("span", {}, proj),
         ...(t.waiting_on ?? []).map((d) => h("span", {}, `waits on #${d}`)), h("span", { title: t.updated_at }, ago(t.updated_at))));
   }));
