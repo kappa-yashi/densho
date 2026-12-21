@@ -93,6 +93,51 @@ api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.vers
 // desktop: a second `densho` start asks the running one for a fresh sign-in link (needs the local token)
 api.post("/local/link", (c) => (config.local && c.get("via") === "bearer" ? c.json({ key: newLoginKey() }) : c.json({ error: "not found" }, 404)));
 
+// ---- desktop setup page: connect Claude, starter data, daily backups (desktop program only) ----
+api.use("/local/*", async (c, next) => (config.local ? next() : c.json({ error: "not found" }, 404)));
+api.get("/local/setup", async (c) => {
+  const { readLocal, dataDir } = await import("./local");
+  const { connectStatus } = await import("./connect");
+  const { homedir } = await import("node:os");
+  const { join } = await import("node:path");
+  const l = readLocal();
+  return c.json({
+    dataDir: dataDir(), setupDone: !!l.setupDone,
+    backup: { dir: l.backupDir ?? "", last: l.lastBackup ? new Date(l.lastBackup * 1000).toISOString() : null, suggested: join(homedir(), "Documents", "densho-backups") },
+    projects: (db.query("SELECT COUNT(*) AS n FROM projects").get() as { n: number }).n,
+    claude: await connectStatus(),
+    platform: process.platform,
+  });
+});
+api.post("/local/connect", async (c) => {
+  const b = await body(c);
+  const what = b.what === "desktop" ? "desktop" : "code";
+  const { connectCapture } = await import("./connect");
+  return c.json({ log: await connectCapture(what, b.replace === true) });
+});
+api.post("/local/sample", async (c) => {
+  const { importSample } = await import("./sample");
+  return c.json({ report: await importSample() });
+});
+api.post("/local/backup", async (c) => {
+  const b = await body(c);
+  const dir = String(b.dir ?? "").trim();
+  const { updateLocal } = await import("./local");
+  if (!dir) { updateLocal((l) => { delete l.backupDir; }); return c.json({ dir: "" }); }
+  if (dir.length > 500) return c.json({ error: "folder path too long" }, 400);
+  const { dailyBackup } = await import("./backup");
+  try {
+    const file = dailyBackup(dir);
+    updateLocal((l) => { l.backupDir = dir; l.lastBackup = now(); });
+    return c.json({ dir, file });
+  } catch (e: any) { return c.json({ error: `Could not write there: ${e?.message ?? e}` }, 400); }
+});
+api.post("/local/setup-done", async (c) => {
+  const { updateLocal } = await import("./local");
+  updateLocal((l) => { l.setupDone = true; });
+  return c.json({ ok: true });
+});
+
 api.get("/projects", (c) => send(c, callTool("list_projects", {})));
 api.post("/projects", async (c) => send(c, callTool("create_project", await body(c))));
 api.patch("/projects/:slug", async (c) => send(c, callTool("update_project", { ...(await body(c)), slug: c.req.param("slug") })));

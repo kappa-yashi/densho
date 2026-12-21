@@ -9,43 +9,18 @@
 //   densho backup <file.db> | export <file.json> | import <seed.json>
 //   densho set-password   optional: a password for the sign-in page (also needed for host mode later)
 //   densho where          show where the data is
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { dataDir, DEFAULT_PORT, readLocal, saveLocal } from "./local";
 
-const VERSION = "0.4.0";
-const DEFAULT_PORT = 4747;
+const VERSION = "0.5.0";
 // `densho --no-open` = start without opening the browser
 const first = process.argv[2];
 const cmd = !first || (first.startsWith("-") && !["-h", "--help", "-v", "--version"].includes(first)) ? "start" : first;
 const args = process.argv.slice(cmd === first ? 3 : 2);
+// --print-link: print the sign-in link (DENSHO_LINK=…) instead of opening a browser (the tray app uses this)
+const printLink = args.includes("--print-link");
 
-// ---------- where the data lives ----------
-export function dataDir(): string {
-  if (process.env.DENSHO_HOME) return process.env.DENSHO_HOME;
-  const home = homedir();
-  if (process.platform === "win32") return join(process.env.APPDATA || join(home, "AppData", "Roaming"), "densho");
-  if (process.platform === "darwin") return join(home, "Library", "Application Support", "densho");
-  return join(process.env.XDG_DATA_HOME || join(home, ".local", "share"), "densho");
-}
 const dir = dataDir();
-mkdirSync(dir, { recursive: true });
-const settingsFile = join(dir, "local.json");
-type Local = { token: string; port: number; passwordHash?: string };
-function readLocal(): Local {
-  let s: Partial<Local> = {};
-  try { s = JSON.parse(readFileSync(settingsFile, "utf8")); } catch { /* first run */ }
-  if (!s.token || !s.port) {
-    s.token ||= Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
-    s.port ||= DEFAULT_PORT;
-    saveLocal(s as Local);
-  }
-  return s as Local;
-}
-function saveLocal(s: Local) {
-  writeFileSync(settingsFile, JSON.stringify(s, null, 2));
-  try { chmodSync(settingsFile, 0o600); } catch { /* Windows: the folder is already private to the user */ }
-}
 const local = readLocal();
 const sha = (s: string) => new Bun.CryptoHasher("sha256").update(s).digest("hex");
 
@@ -73,11 +48,13 @@ function openBrowser(url: string) {
   const c = process.platform === "win32" ? ["cmd", "/c", "start", "", url] : process.platform === "darwin" ? ["open", url] : ["xdg-open", url];
   try { Bun.spawn(c, { stdout: "ignore", stderr: "ignore" }); } catch { /* no desktop */ }
 }
+function show(url: string) { if (printLink) console.log(`DENSHO_LINK=${url}`); else openBrowser(url); }
 async function openRunning() {
   const r = await fetch(`${base()}/api/local/link`, { method: "POST", headers: { Authorization: `Bearer ${local.token}` } });
   const { key } = await r.json() as any;
   const url = `${base()}/#k=${key}`;
-  openBrowser(url);
+  show(url);
+  if (printLink) return;
   console.log(`densho is open in your browser. If it did not open, go to ${base()} and run \`densho open\` again for a sign-in link.`);
 }
 
@@ -91,11 +68,20 @@ switch (cmd) {
     if (port !== local.port) { local.port = port; saveLocal(local); setEnv(port); }
     const { serve } = await import("./app");
     serve();
-    if (!args.includes("--no-open")) {
+    if (!args.includes("--no-open") || printLink) {
       const { newLoginKey } = await import("./api");
-      openBrowser(`${base(port)}/#k=${newLoginKey()}`);
+      show(`${base(port)}/#k=${newLoginKey()}`);
     }
-    console.log(`Data: ${dir}\nKeep this window open while you use densho (Ctrl+C stops it).`);
+    // daily backup into the folder chosen on the setup page (checked every hour)
+    const tick = async () => {
+      const { readLocal: rl, updateLocal } = await import("./local");
+      const l = rl();
+      if (!l.backupDir || (l.lastBackup && Date.now() / 1000 - l.lastBackup < 23 * 3600)) return;
+      try { const { dailyBackup } = await import("./backup"); dailyBackup(l.backupDir); updateLocal((x) => { x.lastBackup = Math.floor(Date.now() / 1000); }); }
+      catch (e) { console.error("[backup]", e); }
+    };
+    setTimeout(tick, 60_000); setInterval(tick, 3600_000);
+    if (!printLink) console.log(`Data: ${dir}\nKeep this window open while you use densho (Ctrl+C stops it).`);
     break;
   }
   case "open": {

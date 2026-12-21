@@ -13,6 +13,11 @@ type SeedProject = {
 export function importSeed(file: string) {
   const seed = JSON.parse(readFileSync(file, "utf8")) as { projects: SeedProject[] };
   const base = dirname(file);
+  return importSeedData(seed, (name) => { const path = join(base, name); return existsSync(path) ? readFileSync(path, "utf8") : null; });
+}
+
+// the same, from data already in memory (the desktop program's built-in sample)
+export function importSeedData(seed: { projects: SeedProject[] }, readHandoff: (name: string) => string | null) {
   const report: string[] = [];
 
   db.transaction(() => {
@@ -22,8 +27,8 @@ export function importSeed(file: string) {
       else if (p.group && !(db.query("SELECT grp FROM projects WHERE slug = ?").get(p.slug) as any)?.grp) { S.updateProject(p.slug, { group: p.group }); report.push(`  ~ ${p.slug} group ${p.group}`); }
 
       if (p.handoff && !S.getHandoff(p.slug)) {
-        const path = join(base, p.handoff);
-        if (existsSync(path)) { S.writeHandoff(p.slug, readFileSync(path, "utf8"), "chat", 0); report.push(`  + handoff`); }
+        const text = readHandoff(p.handoff);
+        if (text != null) { S.writeHandoff(p.slug, text, "chat", 0); report.push(`  + handoff`); }
       }
 
       for (const d of p.decisions ?? []) {

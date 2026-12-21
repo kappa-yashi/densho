@@ -141,7 +141,11 @@ function parseHash() {
   return { slug: slug ? decodeURIComponent(slug) : null, view: VIEWS.includes(view) ? view : "board" };
 }
 const go = (slug, view = state.view) => { location.hash = `#/${encodeURIComponent(slug)}/${view}`; };
-window.addEventListener("hashchange", () => (/^#k=/.test(location.hash) ? ($("#login").hidden = true, boot()) : route()));
+window.addEventListener("hashchange", () => {
+  if (/^#k=/.test(location.hash)) { $("#login").hidden = true; boot(); }
+  else if (location.hash === "#setup" && state.local) { history.replaceState(null, "", `#/${state.slug}/${state.view}`); openSetup(); }
+  else route();
+});
 
 let pendingEdit = false;
 async function route() {
@@ -549,6 +553,7 @@ function baseCommands() {
     { label: "new project", k: "", run: () => openProject(null) },
     { label: "edit project (name, group)", k: "", run: () => openProject(state.slug) },
     { label: "groups: move projects, rename", k: "", run: openGroups },
+    ...(state.local ? [{ label: "setup: connect Claude, backups, starter data", k: "", run: openSetup }] : []),
     ...[...new Set(state.projects.map((p) => p.group).filter(Boolean))].map((g) => ({ label: `graph: group ${g}`, k: "", run: () => { state.graphScope = "group"; store.set("densho:graph-scope", "group"); const p = state.projects.find((x) => x.group === g); if (p) go(p.slug, "graph"); } })),
     ...VIEWS.map((v) => ({ label: `view: ${v}`, k: "v", run: () => go(state.slug, v) })),
     ...state.projects.map((p) => ({ label: `go: ${p.name}`, k: `${p.open_tasks} open`, run: () => go(p.slug) })),
@@ -690,10 +695,70 @@ setInterval(() => { if (!document.hidden && !$("#app").hidden && !document.query
 // ---------- boot ----------
 async function boot() {
   await linkLogin();
-  try { await api("/me"); } catch { return; }
+  let me;
+  try { me = await api("/me"); } catch { return; }
+  state.local = !!me.local;
+  const wantSetup = location.hash === "#setup";
+  if (wantSetup) history.replaceState(null, "", location.pathname);
   $("#app").hidden = false;
   await loadProjects();
   await route();
+  // desktop program: the setup page opens by itself until it is marked done; #setup opens it any time
+  if (state.local) {
+    if (wantSetup) openSetup();
+    else api("/local/setup").then((s) => { if (!s.setupDone) openSetup(s); }).catch(() => {});
+  }
+}
+
+// ---------- setup page (desktop program only) ----------
+const RELEASES = "https://github.com/kappa-yashi/densho/releases/latest";
+async function openSetup(pre) {
+  const dlg = $("#setup-dlg");
+  let s = pre ?? await api("/local/setup").catch((e) => { toast(e.message, true); return null; });
+  if (!s) return;
+  const logBox = () => h("pre", { class: "setup-log", hidden: true });
+  const run = async (btn, box, fn) => {
+    btn.disabled = true;
+    try { const r = await fn(); box.textContent = r; box.hidden = !r; } catch (e) { box.textContent = e.message; box.hidden = false; }
+    btn.disabled = false;
+    s = await api("/local/setup").catch(() => s); paint(false);
+  };
+  const st = (ok, text) => h("span", { class: `setup-st ${ok ? "ok" : ""}` }, ok ? `✓ ${text}` : text);
+  const logs = { code: logBox(), desktop: logBox(), backup: logBox(), sample: logBox() };
+  function paint(first = true) {
+    const c = s.claude;
+    const stale = st(false, "points to another copy of the densho program: connect again");
+    const codeState = c.code.mcp === "this" && c.code.hooks ? st(true, "connected") : c.code.mcp === "other" ? st(false, "uses another densho (your server?)") : c.code.mcp === "stale" ? stale : c.code.mcp === "unknown" ? st(false, "not checked yet: press Connect") : st(false, "not connected");
+    const deskState = !c.desktop.found ? st(false, "Claude Desktop not found") : c.desktop.mcp === "this" ? st(true, "connected") : c.desktop.mcp === "other" ? st(false, "uses another densho (your server?)") : c.desktop.mcp === "stale" ? stale : st(false, "not connected");
+    const codeBtn = h("button", { type: "button", class: "primary", onclick: (e) => run(e.currentTarget, logs.code, async () => (await api("/local/connect", { method: "POST", body: { what: "code" } })).log) }, "Connect Claude Code");
+    const codeRep = c.code.mcp === "other" ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.code, async () => (await api("/local/connect", { method: "POST", body: { what: "code", replace: true } })).log) }, "use this computer's densho instead") : null;
+    const deskBtn = h("button", { type: "button", class: "primary", disabled: !c.desktop.found || null, onclick: (e) => run(e.currentTarget, logs.desktop, async () => (await api("/local/connect", { method: "POST", body: { what: "desktop" } })).log) }, "Connect Claude Desktop");
+    const deskRep = c.desktop.mcp === "other" ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.desktop, async () => (await api("/local/connect", { method: "POST", body: { what: "desktop", replace: true } })).log) }, "use this computer's densho instead") : null;
+    const dirIn = h("input", { id: "setup-dir", value: s.backup.dir || s.backup.suggested, "aria-label": "Backup folder", autocomplete: "off" });
+    const backBtn = h("button", { type: "button", class: "primary", onclick: (e) => run(e.currentTarget, logs.backup, async () => { const r = await api("/local/backup", { method: "POST", body: { dir: dirIn.value } }); return `backup written: ${r.file}`; }) }, s.backup.dir ? "Save and back up now" : "Back up here every day");
+    const backOff = s.backup.dir ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.backup, async () => { await api("/local/backup", { method: "POST", body: { dir: "" } }); return "daily backups off"; }) }, "turn off") : null;
+    const sampleBtn = h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.sample, async () => { const r = await api("/local/sample", { method: "POST" }); await loadProjects(); renderChrome(); await route(); return r.report.join("\n") || "already there"; }) }, "Add two example projects");
+    $("#setup-body").replaceChildren(
+      h("p", { class: "setup-intro" }, "densho runs on this computer. Connect Claude so chats and Claude Code can read and write it. Everything here can be done again later from the / palette (setup)."),
+      h("section", { class: "setup-sec" }, h("h3", {}, "Claude Code"), codeState,
+        h("p", {}, "Adds densho as an MCP server for all your projects, plus two hooks: the project's context at the start of each session, and its commits at the end. In each repo that belongs to a project, add a file ", h("code", {}, ".densho"), " with one line: ", h("code", {}, "project=<slug>"), "."),
+        h("div", { class: "setup-acts" }, codeBtn, codeRep), logs.code),
+      h("section", { class: "setup-sec" }, h("h3", {}, "Claude Desktop"), deskState,
+        h("p", {}, "The easiest way is the extension: download ", h("code", {}, "densho-…mcpb"), " from the ", h("a", { href: RELEASES, target: "_blank", rel: "noopener" }, "download page"), " and double-click it (Claude Desktop → Install). Or let densho add itself to Claude Desktop's settings, then quit and reopen Claude Desktop."),
+        h("div", { class: "setup-acts" }, deskBtn, deskRep), logs.desktop),
+      h("section", { class: "setup-sec" }, h("h3", {}, "Backups"), s.backup.dir ? st(true, `every day to ${s.backup.dir}${s.backup.last ? `, last ${ago(s.backup.last)}` : ""}`) : st(false, "off"),
+        h("p", {}, "Once a day densho copies its data into this folder and keeps the last 14 days. A folder that Dropbox, OneDrive or iCloud syncs is a good choice."),
+        h("div", { class: "setup-acts setup-dir" }, dirIn, backBtn, backOff), logs.backup),
+      s.projects ? null : h("section", { class: "setup-sec" }, h("h3", {}, "Starter data"),
+        h("p", {}, "No projects yet. Add two small example projects to try the board, dependencies and the graph, or create your own with + project."),
+        h("div", { class: "setup-acts" }, sampleBtn), logs.sample),
+      h("footer", { class: "setup-foot" }, h("span", { class: "dim" }, `Data: ${s.dataDir}`),
+        h("button", { type: "button", class: "primary", onclick: async () => { await api("/local/setup-done", { method: "POST" }).catch(() => {}); dlg.close(); } }, "Done")),
+    );
+    if (first) { for (const l of Object.values(logs)) { l.textContent = ""; l.hidden = true; } }
+  }
+  paint();
+  if (!dlg.open) dlg.showModal();
 }
 applyTheme(state.theme);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
