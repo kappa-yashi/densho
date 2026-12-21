@@ -87,7 +87,7 @@ r = await fetch(`${BASE}/mcp`, { method: "POST", headers: { "content-type": "app
   body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) });
 check("notification -> 202", r.status === 202);
 const list = await rpc("tools/list");
-check("11 tools listed", list.result?.tools?.length === 11, list.result?.tools?.map((t: any) => t.name));
+check("12 tools listed", list.result?.tools?.length === 12, list.result?.tools?.map((t: any) => t.name));
 
 check("unknown project gives helpful error", (await call("create_task", { project: "nope", title: "x", source: "chat" })).isError);
 check("bad enum rejected", (await call("create_task", { project: "x", title: "x", source: "robot" })).text.includes("must be one of"));
@@ -111,9 +111,36 @@ check("stale handoff write rejected", (await call("write_handoff", { project: "d
 await call("log_session", { project: "demo-site", summary: "smoke test", refs: ["abc123"], source: "code" });
 await call("add_decision", { project: "demo-site", title: "SQLite on the server, backups on the NAS", source: "chat" });
 ctx = (await call("get_context", { project: "demo-site" })).json;
+// compact vs full write answers
+const compact = (await call("update_task", { id: t2.id, note: "compact check", source: "code" })).json;
+check("update_task answers compact by default", compact && compact.id === t2.id && compact.body === undefined && compact.notes === undefined);
+const fullT = (await call("update_task", { id: t2.id, note: "full check", source: "code", full: true })).json;
+check("full: true gives body + notes", Array.isArray(fullT?.notes) && fullT.notes.length >= 2);
+check("bad boolean rejected", (await call("update_task", { id: t2.id, source: "code", full: "yes" })).text.includes("true or false"));
+// notes inside get_context
+let c2 = (await call("get_context", { project: "demo-site" })).json;
+const t2c = [...c2.tasks.ready, ...c2.tasks.waiting].find((t: any) => t.id === t2.id);
+check("get_context carries last_note", t2c?.last_note?.body === "full check" && t2c.notes === undefined);
+c2 = (await call("get_context", { project: "demo-site", notes: "all" })).json;
+check("notes: all gives the whole history", [...c2.tasks.ready, ...c2.tasks.waiting].find((t: any) => t.id === t2.id)?.notes?.length >= 2);
+// batch create with dependencies inside the batch
+const batch = (await call("create_tasks", { project: "demo-site", source: "code", tasks: [
+  { key: "a", title: "Batch A", priority: 1 },
+  { key: "b", title: "Batch B", depends_on_keys: ["a"] },
+  { title: "Batch C", depends_on: [t2.id], depends_on_keys: ["a", "b"] },
+] })).json;
+check("create_tasks creates all", batch?.created === 3 && batch.tasks[0].key === "a");
+const bId = batch.tasks[1].id, cId = batch.tasks[2].id, aId = batch.tasks[0].id;
+const cT = (await call("get_task", { id: cId })).json;
+check("batch deps by key and id", cT.depends_on.includes(aId) && cT.depends_on.includes(bId) && cT.depends_on.includes(t2.id));
+const before = (await call("list_tasks", { project: "demo-site", status: "all" })).json.length;
+const badBatch = await call("create_tasks", { project: "demo-site", source: "code", tasks: [{ key: "x", title: "ok one" }, { title: "bad", depends_on_keys: ["nope"] }] });
+const after = (await call("list_tasks", { project: "demo-site", status: "all" })).json.length;
+check("bad batch rolls back entirely", badBatch.isError && before === after);
+check("batch item validation", (await call("create_tasks", { project: "demo-site", source: "code", tasks: [{ title: 5 }] })).text.includes('"tasks"[0]'));
 check("context has handoff/session/decision", ctx.handoff?.version === 1 && ctx.recent_sessions.length === 1 && ctx.decisions.length === 1);
 check("search", (await call("search", { query: "tunnel" })).json?.tasks?.length >= 1);
-check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.open_tasks === 1);
+check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.open_tasks === 4);
 
 r = await fetch(`${BASE}/mcp`, { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example", authorization: `Bearer ${tok.access_token}` }, body: "{}" });
 check("foreign Origin rejected", r.status === 403);

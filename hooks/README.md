@@ -43,6 +43,13 @@ project=my-site
 ```
 and this block in the repo's `CLAUDE.md` (see `CLAUDE-snippet.md`). Repos without `.densho` are ignored.
 
+**Repos that must not show densho** (another brand's repo, a client's repo): keep `.densho` local on each computer and out of git, without touching the repo's `.gitignore`:
+```bash
+echo "project=my-site" > .densho
+echo ".densho" >> .git/info/exclude
+```
+`.git/info/exclude` works like `.gitignore` but is never committed. Put the densho rules in your user-level `~/.claude/CLAUDE.md` instead of the repo's `CLAUDE.md`, for the same reason.
+
 ## Check it works
 Start `claude` in the repo: the first message context should begin with `# densho context: <project>`.
 Make a commit, exit, then look at the project's **activity** view in the densho UI: an `[auto]` session entry with the commit.

@@ -20,7 +20,7 @@ browser / phone (PWA) ──────┘
 | **Handoff** | one living markdown document per project; every version kept; `expected_version` stops chat and Code from overwriting each other |
 | **Sessions** | what each chat or Code session did, with commit SHAs and links |
 | **Decisions** | lasting choices, so later sessions don't reopen them |
-| **MCP** | 11 tools; `get_context` returns the handoff plus doing / ready / waiting / blocked tasks, recent sessions and decisions |
+| **MCP** | 12 tools; `get_context` returns the handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
 | **Web UI** | board, list, handoff (edit + version history), activity, decisions; `/` palette, hjkl, 1–5 for status; 5 themes; installable on a phone (PWA) |
 | **Claude Code hooks** | project context added at session start; commits logged at session end (`hooks/`) |
 | **Backups** | consistent snapshot + JSON export while running; copy to a USB stick or external disk with one command |

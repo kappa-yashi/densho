@@ -6,7 +6,7 @@ const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
 
 const INSTRUCTIONS = `densho is a shared task + handoff log. Both Claude chat and Claude Code read and write it.
 - At the start of work on a project call get_context(project) and follow its handoff.
-- Record new open items with create_task; change status with update_task (add a short note saying why).
+- Record new open items with create_task, or create_tasks for several at once; change status with update_task (add a short note saying why).
 - Before ending a session: log_session with a 2–6 line summary (and commit SHAs/URLs in refs), and update the handoff with write_handoff if anything a future session must know changed. Pass expected_version from get_context so you never overwrite a newer handoff.
 - Always set source: "chat" from claude.ai, "code" from Claude Code.
 - Record lasting choices with add_decision so they are not re-litigated.`;
@@ -19,6 +19,8 @@ const strArr = (description: string): Schema => ({ type: "array", items: { type:
 const intArr = (description: string): Schema => ({ type: "array", items: { type: "integer" }, description });
 const source = str('Who is writing: "chat" (claude.ai), "code" (Claude Code) or "me"', { enum: S.SOURCES });
 const project = str("Project slug, e.g. my-site");
+const bool = (description: string): Schema => ({ type: "boolean", description });
+const full = bool("Return the whole task with body and history (default false: id, title, status, priority, depends_on, updated_at)");
 const obj = (properties: Record<string, Schema>, required: string[] = []): Schema =>
   ({ type: "object", properties, required, additionalProperties: false });
 
@@ -39,9 +41,12 @@ const tools: Tool[] = [
   },
   {
     name: "get_context", title: "Get project context", annotations: RO,
-    description: "Everything needed to resume a project: latest handoff (with version), open tasks split into doing / ready / waiting on dependencies / blocked, recently closed tasks, recent sessions and decisions. Call this first.",
-    inputSchema: obj({ project, sessions: int("How many recent sessions to include (default 5)", { minimum: 1, maximum: 50 }) }, ["project"]),
-    run: (a) => S.getContext(a.project, a.sessions ?? 5),
+    description: "Everything needed to resume a project: latest handoff (with version), open tasks split into doing / ready / waiting on dependencies / blocked (each with its newest history note as last_note), recently closed tasks, recent sessions and decisions. Call this first.",
+    inputSchema: obj({
+      project, sessions: int("How many recent sessions to include (default 5)", { minimum: 1, maximum: 50 }),
+      notes: str('Task history to include: "last" (default, newest note per open task), "all", or "none"', { enum: ["last", "all", "none"] }),
+    }, ["project"]),
+    run: (a) => S.getContext(a.project, a.sessions ?? 5, a.notes ?? "last"),
   },
   {
     name: "create_project", title: "Create project", annotations: W,
@@ -71,9 +76,23 @@ const tools: Tool[] = [
     inputSchema: obj({
       project, title: str("Short imperative title"), body: str("Details, acceptance criteria, links"),
       priority: int("0–3", { minimum: 0, maximum: 3 }), tags: strArr("Free tags"),
-      depends_on: intArr("Task ids this waits on"), status: str("Initial status (default todo)", { enum: S.STATUSES }), source,
+      depends_on: intArr("Task ids this waits on"), status: str("Initial status (default todo)", { enum: S.STATUSES }), source, full,
     }, ["project", "title", "source"]),
-    run: (a) => S.createTask(a),
+    run: ({ full: f, ...a }) => { const t = S.createTask(a); return f ? S.getTask(t.id) : S.compactTask(t.id); },
+  },
+  {
+    name: "create_tasks", title: "Create many tasks", annotations: W,
+    description: "Add up to 100 open items to one project in a single call (all or nothing). Items can depend on each other with key + depends_on_keys, and on existing tasks with depends_on. Returns only key, id, title and status per item.",
+    inputSchema: obj({ project, tasks: { type: "array", description: "The tasks to create", items: {
+      type: "object", additionalProperties: false, required: ["title"],
+      properties: {
+        key: str("Your own short id for this item, so other items in the same call can depend on it"),
+        title: str("Short imperative title"), body: str("Details"), priority: int("0–3", { minimum: 0, maximum: 3 }),
+        tags: strArr("Free tags"), status: str("Initial status (default todo)", { enum: S.STATUSES }),
+        depends_on: intArr("Ids of existing tasks this waits on"), depends_on_keys: strArr("Keys of items in this call this waits on"),
+      },
+    } }, source }, ["project", "tasks", "source"]),
+    run: (a) => S.createTasks(a.project, a.tasks, a.source),
   },
   {
     name: "update_task", title: "Update task", annotations: W,
@@ -82,9 +101,9 @@ const tools: Tool[] = [
       id: int("Task id"), title: str("New title"), body: str("New body (replaces)"),
       status: str("New status", { enum: S.STATUSES }), priority: int("0–3", { minimum: 0, maximum: 3 }),
       tags: strArr("Replace tags"), depends_on: intArr("Replace dependencies"),
-      note: str("Short note appended to the task history"), source,
+      note: str("Short note appended to the task history"), source, full,
     }, ["id", "source"]),
-    run: (a) => S.updateTask(a),
+    run: ({ full: f, ...a }) => { S.updateTask(a); return f ? S.getTask(a.id) : S.compactTask(a.id); },
   },
   {
     name: "write_handoff", title: "Write handoff", annotations: W,
@@ -131,6 +150,14 @@ function validate(schema: Schema, args: any): string | null {
       if (!Number.isInteger(v)) return `"${k}" must be an integer`;
       if (typeof p.minimum === "number" && (v as number) < p.minimum) return `"${k}" must be ≥ ${p.minimum}`;
       if (typeof p.maximum === "number" && (v as number) > p.maximum) return `"${k}" must be ≤ ${p.maximum}`;
+    } else if (p.type === "boolean") {
+      if (typeof v !== "boolean") return `"${k}" must be true or false`;
+    } else if (p.type === "array" && (p.items as Schema).type === "object") {
+      if (!Array.isArray(v) || v.length > 100) return `"${k}" must be an array (max 100)`;
+      for (let i = 0; i < v.length; i++) {
+        const bad = validate(p.items as Schema, v[i]);
+        if (bad) return `"${k}"[${i}]: ${bad}`;
+      }
     } else if (p.type === "array") {
       if (!Array.isArray(v) || v.length > 200) return `"${k}" must be an array (max 200)`;
       const it = (p.items as Schema).type;

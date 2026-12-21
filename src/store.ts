@@ -120,6 +120,41 @@ export function updateTask(a: {
   return getTask(cur.id);
 }
 
+/** Short answer for writes: enough to confirm and to reference, without body or history. */
+export function compactTask(id: number) {
+  const r = db.query("SELECT id, project, title, status, priority, depends_on, updated_at FROM tasks WHERE id = ?").get(id) as any;
+  if (!r) throw new UserError(`Task #${id} not found`);
+  return { id: r.id, project: r.project, title: r.title, status: r.status, priority: r.priority, depends_on: JSON.parse(r.depends_on), updated_at: iso(r.updated_at) };
+}
+
+type BatchItem = { key?: string; title: string; body?: string; priority?: number; tags?: string[]; status?: Status; depends_on?: number[]; depends_on_keys?: string[] };
+/** Create many tasks in one project at once. All or nothing. Items may depend on each other through `key`. */
+export function createTasks(project: string, items: BatchItem[], source: Source) {
+  requireProject(project);
+  if (!items.length) throw new UserError("tasks is empty");
+  if (items.length > 100) throw new UserError("at most 100 tasks per call");
+  const keys = new Map<string, number>();
+  const out: { key?: string; id: number; title: string; status: Status }[] = [];
+  db.transaction(() => {
+    for (const it of items) {
+      if (it.key !== undefined && keys.has(it.key)) throw new UserError(`duplicate key "${it.key}"`);
+      const t = createTask({ project, title: it.title, body: it.body, priority: it.priority, tags: it.tags, status: it.status, depends_on: it.depends_on, source });
+      if (it.key !== undefined) keys.set(it.key, t.id);
+      out.push({ ...(it.key !== undefined ? { key: it.key } : {}), id: t.id, title: t.title, status: t.status });
+    }
+    items.forEach((it, i) => {
+      if (!it.depends_on_keys?.length) return;
+      const extra = it.depends_on_keys.map((k) => {
+        const id = keys.get(k);
+        if (id === undefined) throw new UserError(`task "${it.title}": depends_on_keys has unknown key "${k}"`);
+        return id;
+      });
+      updateTask({ id: out[i]!.id, depends_on: [...new Set([...(it.depends_on ?? []), ...extra])], source });
+    });
+  })();
+  return { created: out.length, tasks: out };
+}
+
 export function getTask(id: number) {
   const task = shapeTask(getTaskRow(id));
   const notes = db.query("SELECT body, source, created_at FROM task_notes WHERE task_id = ? ORDER BY id").all(id)
@@ -184,10 +219,27 @@ export function addDecision(project: string, title: string, body: string, source
   return { id: Number(r.lastInsertRowid) };
 }
 
-export function getContext(project: string, sessions = 5) {
+export type NotesMode = "none" | "last" | "all";
+export function getContext(project: string, sessions = 5, notes: NotesMode = "last") {
   requireProject(project);
   const p = db.query("SELECT slug, name, description FROM projects WHERE slug = ?").get(project);
-  const open = withReadiness(listTasks({ project, status: "open", limit: 200 }));
+  let open: any[] = withReadiness(listTasks({ project, status: "open", limit: 200 }));
+  if (notes !== "none" && open.length) {
+    // one query for the history of every open task; "last" keeps only the newest note per task
+    const rows = db.query(`SELECT n.task_id, n.body, n.source, n.created_at FROM task_notes n JOIN tasks t ON t.id = n.task_id
+      WHERE t.project = ? AND t.status IN ('todo','doing','blocked') ORDER BY n.id`).all(project) as any[];
+    const by = new Map<number, { body: string; source: string; at: string | null }[]>();
+    for (const r of rows) {
+      const list = by.get(r.task_id) ?? [];
+      list.push({ body: r.body, source: r.source, at: iso(r.created_at) });
+      by.set(r.task_id, list);
+    }
+    open = open.map((t) => {
+      const list = by.get(t.id);
+      if (!list) return t;
+      return notes === "all" ? { ...t, notes: list } : { ...t, last_note: list[list.length - 1] };
+    });
+  }
   const recent = db.query("SELECT id, source, summary, refs, created_at FROM sessions WHERE project = ? ORDER BY id DESC LIMIT ?")
     .all(project, sessions).map((s: any) => ({ ...s, refs: JSON.parse(s.refs), created_at: iso(s.created_at) }));
   const decisions = db.query("SELECT id, title, body, source, created_at FROM decisions WHERE project = ? ORDER BY id DESC LIMIT 15")
