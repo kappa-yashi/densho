@@ -777,7 +777,7 @@ async function openSetup(pre) {
       h("p", {}, h("strong", {}, "Token for your other devices, shown only now."), " Keep it in your password manager. On another computer:"),
       h("pre", { class: "setup-log" },
         `Claude Code:\n  claude mcp add --transport http --scope user densho ${hostToken.url}/mcp --header "Authorization: Bearer ${hostToken.token}"\n\n` +
-        `Claude Desktop (claude_desktop_config.json, "mcpServers"):\n  "densho": { "command": "npx", "args": ["-y", "mcp-remote", "${hostToken.url}/mcp", "--header", "Authorization:\${DENSHO_AUTH}"],\n              "env": { "DENSHO_AUTH": "Bearer ${hostToken.token}" } }\n\n` +
+        `Claude Desktop (claude_desktop_config.json, "mcpServers"; on Windows "command": "cmd" and the args start with "/c", "npx"):\n  "densho": { "command": "npx", "args": ["-y", "mcp-remote", "${hostToken.url}/mcp", "--header", "Authorization:\${DENSHO_AUTH}"],\n              "env": { "DENSHO_AUTH": "Bearer ${hostToken.token}" } }\n\n` +
         `Hooks (file ~/.densho, with the densho program on that computer):\n  DENSHO_URL=${hostToken.url}\n  DENSHO_TOKEN=${hostToken.token}\n\n` +
         `Phone or other browser: ${hostToken.url} (sign in with the password)`)) : null;
     return h("section", { class: "setup-sec" }, ...head, why,
