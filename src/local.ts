@@ -5,7 +5,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 export const DEFAULT_PORT = 4747;
-export type Local = { token: string; port: number; passwordHash?: string; backupDir?: string; lastBackup?: number; setupDone?: boolean };
+export type Local = {
+  token: string; port: number; passwordHash?: string; backupDir?: string; lastBackup?: number; setupDone?: boolean;
+  hostUrl?: string; hostTokenSha?: string; // host mode (src/host.ts)
+};
 
 export function dataDir(): string {
   if (process.env.DENSHO_HOME) return process.env.DENSHO_HOME;

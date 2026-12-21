@@ -84,7 +84,8 @@ app.onError((e, c) => {
 export { app };
 
 // Start serving (the Docker entry calls this; the desktop binary too, on 127.0.0.1).
-export function serve() {
+export async function serve() {
+  if (config.local) { const { applyHost } = await import("./host"); applyHost(); }
   const housekeeping = () => { oauth.cleanup(); cleanupUiSessions(); };
   housekeeping();
   setInterval(housekeeping, 60 * 60 * 1000);

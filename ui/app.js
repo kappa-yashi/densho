@@ -716,15 +716,17 @@ async function openSetup(pre) {
   const dlg = $("#setup-dlg");
   let s = pre ?? await api("/local/setup").catch((e) => { toast(e.message, true); return null; });
   if (!s) return;
+  let host = await api("/local/host").catch(() => null);
+  let hostToken = null; // shown once, right after it is made
   const logBox = () => h("pre", { class: "setup-log", hidden: true });
   const run = async (btn, box, fn) => {
     btn.disabled = true;
     try { const r = await fn(); box.textContent = r; box.hidden = !r; } catch (e) { box.textContent = e.message; box.hidden = false; }
     btn.disabled = false;
-    s = await api("/local/setup").catch(() => s); paint(false);
+    s = await api("/local/setup").catch(() => s); host = await api("/local/host").catch(() => host); paint(false);
   };
   const st = (ok, text) => h("span", { class: `setup-st ${ok ? "ok" : ""}` }, ok ? `✓ ${text}` : text);
-  const logs = { code: logBox(), desktop: logBox(), backup: logBox(), sample: logBox() };
+  const logs = { code: logBox(), desktop: logBox(), backup: logBox(), sample: logBox(), host: logBox() };
   function paint(first = true) {
     const c = s.claude;
     const stale = st(false, "points to another copy of the densho program: connect again");
@@ -749,6 +751,7 @@ async function openSetup(pre) {
       h("section", { class: "setup-sec" }, h("h3", {}, "Backups"), s.backup.dir ? st(true, `every day to ${s.backup.dir}${s.backup.last ? `, last ${ago(s.backup.last)}` : ""}`) : st(false, "off"),
         h("p", {}, "Once a day densho copies its data into this folder and keeps the last 14 days. A folder that Dropbox, OneDrive or iCloud syncs is a good choice."),
         h("div", { class: "setup-acts setup-dir" }, dirIn, backBtn, backOff), logs.backup),
+      hostSection(),
       s.projects ? null : h("section", { class: "setup-sec" }, h("h3", {}, "Starter data"),
         h("p", {}, "No projects yet. Add two small example projects to try the board, dependencies and the graph, or create your own with + project."),
         h("div", { class: "setup-acts" }, sampleBtn), logs.sample),
@@ -756,6 +759,29 @@ async function openSetup(pre) {
         h("button", { type: "button", class: "primary", onclick: async () => { await api("/local/setup-done", { method: "POST" }).catch(() => {}); dlg.close(); } }, "Done")),
     );
     if (first) { for (const l of Object.values(logs)) { l.textContent = ""; l.hidden = true; } }
+  }
+  function hostSection() {
+    if (!host) return null;
+    const head = [h("h3", {}, "Your other devices"), host.on ? st(true, `shared at ${host.url}`) : st(false, "only this computer")];
+    const why = h("p", {}, "Optional. Shares this densho over your Tailscale network, so Claude on your other computers and the browser on your phone can use it. Nothing becomes public. (Chats on claude.ai in the browser or the Claude phone app can't reach a Tailscale network, so they don't see it.)");
+    if (!host.tailscale) return h("section", { class: "setup-sec" }, ...head, why, h("p", {}, "Install Tailscale on this computer and your other devices first: ", h("a", { href: "https://tailscale.com/download", target: "_blank", rel: "noopener" }, "tailscale.com/download"), ". Then open this page again."));
+    const urlIn = h("input", { value: host.url || host.suggested, placeholder: "https://my-pc.my-tailnet.ts.net", "aria-label": "Address on your tailnet", autocomplete: "off" });
+    const pwIn = h("input", { type: "password", placeholder: host.password ? "password (leave empty to keep it)" : "password for other devices (12+ characters)", "aria-label": "Password", autocomplete: "new-password" });
+    const on = h("button", { type: "button", class: "primary", onclick: (e) => run(e.currentTarget, logs.host, async () => {
+      const r = await api("/local/host", { method: "POST", body: { on: true, url: urlIn.value, password: pwIn.value } });
+      hostToken = { url: r.url, token: r.token };
+      return r.serve.ok ? `tailscale serve: ok\n${r.serve.out}` : `tailscale serve did not work. Run this once yourself, then press the button again:\n  tailscale serve --bg --https=443 ${location.origin}\n\n${r.serve.out}`;
+    }) }, host.on ? "New token for other devices" : "Share on my Tailscale network");
+    const off = host.on ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.host, async () => { await api("/local/host", { method: "POST", body: { on: false } }); hostToken = null; return "sharing stopped; only this computer now"; }) }, "stop sharing") : null;
+    const tok = hostToken ? h("div", { class: "setup-token" },
+      h("p", {}, h("strong", {}, "Token for your other devices, shown only now."), " Keep it in your password manager. On another computer:"),
+      h("pre", { class: "setup-log" },
+        `Claude Code:\n  claude mcp add --transport http --scope user densho ${hostToken.url}/mcp --header "Authorization: Bearer ${hostToken.token}"\n\n` +
+        `Claude Desktop (claude_desktop_config.json, "mcpServers"):\n  "densho": { "command": "npx", "args": ["-y", "mcp-remote", "${hostToken.url}/mcp", "--header", "Authorization:\${DENSHO_AUTH}"],\n              "env": { "DENSHO_AUTH": "Bearer ${hostToken.token}" } }\n\n` +
+        `Hooks (file ~/.densho, with the densho program on that computer):\n  DENSHO_URL=${hostToken.url}\n  DENSHO_TOKEN=${hostToken.token}\n\n` +
+        `Phone or other browser: ${hostToken.url} (sign in with the password)`)) : null;
+    return h("section", { class: "setup-sec" }, ...head, why,
+      h("div", { class: "setup-acts setup-dir" }, urlIn), h("div", { class: "setup-acts setup-dir" }, pwIn, on, off), logs.host, tok);
   }
   paint();
   if (!dlg.open) dlg.showModal();

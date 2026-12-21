@@ -159,6 +159,8 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .setup-dir input { flex: 1 1 18rem; min-width: 0; font-size: var(--t-setup-text); }
 .setup-log { font-size: var(--t-setup-log); background: var(--bg2); border: 1px solid var(--line); padding: .5rem .7rem; margin: .6rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14rem; overflow: auto; }
 .setup-log[hidden] { display: none; }
+.setup-token p { font-size: var(--t-setup-text); margin: .8rem 0 .3rem; }
+.setup-acts + .setup-acts { margin-top: .5rem; }
 .setup-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid var(--line); padding-top: .8rem; font-size: var(--t-setup-foot); overflow-wrap: anywhere; }
 .title .desc { color: var(--dim); font-size: var(--t-title-desc); margin-left: .6rem; }
 .views { display: flex; gap: .1rem; margin-left: auto; }

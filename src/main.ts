@@ -114,6 +114,23 @@ switch (cmd) {
     console.log(pw ? "Password set. Restart densho to use it." : "Password removed.");
     break;
   }
+  case "restore": {
+    // replace this computer's data with a backup (from `densho backup`, or a server's backup.db): moving between
+    // the desktop program and a server is a backup on one side and a restore on the other
+    const file = args[0];
+    if (!file) { console.error("Usage: densho restore <file.db>"); process.exit(1); }
+    if (await running()) { console.error("Quit densho first (tray → Quit densho, or Ctrl+C in its window), then run restore again."); process.exit(1); }
+    const { copyFileSync, existsSync, rmSync } = await import("node:fs");
+    const { Database } = await import("bun:sqlite");
+    try { const d = new Database(file, { readonly: true }); d.query("SELECT COUNT(*) FROM tasks").get(); d.close(); }
+    catch { console.error(`${file} is not a densho database.`); process.exit(1); }
+    const db = join(dir, "densho.db");
+    if (existsSync(db)) { copyFileSync(db, `${db}.before-restore`); console.log(`old data kept as ${db}.before-restore`); }
+    for (const x of ["-wal", "-shm"]) rmSync(db + x, { force: true });
+    copyFileSync(file, db);
+    console.log(`restored from ${file}. Start densho again.`);
+    break;
+  }
   case "where": console.log(dir); break;
   case "version": case "--version": case "-v": console.log(`densho ${VERSION}`); break;
   case "backup": case "export": case "import": await import("./cli"); break; // same argv layout as `bun run cli <cmd> <file>`
@@ -128,6 +145,7 @@ switch (cmd) {
   densho mcp             MCP over stdio (Claude starts this itself)
   densho hook start|end  Claude Code hooks (added by \`densho connect code\`)
   densho backup <file.db> | export <file.json> | import <seed.json>
+  densho restore <file.db>  replace this computer's data with a backup (quit densho first)
   densho set-password    optional password for the sign-in page
   densho where           where the data is (${dir})`);
     if (cmd !== "help" && !cmd.startsWith("-")) process.exit(1);

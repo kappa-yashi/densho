@@ -7,7 +7,7 @@ Every new Claude session starts from zero. densho is the scroll that gets handed
 Two ways to run it, from the same code:
 
 - **On your computer** — download one program, run it, connect Claude with one command. Nothing to host. Claude Desktop and Claude Code on that computer share it ([Desktop app](#desktop-app)).
-- **On a server for all your devices** — one small container, reachable only inside your [Tailscale](https://tailscale.com) network, so claude.ai on the web and on your phone can use it too ([Install on a server](#install)).
+- **On a server for all your devices** — one small container, reachable only inside your [Tailscale](https://tailscale.com) network, so Claude on all your computers and the browser on your phone use the same densho ([Install on a server](#install)).
 
 Part of the [kappa.yashi](https://www.kappayashi.page/) lab.
 
@@ -38,7 +38,9 @@ Your data stays in one folder on your computer (`densho where` shows it: `%APPDA
 
 **Unsigned downloads.** Until the downloads are signed, Windows may show *Windows protected your PC*: click *More info → Run anyway*. On macOS, if it says the program can't be opened: *System Settings → Privacy & Security → Open Anyway*, or run `xattr -d com.apple.quarantine densho` once.
 
-**What a computer-only densho cannot do:** claude.ai in the browser and the Claude phone app can't reach it, and your other computers can't either. For that, run densho on a server (below).
+**Your other devices.** On its own, this densho is for this computer only. To use it from your other computers and your phone too, turn on *Your other devices* on the setup page (needs [Tailscale](https://tailscale.com/download) on every device): densho asks for a password for the sign-in page, runs `tailscale serve` for you, and shows a token once, with what to paste on the other computers. Nothing becomes public; *stop sharing* turns it off. That computer has to be on for the others to reach it; if you want something that is always on, run densho on a server (below). Chats on claude.ai in the browser or the Claude phone app can't reach a Tailscale network, so they see neither.
+
+**Moving** between this computer and a server: `densho backup move.db` on one side, and on the other `densho restore move.db` (desktop; quit densho first) or, on a server, `docker compose stop`, copy it to `data/densho.db`, `docker compose start`.
 
 ```
 densho                 start and open in the browser      densho connect [code|desktop]  connect Claude

@@ -9,7 +9,11 @@ import * as S from "./store";
 
 const COOKIE = "densho_s";
 const UI_TTL = 60 * 60 * 24 * 30;
-const secure = config.publicUrl.startsWith("https://");
+// Secure cookies when the page came over HTTPS (also behind `tailscale serve`, which says so in X-Forwarded-Proto)
+// Server: as before, from DENSHO_PUBLIC_URL. Desktop host mode: the tray window comes over http://127.0.0.1, devices over https.
+const isHttps = (c: Context) => config.local
+  ? c.req.url.startsWith("https://") || c.req.header("x-forwarded-proto") === "https" || !/^(127\.0\.0\.1|localhost)(:|$)/.test(c.req.header("host") ?? "")
+  : config.publicUrl.startsWith("https://");
 
 type Vars = { Variables: { via: "cookie" | "bearer" } };
 export const api = new Hono<Vars>();
@@ -53,14 +57,14 @@ api.post("/login", async (c) => {
   const tok = oauth.randomToken(32);
   db.query("INSERT INTO ui_sessions (token_hash, expires_at, created_at, user_agent) VALUES (?, ?, ?, ?)")
     .run(oauth.sha256hex(tok), now() + UI_TTL, now(), (c.req.header("user-agent") ?? "").slice(0, 200));
-  setCookie(c, COOKIE, tok, { httpOnly: true, secure, sameSite: "Strict", path: "/", maxAge: UI_TTL });
+  setCookie(c, COOKIE, tok, { httpOnly: true, secure: isHttps(c), sameSite: "Strict", path: "/", maxAge: UI_TTL });
   return c.json({ ok: true });
 });
 
 api.post("/logout", (c) => {
   const tok = getCookie(c, COOKIE);
   if (tok) db.query("DELETE FROM ui_sessions WHERE token_hash = ?").run(oauth.sha256hex(tok));
-  deleteCookie(c, COOKIE, { path: "/", secure, sameSite: "Strict" });
+  deleteCookie(c, COOKIE, { path: "/", secure: isHttps(c), sameSite: "Strict" });
   return c.json({ ok: true });
 });
 
@@ -131,6 +135,13 @@ api.post("/local/backup", async (c) => {
     updateLocal((l) => { l.backupDir = dir; l.lastBackup = now(); });
     return c.json({ dir, file });
   } catch (e: any) { return c.json({ error: `Could not write there: ${e?.message ?? e}` }, 400); }
+});
+api.get("/local/host", async (c) => { const { hostInfo } = await import("./host"); return c.json(await hostInfo()); });
+api.post("/local/host", async (c) => {
+  const b = await body(c);
+  const h = await import("./host");
+  try { return c.json(b.on ? await h.hostOn(String(b.url ?? ""), String(b.password ?? "")) : await h.hostOff()); }
+  catch (e: any) { return c.json({ error: e?.message ?? String(e) }, 400); }
 });
 api.post("/local/setup-done", async (c) => {
   const { updateLocal } = await import("./local");
