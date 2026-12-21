@@ -98,6 +98,10 @@ const migrations: string[] = [
   );
   CREATE INDEX task_notes_created ON task_notes(created_at);
   `,
+  `
+  -- group: the umbrella a project belongs to (e.g. the Claude app Project it lives in); '' = none
+  ALTER TABLE projects ADD COLUMN grp TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 db.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at INTEGER NOT NULL)");

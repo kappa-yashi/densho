@@ -9,7 +9,8 @@ const INSTRUCTIONS = `densho is a shared task + handoff log. Both Claude chat an
 - Record new open items with create_task, or create_tasks for several at once; change status with update_task (add a short note saying why).
 - Before ending a session: log_session with a 2–6 line summary (and commit SHAs/URLs in refs), and update the handoff with write_handoff if anything a future session must know changed. Pass expected_version from get_context so you never overwrite a newer handoff.
 - Always set source: "chat" from claude.ai, "code" from Claude Code.
-- Record lasting choices with add_decision so they are not re-litigated.`;
+- Record lasting choices with add_decision so they are not re-litigated; mention the tasks they affect as #N in the text, so the graph view links them.
+- When you create a project, set group to the umbrella it belongs to (for example the Claude app Project it lives in); update_project changes it later.`;
 
 // ---------- tiny schema helpers ----------
 type Schema = Record<string, unknown>;
@@ -50,9 +51,15 @@ const tools: Tool[] = [
   },
   {
     name: "create_project", title: "Create project", annotations: W,
-    description: "Create a project. Slug: lowercase letters, digits, dashes.",
-    inputSchema: obj({ slug: str("e.g. my-site"), name: str("Display name"), description: str("One line") }, ["slug", "name"]),
-    run: (a) => S.createProject(a.slug, a.name, a.description ?? ""),
+    description: "Create a project. Slug: lowercase letters, digits, dashes. group: the umbrella it belongs to (for example the Claude app Project it lives in); projects of one group are shown together.",
+    inputSchema: obj({ slug: str("e.g. my-site"), name: str("Display name"), description: str("One line"), group: str("Umbrella / Claude app Project, e.g. SHINOBINO") }, ["slug", "name"]),
+    run: (a) => S.createProject(a.slug, a.name, a.description ?? "", a.group ?? ""),
+  },
+  {
+    name: "update_project", title: "Update project", annotations: W,
+    description: "Rename a project, change its one-line description, or set the group (umbrella) it belongs to. Empty group = none. The slug stays.",
+    inputSchema: obj({ slug: str("Project slug"), name: str("New display name"), description: str("New one line"), group: str("Umbrella / Claude app Project; empty to clear") }, ["slug"]),
+    run: (a) => S.updateProject(a.slug, { name: a.name, description: a.description, group: a.group }),
   },
   {
     name: "list_tasks", title: "List tasks", annotations: RO,

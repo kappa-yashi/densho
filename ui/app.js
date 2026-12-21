@@ -160,7 +160,11 @@ async function load() {
   if (!state.slug) return;
   try {
     if (state.view === "list") state.tasks = await api(`/tasks?project=${encodeURIComponent(state.slug)}&status=${state.listStatus}&limit=500`);
-    if (state.view === "graph") state.graph = await api(state.graphScope === "all" ? "/graph" : `/graph?project=${encodeURIComponent(state.slug)}`);
+    if (state.view === "graph") {
+      const grp = state.projects.find((p) => p.slug === state.slug)?.group ?? "";
+      if (state.graphScope === "group" && !grp) state.graphScope = "project";
+      state.graph = await api(state.graphScope === "all" ? "/graph" : state.graphScope === "group" ? `/graph?group=${encodeURIComponent(grp)}` : `/graph?project=${encodeURIComponent(state.slug)}`);
+    }
     state.ctx = await api(`/context/${encodeURIComponent(state.slug)}`);
     render();
   } catch (e) { if (e.message !== "unauthorized") toast(e.message, true); }
@@ -170,9 +174,15 @@ async function refresh() { await loadProjects(); await load(); }
 // ---------- chrome ----------
 function renderProjects() {
   const nav = $("#projects");
-  nav.replaceChildren(...state.projects.map((p) =>
-    h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, title: p.description || p.name },
-      h("span", {}, p.name), h("span", { class: "n" }, p.open_tasks))));
+  // grouped by umbrella (the group set on each project); projects with no group come last
+  const groups = [...new Set(state.projects.map((p) => p.group ?? ""))];
+  const many = groups.length > 1 || (groups[0] ?? "") !== "";
+  nav.replaceChildren(...groups.flatMap((g) => [
+    many ? h("div", { class: "pgroup" }, g || "no group") : null,
+    ...state.projects.filter((p) => (p.group ?? "") === g).map((p) =>
+      h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, title: p.description || p.name },
+        h("span", {}, p.name), h("span", { class: "n" }, p.open_tasks))),
+  ]));
 }
 function renderChrome() {
   renderProjects();
@@ -417,14 +427,37 @@ async function setStatus(id, status) {
 }
 
 // ---------- project dialog ----------
-$("#new-project").addEventListener("click", () => { $("#project-form").reset(); $("#project-err").textContent = ""; $("#project-dlg").showModal(); });
+let editingProject = null;
+function openProject(slug) {
+  editingProject = slug;
+  const f = $("#project-form"); f.reset(); $("#project-err").textContent = "";
+  $("#p-groups").replaceChildren(...[...new Set(state.projects.map((p) => p.group).filter(Boolean))].map((g) => h("option", { value: g })));
+  const p = slug ? state.projects.find((x) => x.slug === slug) : null;
+  $("#project-dlg-title").textContent = p ? `Edit project · ${p.slug}` : "New project";
+  $("#project-save").textContent = p ? "Save" : "Create";
+  $("#p-slug").readOnly = !!p;
+  if (p) { $("#p-slug").value = p.slug; $("#p-name").value = p.name; $("#p-desc").value = p.description ?? ""; $("#p-group").value = p.group ?? ""; }
+  else $("#p-group").value = state.projects.find((x) => x.slug === state.slug)?.group ?? "";
+  $("#project-dlg").showModal();
+  (p ? $("#p-name") : $("#p-slug")).focus();
+}
+$("#new-project").addEventListener("click", () => openProject(null));
+$("#edit-project").addEventListener("click", () => state.slug && openProject(state.slug));
 $("#project-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const fields = { name: $("#p-name").value.trim(), description: $("#p-desc").value.trim(), group: $("#p-group").value.trim() };
   try {
-    const p = await api("/projects", { method: "POST", body: { slug: $("#p-slug").value.trim(), name: $("#p-name").value.trim(), description: $("#p-desc").value.trim() } });
-    $("#project-dlg").close();
-    await loadProjects();
-    go(p.slug, "handoff");
+    if (editingProject) {
+      await api(`/projects/${encodeURIComponent(editingProject)}`, { method: "PATCH", body: fields });
+      $("#project-dlg").close();
+      await loadProjects(); renderChrome(); await load();
+      toast("project saved");
+    } else {
+      const p = await api("/projects", { method: "POST", body: { slug: $("#p-slug").value.trim(), ...fields } });
+      $("#project-dlg").close();
+      await loadProjects();
+      go(p.slug, "handoff");
+    }
   } catch (err) { $("#project-err").textContent = err.message; }
 });
 
@@ -470,7 +503,9 @@ function baseCommands() {
   return [
     { label: "new task", k: "n", run: () => openTask(null) },
     { label: "projects panel: open / close", k: "p", run: toggleSide },
-    { label: "new project", k: "", run: () => $("#new-project").click() },
+    { label: "new project", k: "", run: () => openProject(null) },
+    { label: "edit project (name, group)", k: "", run: () => openProject(state.slug) },
+    ...[...new Set(state.projects.map((p) => p.group).filter(Boolean))].map((g) => ({ label: `graph: group ${g}`, k: "", run: () => { state.graphScope = "group"; store.set("densho:graph-scope", "group"); const p = state.projects.find((x) => x.group === g); if (p) go(p.slug, "graph"); } })),
     ...VIEWS.map((v) => ({ label: `view: ${v}`, k: "v", run: () => go(state.slug, v) })),
     ...state.projects.map((p) => ({ label: `go: ${p.name}`, k: `${p.open_tasks} open`, run: () => go(p.slug) })),
     ...Object.keys(THEMES).map((t) => ({ label: `theme: ${THEMES[t].name}`, k: t === state.theme ? "current" : "t", run: () => applyTheme(t) })),
@@ -521,7 +556,7 @@ function paintSearch() {
     const proj = state.projects.find((p) => p.slug === t.project)?.name ?? t.project;
     return h("li", { role: "option", class: st, "aria-selected": i === sSel ? "true" : "false", onclick: () => pickSearch(i) },
       h("div", { class: "r-t" }, h("span", { class: "id" }, `#${t.id}`), t.title,
-        h("button", { type: "button", class: "ghost small r-g", title: "Show in the graph", onclick: (e) => { e.stopPropagation(); sDlg.close(); state.graphFocus = t.id; if (state.graphScope !== "all" && t.project !== state.slug) { state.graphScope = "project"; } go(t.project, "graph"); if (t.project === state.slug && state.view === "graph") load(); } }, "graph")),
+        h("button", { type: "button", class: "ghost small r-g", title: "Show in the graph", onclick: (e) => { e.stopPropagation(); sDlg.close(); state.graphFocus = t.id; const gOf = (s) => state.projects.find((p) => p.slug === s)?.group ?? ""; if (state.graphScope === "group" && gOf(t.project) !== gOf(state.slug)) state.graphScope = "project"; go(t.project, "graph"); if (t.project === state.slug && state.view === "graph") load(); } }, "graph")),
       h("div", { class: "r-m" }, h("span", { class: `st ${st}` }, statusName(st)), h("span", {}, proj),
         ...(t.waiting_on ?? []).map((d) => h("span", {}, `waits on #${d}`)), h("span", { title: t.updated_at }, ago(t.updated_at))));
   }));

@@ -66,6 +66,8 @@
   --t-graph-info: max(15px, calc(13.3594px + 0.06409vw)); /* Graph: λωρίδα εστίασης — τίτλος και στοιχεία του επιλεγμένου */
   --t-graph-info-btn: max(14px, calc(12.4688px + 0.05981vw)); /* Graph: κουμπιά open / clear στη λωρίδα εστίασης */
   --t-search-graph: max(13px, calc(11.5781px + 0.05554vw)); /* Search: κουμπί «graph» σε κάθε αποτέλεσμα */
+  --t-project-group: max(13px, calc(11.5781px + 0.05554vw)); /* Πλαϊνό: τίτλος ομάδας — π.χ. KAPPA.YASHI, SHINOBINO */
+  --t-graph-band: 20px; /* Graph: όνομα ομάδας πάνω αριστερά στο πλαίσιό της — μεγαλώνει με το zoom */
   --t-pal-k: max(13px, calc(11.5781px + 0.05554vw)); /* Palette: υπόδειξη — δεξιά σε κάθε γραμμή */
   --t-keys: max(15px, calc(13.3594px + 0.06409vw)); /* Πλήκτρα — βοήθεια ? */
   --t-toast: max(14px, calc(12.4688px + 0.05981vw)); /* Toast — μήνυμα κάτω στο κέντρο */
@@ -106,7 +108,12 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .projects a:hover { background: var(--panel); }
 .projects a[aria-current="page"] { border-left-color: var(--primary); background: var(--panel); color: var(--primary); }
 .projects .n { color: var(--dim); font-size: var(--t-project-n); }
-#new-project { margin: .3rem 1rem; align-self: flex-start; }
+.pgroup { font-size: var(--t-project-group); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; padding: .8rem 1rem .25rem; }
+.pgroup:first-child { padding-top: .3rem; }
+.side-acts { display: flex; flex-wrap: wrap; gap: .2rem; padding: 0 .7rem .3rem; }
+.gband { position: absolute; border: 1px dashed color-mix(in srgb, var(--dim) 55%, transparent); background: color-mix(in srgb, var(--panel) 35%, transparent); pointer-events: none; }
+.gband-l { position: absolute; left: -1px; bottom: calc(100% + 6px); transform: scale(var(--inv, 1)); transform-origin: 0 100%; white-space: nowrap; font-size: var(--t-graph-band); color: var(--text); letter-spacing: .1em; text-transform: uppercase; }
+.side-acts #new-project, .side-acts #edit-project { margin: 0; }
 .side-foot { display: flex; flex-wrap: wrap; gap: .2rem; padding: .6rem .7rem; border-top: 1px solid var(--line); }
 
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

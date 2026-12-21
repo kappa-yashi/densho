@@ -29,10 +29,10 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
 export function listProjects() {
   return db.query(`
-    SELECT p.slug, p.name, p.description,
+    SELECT p.slug, p.name, p.description, p.grp AS "group",
       (SELECT COUNT(*) FROM tasks t WHERE t.project = p.slug AND t.status IN ('todo','doing','blocked')) AS open_tasks,
       (SELECT MAX(created_at) FROM sessions s WHERE s.project = p.slug) AS last_session
-    FROM projects p ORDER BY p.slug`).all().map((r: any) => ({ ...r, last_session: iso(r.last_session) }));
+    FROM projects p ORDER BY p.grp = '', lower(p.grp), p.slug`).all().map((r: any) => ({ ...r, last_session: iso(r.last_session) }));
 }
 
 export function requireProject(slug: string) {
@@ -43,11 +43,24 @@ export function requireProject(slug: string) {
   }
 }
 
-export function createProject(slug: string, name: string, description = "") {
+const cleanGroup = (g: string) => { const v = g.trim().replace(/\s+/g, " "); if (v.length > 80) throw new UserError("group: at most 80 characters"); return v; };
+
+export function createProject(slug: string, name: string, description = "", group = "") {
   if (!SLUG.test(slug)) throw new UserError("slug must be lowercase letters, digits and dashes (max 63)");
   if (db.query("SELECT 1 FROM projects WHERE slug = ?").get(slug)) throw new UserError(`Project "${slug}" already exists`);
-  db.query("INSERT INTO projects (slug, name, description, created_at) VALUES (?, ?, ?, ?)").run(slug, name, description, now());
-  return { slug, name, description };
+  const grp = cleanGroup(group);
+  db.query("INSERT INTO projects (slug, name, description, grp, created_at) VALUES (?, ?, ?, ?, ?)").run(slug, name, description, grp, now());
+  return { slug, name, description, group: grp };
+}
+
+// Rename a project, change its one-liner or the group (umbrella) it belongs to. The slug never changes.
+export function updateProject(slug: string, f: { name?: string; description?: string; group?: string }) {
+  requireProject(slug);
+  if (f.name !== undefined) { if (!f.name.trim()) throw new UserError("name cannot be empty"); db.query("UPDATE projects SET name = ? WHERE slug = ?").run(f.name.trim(), slug); }
+  if (f.description !== undefined) db.query("UPDATE projects SET description = ? WHERE slug = ?").run(f.description.trim(), slug);
+  if (f.group !== undefined) db.query("UPDATE projects SET grp = ? WHERE slug = ?").run(cleanGroup(f.group), slug);
+  const r = db.query('SELECT slug, name, description, grp AS "group" FROM projects WHERE slug = ?').get(slug);
+  return r;
 }
 
 // ---------- tasks ----------
@@ -287,10 +300,13 @@ export function search(q: string, project?: string) {
 // ---------- graph ----------
 // Everything the graph view needs: tasks (all statuses) of one project or of all, plus tasks of other projects that
 // they depend on (marked external), and decisions with the task numbers they mention (#107).
-export function graph(project?: string) {
+export function graph(project?: string, group?: string) {
   if (project) requireProject(project);
-  const rows = (project
-    ? db.query("SELECT * FROM tasks WHERE project = ? ORDER BY id LIMIT 1500").all(project)
+  const inGroup = group !== undefined ? (db.query("SELECT slug FROM projects WHERE grp = ?").all(group) as { slug: string }[]).map((r) => r.slug) : null;
+  const sel = project ? [project] : inGroup;
+  const ph = sel ? sel.map(() => "?").join(",") || "NULL" : "";
+  const rows = (sel
+    ? db.query(`SELECT * FROM tasks WHERE project IN (${ph}) ORDER BY id LIMIT 3000`).all(...sel)
     : db.query("SELECT * FROM tasks ORDER BY id LIMIT 3000").all()) as TaskRow[];
   const tasks: (Task & { external?: boolean })[] = rows.map(shapeTask);
   const have = new Set(tasks.map((t) => t.id));
@@ -298,8 +314,8 @@ export function graph(project?: string) {
     const r = db.query("SELECT * FROM tasks WHERE id = ?").get(d) as TaskRow | null;
     if (r) { tasks.push({ ...shapeTask(r), external: true }); have.add(d); }
   }
-  const decisions = (project
-    ? db.query("SELECT id, project, title, body, source, created_at FROM decisions WHERE project = ? ORDER BY id").all(project)
+  const decisions = (sel
+    ? db.query(`SELECT id, project, title, body, source, created_at FROM decisions WHERE project IN (${ph}) ORDER BY id`).all(...sel)
     : db.query("SELECT id, project, title, body, source, created_at FROM decisions ORDER BY id").all()) as any[];
   return {
     tasks: withReadiness(tasks).map((t) => ({ ...t, body: undefined, notes: undefined })),

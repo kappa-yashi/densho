@@ -75,6 +75,7 @@ api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.vers
 
 api.get("/projects", (c) => send(c, callTool("list_projects", {})));
 api.post("/projects", async (c) => send(c, callTool("create_project", await body(c))));
+api.patch("/projects/:slug", async (c) => send(c, callTool("update_project", { ...(await body(c)), slug: c.req.param("slug") })));
 
 api.get("/context/:p", (c) => {
   if (c.req.query("format") === "md") {
@@ -116,7 +117,7 @@ api.get("/search", (c) => {
   return send(c, callTool("search", { query: q.q ?? "", ...(q.project ? { project: q.project } : {}) }));
 });
 
-api.get("/graph", (c) => wrap(c, () => S.graph(c.req.query("project") || undefined)));
+api.get("/graph", (c) => wrap(c, () => S.graph(c.req.query("project") || undefined, c.req.query("group"))));
 api.get("/feed", (c) => wrap(c, () => S.feed(c.req.query("project") || undefined, Math.min(Number(c.req.query("limit") ?? 60) || 60, 200))));
 
 export function cleanupUiSessions() {

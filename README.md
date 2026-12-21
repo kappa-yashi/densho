@@ -20,7 +20,7 @@ browser / phone (PWA) ──────┘
 | **Handoff** | one living markdown document per project; every version kept; `expected_version` stops chat and Code from overwriting each other |
 | **Sessions** | what each chat or Code session did, with commit SHAs and links |
 | **Decisions** | lasting choices, so later sessions don't reopen them |
-| **MCP** | 12 tools; `get_context` returns the handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
+| **MCP** | 13 tools; `get_context` returns the handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
 | **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes; installable on a phone (PWA) |
 | **Claude Code hooks** | project context added at session start; commits logged at session end (`hooks/`) |
 | **Backups** | consistent snapshot + JSON export while running; copy to a USB stick or external disk with one command |
@@ -90,6 +90,8 @@ Put a `seed/seed.json` (same format as `seed/example.json`, handoff files next t
 docker compose exec densho bun run cli import /app/seed/seed.json
 ```
 Importing again only adds what is missing. `seed/seed.json` and `seed/handoffs/` are git-ignored.
+
+**Groups.** A project can belong to a group, its umbrella: for example the Claude app Project it lives in. Set it in the seed (`"group": "My Group"`), in the UI (*edit project* in the projects panel), or from Claude (`create_project` / `update_project`). The projects panel lists projects by group, and the graph can show one project, its whole group, or everything with a frame around each group.
 
 ## Backups
 ```bash

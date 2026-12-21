@@ -17,7 +17,7 @@
   <aside class="side" id="side">
     <header class="brand"><span class="kanji">伝書</span><span class="word">densho</span></header>
     <nav id="projects" class="projects" aria-label="Projects"></nav>
-    <button type="button" class="ghost small" id="new-project">+ project</button>
+    <div class="side-acts"><button type="button" class="ghost small" id="new-project">+ project</button><button type="button" class="ghost small" id="edit-project" title="Name, one line, group">edit project</button></div>
     <footer class="side-foot">
       <button type="button" class="ghost small" id="theme-btn" title="Theme (t)">theme</button>
       <button type="button" class="ghost small" id="help-btn" title="Keys (?)">? keys</button>
@@ -77,12 +77,13 @@
 
 <dialog id="project-dlg" class="dlg">
   <form method="dialog" id="project-form">
-    <header class="dlg-head"><span>New project</span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
+    <header class="dlg-head"><span id="project-dlg-title">New project</span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
     <label for="p-slug">Slug</label><input id="p-slug" required pattern="[a-z0-9][a-z0-9-]{0,62}" placeholder="my-site" autocomplete="off">
     <label for="p-name">Name</label><input id="p-name" required autocomplete="off">
     <label for="p-desc">One line</label><input id="p-desc" autocomplete="off">
+    <label for="p-group">Group <span class="dim">(the umbrella it belongs to, e.g. the Claude app Project)</span></label><input id="p-group" list="p-groups" autocomplete="off" maxlength="80"><datalist id="p-groups"></datalist>
     <p class="err" id="project-err" role="alert"></p>
-    <div class="dlg-actions"><button type="submit" class="primary">Create</button><button type="button" class="ghost" data-close>Cancel</button></div>
+    <div class="dlg-actions"><button type="submit" class="primary" id="project-save">Create</button><button type="button" class="ghost" data-close>Cancel</button></div>
   </form>
 </dialog>
 

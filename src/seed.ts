@@ -6,7 +6,7 @@ import * as S from "./store";
 
 type SeedTask = { key: string; title: string; body?: string; priority?: number; tags?: string[]; status?: S.Status; depends?: string[] };
 type SeedProject = {
-  slug: string; name: string; description?: string; handoff?: string;
+  slug: string; name: string; description?: string; group?: string; handoff?: string;
   decisions?: { title: string; body?: string }[]; tasks?: SeedTask[];
 };
 
@@ -18,7 +18,8 @@ export function importSeed(file: string) {
   db.transaction(() => {
     for (const p of seed.projects) {
       const exists = db.query("SELECT 1 FROM projects WHERE slug = ?").get(p.slug);
-      if (!exists) { S.createProject(p.slug, p.name, p.description ?? ""); report.push(`+ project ${p.slug}`); }
+      if (!exists) { S.createProject(p.slug, p.name, p.description ?? "", p.group ?? ""); report.push(`+ project ${p.slug}`); }
+      else if (p.group && !(db.query("SELECT grp FROM projects WHERE slug = ?").get(p.slug) as any)?.grp) { S.updateProject(p.slug, { group: p.group }); report.push(`  ~ ${p.slug} group ${p.group}`); }
 
       if (p.handoff && !S.getHandoff(p.slug)) {
         const path = join(base, p.handoff);

@@ -19,9 +19,10 @@ export function renderGraph(ctx) {
     layout: prefs.layout === "cloud" ? "cloud" : "flow",
     closed: !!prefs.closed, decisions: prefs.decisions !== false, unlinked: prefs.unlinked !== false, crit: prefs.crit !== false,
   };
-  const all = state.graphScope === "all";
+  const all = state.graphScope !== "project"; // more than one project on screen
+  const myGroup = state.projects.find((p) => p.slug === state.slug)?.group ?? "";
   const saveOpt = () => store.set("densho:graph", JSON.stringify(opt));
-  const posKey = `densho:graph-pos:${all ? "*" : state.slug}:${opt.layout}`;
+  const posKey = `densho:graph-pos:${state.graphScope === "all" ? "*" : state.graphScope === "group" ? `g:${myGroup}` : state.slug}:${opt.layout}`;
   let pos = (() => { try { return JSON.parse(store.get(posKey, "{}")); } catch { return {}; } })();
   const projName = (slug) => state.projects.find((p) => p.slug === slug)?.name ?? slug;
 
@@ -79,20 +80,28 @@ export function renderGraph(ctx) {
   for (const e of edges) { preds.get(e.b).push(e.a); succs.get(e.a).push(e.b); }
 
   // ---------- layouts ----------
-  function flowLayout() {
-    const P = {};
+  // group (umbrella) of a node: the group of its project; "" = none
+  const groupOf = (slug) => state.projects.find((p) => p.slug === slug)?.group ?? "";
+  const projOfNode = (x) => (x.kind === "task" ? x.t.project : x.d.project);
+  const gOf = (x) => groupOf(projOfNode(x));
+  const groups = [...new Set(nodes.map(gOf))].sort((a, b) => (a === "") - (b === "") || a.localeCompare(b));
+  const banded = groups.length > 1;
+
+  function flowFor(list) {
+    const P = {}, inSet = new Set(list.map((n) => n.id));
+    const pr = (id) => preds.get(id).filter((x) => inSet.has(x)), su = (id) => succs.get(id).filter((x) => inSet.has(x));
     const layer = new Map(), busy = new Set();
     const L = (id) => {
       if (layer.has(id)) return layer.get(id);
       if (busy.has(id)) return 0;
       busy.add(id);
-      let l = 0; for (const p of preds.get(id)) l = Math.max(l, L(p) + 1);
+      let l = 0; for (const p of pr(id)) l = Math.max(l, L(p) + 1);
       busy.delete(id); layer.set(id, l); return l;
     };
-    const flow = nodes.filter((n) => linked.has(n.id)), loose = nodes.filter((n) => !linked.has(n.id));
-    // decisions sit one column before the first task they lead to
+    const flow = list.filter((n) => linked.has(n.id)), loose = list.filter((n) => !linked.has(n.id));
     for (const n of flow) L(n.id);
-    for (const n of flow) if (n.kind === "decision") { const m = Math.min(...succs.get(n.id).map((s) => layer.get(s))); layer.set(n.id, Math.max(0, m - 1)); }
+    // decisions sit one column before the first task they lead to
+    for (const n of flow) if (n.kind === "decision") { const ls = su(n.id).map((x) => layer.get(x)); if (ls.length) layer.set(n.id, Math.max(0, Math.min(...ls) - 1)); }
     const cols = [];
     for (const n of flow) (cols[layer.get(n.id)] ??= []).push(n.id);
     for (let i = 0; i < cols.length; i++) cols[i] ??= [];
@@ -106,29 +115,49 @@ export function renderGraph(ctx) {
       const down = sweep % 2 === 0;
       const seq = down ? cols.map((_, i) => i).slice(1) : cols.map((_, i) => i).reverse().slice(1);
       for (const ci of seq) {
-        const nb = (id) => (down ? preds : succs).get(id).filter((x) => idx.has(x));
+        const nb = (id) => (down ? pr : su)(id).filter((x) => idx.has(x));
         const bc = new Map(cols[ci].map((id) => { const ns = nb(id); return [id, ns.length ? ns.reduce((s, x) => s + idx.get(x), 0) / ns.length : idx.get(id)]; }));
         cols[ci].sort((a, b) => bc.get(a) - bc.get(b));
         reindex();
       }
     }
-    const tall = Math.max(1, ...cols.map((c) => c.length));
+    const tall = Math.max(0, ...cols.map((c) => c.length));
     cols.forEach((c, ci) => { const off = ((tall - c.length) * ROWH) / 2; c.forEach((id, ri) => { P[id] = [ci * COLW, off + ri * ROWH]; }); });
     // tasks with no wires: a tidy block to the right
     const x0 = cols.length ? cols.length * COLW + 90 : 0, per = Math.max(2, Math.min(4, Math.ceil(Math.sqrt(loose.length / 2))));
     loose.sort((a, b) => order(a.id).localeCompare(order(b.id)));
     loose.forEach((n, i) => { P[n.id] = [x0 + (i % per) * (W + 30), Math.floor(i / per) * ROWH]; });
-    return { P, looseX: loose.length ? x0 : null };
+    const hgt = Math.max(tall, Math.ceil(loose.length / per)) * ROWH;
+    return { P, loose: loose.length ? x0 : null, h: hgt };
+  }
+  function flowLayout() {
+    if (!banded) { const r = flowFor(nodes); return { P: r.P, labels: r.loose != null ? [{ x: r.loose, y: -34, text: "no links" }] : [] }; }
+    // one band per group, stacked top to bottom; wires between groups cross the bands
+    const P = {}, labels = [];
+    let y = 0;
+    for (const g of groups) {
+      const r = flowFor(nodes.filter((n) => gOf(n) === g));
+      for (const [id, p] of Object.entries(r.P)) P[id] = [p[0], p[1] + y + 40];
+      if (r.loose != null) labels.push({ x: r.loose, y: y + 6, text: "no links" });
+      y += r.h + 40 + 110;
+    }
+    return { P, labels };
   }
 
   function cloudLayout() {
     // Fruchterman–Reingold (as on kappayashi.page) plus a pull towards each project's own centre
     const n = nodes.length, ids = nodes.map((x) => x.id), ix = new Map(ids.map((s, i) => [s, i]));
     let h1 = 2166136261; const rand = () => ((h1 = Math.imul(h1 ^ (h1 >>> 15), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)) >>> 0) / 4294967296;
-    const projOf = (x) => (x.kind === "task" ? x.t.project : x.d.project);
-    const projs = [...new Set(nodes.map(projOf))], pc = new Map(projs.map((p, i) => [p, i]));
-    const Lk = 210, R = Math.max(1, projs.length > 1 ? Lk * 2.4 * Math.sqrt(projs.length) : 0);
-    const home = projs.map((_, i) => ({ x: Math.cos((i / projs.length) * 6.283) * R, y: Math.sin((i / projs.length) * 6.283) * R * 0.7 }));
+    // each group gets a centre on a big ring, each project a centre on a small ring around its group's
+    const projOf = projOfNode;
+    const projs = [...new Set(nodes.map(projOf))].sort((a, b) => groupOf(a).localeCompare(groupOf(b)) || a.localeCompare(b)), pc = new Map(projs.map((p, i) => [p, i]));
+    const Lk = 210;
+    const RG = groups.length > 1 ? Lk * 3.2 * Math.sqrt(groups.length) : 0;
+    const gHome = new Map(groups.map((g, i) => [g, { x: Math.cos((i / groups.length) * 6.283) * RG * 1.3, y: Math.sin((i / groups.length) * 6.283) * RG * 0.8 }]));
+    const home = projs.map((p) => {
+      const g = groupOf(p), mates = projs.filter((q) => groupOf(q) === g), i = mates.indexOf(p), c = gHome.get(g), r = mates.length > 1 ? Lk * 1.6 * Math.sqrt(mates.length) : 0;
+      return { x: c.x + Math.cos((i / mates.length) * 6.283) * r, y: c.y + Math.sin((i / mates.length) * 6.283) * r * 0.7 };
+    });
     const P = nodes.map((x, i) => { const c = home[pc.get(projOf(x))]; return { x: c.x + Math.cos(i) * Lk + rand() * 60, y: c.y + Math.sin(i) * Lk * 0.7 + rand() * 60 }; });
     const iters = n > 220 ? 160 : 320;
     for (let it = 0, t = Lk; it < iters; it++, t *= 0.985) {
@@ -156,7 +185,7 @@ export function renderGraph(ctx) {
       if (!moved) break;
     }
     const mx = Math.min(...P.map((p) => p.x)), my = Math.min(...P.map((p) => p.y));
-    return { P: Object.fromEntries(ids.map((id, i) => [id, [Math.round(P[i].x - mx), Math.round(P[i].y - my)]])), looseX: null };
+    return { P: Object.fromEntries(ids.map((id, i) => [id, [Math.round(P[i].x - mx), Math.round(P[i].y - my)]])), labels: [] };
   }
 
   // ---------- DOM ----------
@@ -169,8 +198,9 @@ export function renderGraph(ctx) {
       btn("cloud", opt.layout === "cloud", "Free layout, projects as clusters", () => { opt.layout = "cloud"; redo(); })),
     h("button", { type: "button", class: "gb gmore", "aria-expanded": "false", onclick: (e) => { const on = bar.classList.toggle("more"); e.currentTarget.setAttribute("aria-expanded", String(on)); } }, "options ▾"),
     h("span", { class: "ggrp gopt", role: "group", "aria-label": "Scope" },
-      btn("this project", !all, "Only this project (plus tasks of other projects it waits on)", () => onScope("project")),
-      btn("all projects", all, "Every project, links between them included", () => onScope("all"))),
+      btn("this project", state.graphScope === "project", "Only this project (plus tasks of other projects it waits on)", () => onScope("project")),
+      myGroup ? btn(myGroup, state.graphScope === "group", `Every project in the group ${myGroup}`, () => onScope("group")) : null,
+      btn("all projects", state.graphScope === "all", "Every project, grouped by their umbrella, links between them included", () => onScope("all"))),
     h("span", { class: "ggrp gopt", role: "group", "aria-label": "Show" },
       btn("decisions", opt.decisions, "Decisions as nodes, wired to the tasks they mention (#N)", () => { opt.decisions = !opt.decisions; redo(); }),
       btn("closed", opt.closed, "Also done / dropped tasks with no open link", () => { opt.closed = !opt.closed; redo(); }),
@@ -224,14 +254,25 @@ export function renderGraph(ctx) {
   const P = (id) => pos[id] ?? lay.P[id];
   function place() { for (const [id, el] of els) { const p = P(id); el.style.left = `${p[0]}px`; el.style.top = `${p[1]}px`; } }
   place();
-  if (lay.looseX != null && opt.layout === "flow") { const lbl = h("div", { class: "gloose" }, "no links"); lbl.style.left = `${lay.looseX}px`; lbl.style.top = "-34px"; world.append(lbl); }
+  for (const l of lay.labels ?? []) { const lbl = h("div", { class: "gloose" }, l.text); lbl.style.left = `${l.x}px`; lbl.style.top = `${l.y}px`; world.prepend(lbl); }
+  // group bands: a frame around each group's nodes, redrawn whenever nodes move
+  const bandEls = new Map();
+  if (banded) for (const g of groups) { const el = h("div", { class: "gband" }, h("span", { class: "gband-l" }, g || "no group")); bandEls.set(g, el); world.prepend(el); }
+  function bands() {
+    for (const [g, el] of bandEls) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [id] of els) { if (gOf(byId.get(id)) !== g) continue; const p = P(id); x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0] + W); y1 = Math.max(y1, p[1] + H); }
+      if (x0 === Infinity) { el.hidden = true; continue; }
+      el.style.left = `${x0 - 28}px`; el.style.top = `${y0 - 28}px`; el.style.width = `${x1 - x0 + 56}px`; el.style.height = `${y1 - y0 + 56}px`;
+    }
+  }
 
   const paths = [];
   function wires() {
     let x1m = 0, y1m = 0;
     for (const id of els.keys()) { const p = P(id); x1m = Math.max(x1m, p[0] + W); y1m = Math.max(y1m, p[1] + H); }
     svg.setAttribute("width", String(x1m + 200)); svg.setAttribute("height", String(y1m + 200));
-    svg.replaceChildren(); paths.length = 0;
+    svg.replaceChildren(); paths.length = 0; bands();
     for (const e of edges) {
       if (!els.has(e.a) || !els.has(e.b)) continue;
       const A = P(e.a), B = P(e.b);
@@ -299,11 +340,12 @@ export function renderGraph(ctx) {
 
   // ---------- view: pan / zoom / fit ----------
   const v = { x: 0, y: 0, k: 1 };
-  const apply = () => { world.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})`; zout.value = `${Math.round(v.k * 100)}%`; };
+  const apply = () => { world.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})`; world.style.setProperty("--inv", String(Math.max(1, Math.min(4, 1 / v.k)))); zout.value = `${Math.round(v.k * 100)}%`; };
   function bounds(only) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const id of els.keys()) { if (only && only.size && !only.has(id)) continue; const p = P(id); x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0] + W); y1 = Math.max(y1, p[1] + H); }
-    return x0 === Infinity ? { x0: 0, y0: 0, x1: W, y1: H } : { x0, y0, x1, y1 };
+    if (x0 === Infinity) return { x0: 0, y0: 0, x1: W, y1: H };
+    return banded && !(only && only.size && only.size < els.size) ? { x0: x0 - 30, y0: y0 - 90, x1: x1 + 30, y1: y1 + 30 } : { x0, y0, x1, y1 };
   }
   function fit(only) {
     const r = stage.getBoundingClientRect(); if (!r.width) return;
