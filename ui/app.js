@@ -60,6 +60,20 @@ function h(tag, attrs = {}, ...kids) {
 // who wrote it: Claude's chat and Claude Code by name; other AI tools as they call themselves
 const SRC = { chat: "Claude chat", code: "Claude Code", me: "me" };
 const srcName = (s) => SRC[s] ?? s;
+// ---------- deadlines: a day, no time. The server says how many days are left (in its time zone). ----------
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dayLabel = (iso) => { const [y, m, d] = iso.split("-").map(Number); const dt = new Date(Date.UTC(y, m - 1, d)); return `${WD[dt.getUTCDay()]} ${d} ${MON[m - 1]}`; };
+const dueText = (t) => t.days_left < 0 ? `${-t.days_left}d late` : t.days_left === 0 ? "due today" : t.days_left === 1 ? "due tomorrow" : `due ${dayLabel(t.due)}`;
+const inherited = (t) => !!t.needed_by && (!t.due_date || t.due < t.due_date);
+function dueChip(t) {
+  if (!t.due) return null;
+  const cls = t.days_left < 0 ? "over" : t.days_left <= 7 ? "soon" : "later";
+  const why = inherited(t) ? `needed by #${t.needed_by.id} ${t.needed_by.title}${t.due_date ? ` (its own date: ${dayLabel(t.due_date)})` : ""}` : `due ${dayLabel(t.due)}`;
+  return h("span", { class: `chip due ${cls}${inherited(t) ? " inh" : ""}`, title: why }, inherited(t) ? `${dueText(t)} ↑` : dueText(t));
+}
+// in a column: the earliest date first, then the rest in their usual order
+const byDue = (items) => items.map((t, i) => [t, i]).sort(([a, i], [b, j]) => (a.due && b.due ? (a.due < b.due ? -1 : a.due > b.due ? 1 : i - j) : a.due ? -1 : b.due ? 1 : i - j)).map(([t]) => t);
 const ago = (iso) => {
   if (!iso) return "";
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -371,17 +385,17 @@ function render() {
 
 function graphView() {
   if (!state.graph) return h("p", { class: "dim" }, "loading…");
-  return renderGraph({ data: state.graph, state, h, store, openTask, go, statusName, ago, rerender: render,
+  return renderGraph({ data: state.graph, state, h, store, openTask, go, statusName, ago, dueChip, rerender: render,
     onScope: (s) => { state.graphScope = s; store.set("densho:graph-scope", s); load(); } });
 }
 
 function boardColumns() {
   const t = state.ctx.tasks;
   return [
-    { key: "ready", name: "to do", items: t.ready },
-    { key: "waiting", name: "waiting", items: t.waiting },
-    { key: "doing", name: "doing", items: t.doing },
-    { key: "blocked", name: "blocked", items: t.blocked },
+    { key: "ready", name: "to do", items: byDue(t.ready) },
+    { key: "waiting", name: "waiting", items: byDue(t.waiting) },
+    { key: "doing", name: "doing", items: byDue(t.doing) },
+    { key: "blocked", name: "blocked", items: byDue(t.blocked) },
     { key: "done", name: "closed", items: state.ctx.recently_closed.map((x) => ({ ...x, closed: true })) },
   ];
 }
@@ -390,6 +404,7 @@ function card(t) {
   const meta = t.closed
     ? [h("span", {}, `${t.status} ${ago(t.closed_at)}`)]
     : [
+        dueChip(t),
         (t.priority ?? 2) <= 1 ? h("span", { class: `chip prio p${t.priority}`, title: t.priority === 0 ? "priority 0: urgent" : "priority 1: high" }, `P${t.priority}`) : null,
         h("span", { class: `chip src ${SRC[t.source] ? t.source : "ai"}`, title: `written by ${srcName(t.source)}` }, srcName(t.source)),
         ...(t.waiting_on ?? []).map((d) => h("span", { class: "chip wait", title: "waits on" }, `← #${d}`)),
@@ -454,10 +469,10 @@ function renderList() {
   return h("div", {},
     h("div", { class: "list-tools" }, filter, sel, h("span", { class: "dim" }, `${rows.length} tasks`)),
     h("table", { class: "tasks" },
-      h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "p"), h("th", {}, "status"), h("th", {}, "title"), h("th", { class: "hide-sm" }, "tags"), h("th", { class: "hide-sm" }, "updated"))),
+      h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "p"), h("th", {}, "status"), h("th", {}, "title"), h("th", {}, "due"), h("th", { class: "hide-sm" }, "tags"), h("th", { class: "hide-sm" }, "updated"))),
       h("tbody", {}, rows.map((t) => h("tr", { "data-id": t.id, onclick: () => openTask(t.id) },
         h("td", { class: "dim" }, t.id), h("td", {}, t.priority), h("td", {}, h("span", { class: `st ${shown(t)}` }, statusName(shown(t)))),
-        h("td", {}, t.title), h("td", { class: "hide-sm dim" }, t.tags.join(", ")), h("td", { class: "hide-sm dim" }, ago(t.updated_at)))))));
+        h("td", {}, t.title), h("td", {}, dueChip(t) ?? (t.due_date ? h("span", { class: "dim" }, dayLabel(t.due_date)) : "")), h("td", { class: "hide-sm dim" }, t.tags.join(", ")), h("td", { class: "hide-sm dim" }, ago(t.updated_at)))))));
 }
 
 function renderHandoff() {
@@ -548,12 +563,20 @@ async function openTask(id) {
   const f = $("#task-form");
   f.reset(); f.status.querySelector('[value="todo"]').textContent = "to do";
   $("#task-notes").replaceChildren();
+  $("#f-due-info").hidden = true; $("#f-due-info").replaceChildren();
   if (id) {
     try {
       const t = await api(`/tasks/${id}`);
       $("#task-head").textContent = `#${t.id} · ${t.project} · created ${ago(t.created_at)} by ${srcName(t.source)}`;
       f.title.value = t.title; f.status.value = t.status; f.status.querySelector('[value="todo"]').textContent = t.depends_on.some((d) => (state.ctx?.tasks?.waiting ?? []).some((w) => w.id === t.id)) ? "waiting" : "to do"; f.priority.value = String(t.priority);
       f.deps.value = t.depends_on.join(", "); f.tags.value = t.tags.join(", "); f.body.value = t.body;
+      f.due.value = t.due_date ?? "";
+      const info = [];
+      if (t.due && t.days_left < 0) info.push(`${-t.days_left} day${t.days_left === -1 ? "" : "s"} late (${dayLabel(t.due)})`);
+      if (inherited(t)) info.push(`needed by #${t.needed_by.id} ${t.needed_by.title}, so by ${dayLabel(t.due)}`);
+      for (const w of t.warnings ?? []) info.push(w);
+      $("#f-due-info").replaceChildren(...info.map((x) => h("span", {}, x)));
+      $("#f-due-info").hidden = !info.length;
       $("#task-notes").replaceChildren(...t.notes.slice().reverse().map((n) => h("p", {}, h("span", { class: "who" }, `${srcName(n.source)} · ${ago(n.created_at)}  `), n.body)));
     } catch (e) { toast(e.message, true); return; }
   } else {
@@ -570,14 +593,15 @@ $("#task-form").addEventListener("submit", async (e) => {
   const deps = list(f.deps.value).map((x) => Number(x.replace(/^#/, "")));
   if (deps.some((n) => !Number.isInteger(n))) { $("#task-err").textContent = "depends on: task numbers, comma separated"; return; }
   const payload = { title: f.title.value.trim(), body: f.body.value, status: f.status.value, priority: Number(f.priority.value), tags: list(f.tags.value), depends_on: deps };
+  if (editingId || f.due.value) payload.due_date = f.due.value; // "" clears it
   try {
     if (editingId) {
       if (f.note.value.trim()) payload.note = f.note.value.trim();
-      await api(`/tasks/${editingId}`, { method: "PATCH", body: payload });
-      toast(`#${editingId} saved`);
+      const r = await api(`/tasks/${editingId}`, { method: "PATCH", body: payload });
+      r?.warnings?.length ? toast(r.warnings[0], true) : toast(`#${editingId} saved`);
     } else {
       const t = await api("/tasks", { method: "POST", body: { ...payload, project: state.slug } });
-      toast(`#${t.id} created`);
+      t?.warnings?.length ? toast(t.warnings[0], true) : toast(`#${t.id} created`);
     }
     dlg.close();
     await refresh();

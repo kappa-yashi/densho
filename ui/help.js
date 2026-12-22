@@ -35,6 +35,12 @@ To do and waiting are the same stored state ("todo"); densho shows which one it 
 - **search** (key **s**): a task number (\`107\`, \`#107\`, \`#107 #112\`) shows that task first, then the tasks that wait on it or mention it; words search titles, text and tags in every project. *graph* on a result opens it in the graph.
 - **command palette** (key **/**): every action, project and theme by name.
 
+## Deadlines
+
+A task can have a **due date** (a day, no time): the *Due* field in the task. Cards show it: red when it is late, orange within 7 days. In each column the earliest date comes first. A task that another one waits on **inherits** the earlier date (a dashed chip with ↑: "needed by #N"). densho warns when a task is due before something it waits on. Every change of a date stays in the task's history.
+
+Claude sees today's date and the project's late and close tasks every time it picks the project up. The day counts in your computer's time zone (on a server: \`TZ\`, e.g. Europe/Athens).
+
 ## Projects and groups
 
 Projects can belong to a **group**, for example the Claude Project they live in. *groups* in the projects panel moves projects between groups and renames them; *edit project* changes one project. The graph can show a whole group.
@@ -100,6 +106,12 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 - **search** (πλήκτρο **s**): με αριθμό task (\`107\`, \`#107\`, \`#107 #112\`) δείχνει πρώτα αυτό και μετά όσα το περιμένουν ή το αναφέρουν· με λέξεις ψάχνει τίτλους, κείμενο και tags σε όλα τα projects. Το *graph* σε ένα αποτέλεσμα το ανοίγει στον γράφο.
 - **command palette** (πλήκτρο **/**): κάθε ενέργεια, project και theme με το όνομά του.
+
+## Προθεσμίες
+
+Ένα task μπορεί να έχει **ημερομηνία λήξης** (μέρα, χωρίς ώρα): το πεδίο *Due* στο task. Φαίνεται στις κάρτες: κόκκινο όταν αργεί, πορτοκαλί μέσα σε 7 μέρες. Σε κάθε στήλη πάει πρώτο ό,τι λήγει νωρίτερα. Ένα task που το περιμένει άλλο **κληρονομεί** την πιο κοντινή ημερομηνία (διακεκομμένο με ↑: «χρειάζεται για το #N»). Το densho προειδοποιεί όταν ένα task λήγει πριν από κάτι που περιμένει. Κάθε μετάθεση ημερομηνίας μένει στο ιστορικό του task.
+
+Ο Claude βλέπει τη σημερινή ημερομηνία και τα εκπρόθεσμα ή κοντινά tasks κάθε φορά που πιάνει το project. Η μέρα μετράει στη ζώνη ώρας του υπολογιστή σου (σε server: \`TZ\`, π.χ. Europe/Athens).
 
 ## Projects και ομάδες
 

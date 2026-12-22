@@ -96,6 +96,7 @@
   --t-del-bar: max(15px, calc(13.3594px + 0.06409vw)); /* Σβήσιμο: η κόκκινη μπάρα «ζήτησε να σβηστεί» πάνω από το project */
   --t-del-text: max(15px, calc(13.3594px + 0.06409vw)); /* Σβήσιμο: κείμενο και λίστα στο παράθυρο επιβεβαίωσης */
   --t-del-step: max(12px, calc(10.6875px + 0.05127vw)); /* Σβήσιμο: «Step 1 of 2» στο παράθυρο επιβεβαίωσης */
+  --t-due-info: max(14px, calc(12.4688px + 0.05981vw)); /* Λήξη: γραμμή κάτω από την ημερομηνία στο task (αργεί / χρειάζεται για #N / προειδοποίηση) */
   --t-help-tab: max(14px, calc(12.4688px + 0.05981vw)); /* Help: καρτέλες guide / keys / about και EN / ΕΛ */
   --t-help-h2: max(18px, calc(16.0313px + 0.07690vw)); /* Help: τίτλος ενότητας στον οδηγό και στο about */
   --t-help-text: max(15px, calc(13.3594px + 0.06409vw)); /* Help: κείμενο του οδηγού και του about */
@@ -515,3 +516,17 @@ button.danger:disabled { opacity: .45; cursor: not-allowed; }
 .del .del-q b { color: var(--s-blocked); }
 .del .del-list { padding-left: 1.2rem; margin: .4rem 0 .8rem; }
 .del #del-confirm { width: 100%; margin-top: .3rem; }
+
+/* ---------- deadlines: chip on cards, list and graph; the date field in the task form ---------- */
+.chip.due { font-variant-numeric: tabular-nums; }
+.chip.due.over { color: #fff; background: var(--s-blocked); border-color: var(--s-blocked); }
+.chip.due.soon { color: var(--text); border-color: var(--s-waiting); }
+.chip.due.later { color: var(--dim); }
+.chip.due.inh { border-style: dashed; }
+.row-due { display: grid; grid-template-columns: 2fr 1fr; gap: .6rem; }
+.row-due input[type="date"] { color-scheme: dark light; }
+.due-info { display: flex; flex-direction: column; gap: .2rem; margin: .4rem 0 0; font-size: var(--t-due-info); color: var(--s-waiting); }
+.due-info[hidden] { display: none; }
+.gn.late { box-shadow: 0 0 0 2px var(--s-blocked); }
+.gn .chip.due { padding: 0 .3rem; }
+@media (max-width: 640px) { .row-due { grid-template-columns: 1fr 1fr; } }

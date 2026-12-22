@@ -10,6 +10,8 @@ services:
       DENSHO_API_TOKEN_SHA256: ${DENSHO_API_TOKEN_SHA256:-}
       DENSHO_REDIRECT_HOSTS: ${DENSHO_REDIRECT_HOSTS:-}
       DENSHO_ALLOWED_ORIGINS: ${DENSHO_ALLOWED_ORIGINS:-}
+      # the day deadlines are counted in; set it to your own zone, e.g. Europe/Athens
+      TZ: ${TZ:-UTC}
     volumes:
       - ./data:/data
     # Always 127.0.0.1: a bare "8080:8080" would bypass ufw (Docker writes its own iptables rules).

@@ -231,13 +231,13 @@ export function renderGraph(ctx) {
     if (n.kind === "task") {
       const t = n.t, k = key(t), u = unlocks.get(t.id);
       const age = (now - new Date(t.updated_at).getTime()) / DAY;
-      const cls = ["gn", k, t.external ? "ext" : "", isOpen(t) && age > 45 ? "stale2" : isOpen(t) && age > 14 ? "stale1" : "", opt.crit && crit.has(t.id) ? "crit" : "", t.tags.includes("decision") && isOpen(t) ? "await" : ""].filter(Boolean).join(" ");
+      const cls = ["gn", k, t.external ? "ext" : "", isOpen(t) && age > 45 ? "stale2" : isOpen(t) && age > 14 ? "stale1" : "", opt.crit && crit.has(t.id) ? "crit" : "", t.overdue && isOpen(t) ? "late" : "", t.tags.includes("decision") && isOpen(t) ? "await" : ""].filter(Boolean).join(" ");
       el = h("div", { class: cls, "data-id": n.id, tabindex: "-1", role: "button", "aria-label": `#${t.id} ${t.title}, ${statusName(k)}${u ? `, unlocks ${u}` : ""}` },
         h("div", { class: "gn-h" }, h("span", { class: "gn-id" }, `#${t.id}`), h("span", { class: `gn-st ${k}` }, statusName(k)),
           t.tags.includes("decision") && isOpen(t) ? h("span", { class: "gn-await", title: "waits on a decision" }, "decision") : null,
           u ? h("span", { class: "gn-u", title: `finishing it unlocks ${u} open task${u > 1 ? "s" : ""}` }, `▸ ${u}`) : null),
         h("div", { class: "gn-t" }, t.title),
-        h("div", { class: "gn-m" }, (all || t.external) ? h("span", { class: "gn-p" }, projName(t.project)) : null, h("span", {}, ago(t.updated_at))));
+        h("div", { class: "gn-m" }, (all || t.external) ? h("span", { class: "gn-p" }, projName(t.project)) : null, ctx.dueChip?.(t) ?? null, h("span", {}, ago(t.updated_at))));
     } else {
       const d = n.d;
       el = h("div", { class: "gn dec", "data-id": n.id, tabindex: "-1", role: "button", "aria-label": `decision ${d.title}` },

@@ -130,6 +130,8 @@ const migrations: string[] = [
   ALTER TABLE tasks_new RENAME TO tasks;
   CREATE INDEX tasks_project_status ON tasks(project, status);
   `,
+  // 6: deadlines. A date only (YYYY-MM-DD), no time; null = none.
+  `ALTER TABLE tasks ADD COLUMN due_date TEXT;`,
 ];
 
 db.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at INTEGER NOT NULL)");

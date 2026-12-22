@@ -15,14 +15,14 @@ const iso = (t: number | null) => (t ? new Date(t * 1000).toISOString() : null);
 
 type TaskRow = {
   id: number; project: string; title: string; body: string; status: Status; priority: number;
-  tags: string; depends_on: string; source: Source; created_at: number; updated_at: number; closed_at: number | null;
+  tags: string; depends_on: string; source: Source; created_at: number; updated_at: number; closed_at: number | null; due_date: string | null;
 };
 
 function shapeTask(r: TaskRow) {
   return {
     id: r.id, project: r.project, title: r.title, body: r.body, status: r.status, priority: r.priority,
     tags: JSON.parse(r.tags) as string[], depends_on: JSON.parse(r.depends_on) as number[], source: r.source,
-    created_at: iso(r.created_at), updated_at: iso(r.updated_at), closed_at: iso(r.closed_at),
+    created_at: iso(r.created_at), updated_at: iso(r.updated_at), closed_at: iso(r.closed_at), due_date: r.due_date ?? null,
   };
 }
 export type Task = ReturnType<typeof shapeTask>;
@@ -163,6 +163,95 @@ export function restoreProject(saved: any) {
   return { restored: true, project: slug, ...count };
 }
 
+
+// ---------- dates (deadlines) ----------
+// A due date is a calendar day, no time. "Today" is the day where densho runs: the computer's time zone,
+// or TZ (e.g. Europe/Athens) on a server, so the day doesn't flip at midnight UTC.
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+export function today(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+export const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+const dayNum = (s: string) => { const m = DAY.exec(s)!; return Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!) / 86400000; };
+export const daysFrom = (from: string, to: string) => dayNum(to) - dayNum(from);
+/** undefined = leave as is; null or "" = no due date; otherwise a real calendar day. */
+function cleanDue(v: string | null | undefined): string | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null || v.trim() === "") return null;
+  const s = v.trim(), m = DAY.exec(s);
+  if (!m) throw new UserError(`due_date must be a date like 2027-01-15 (got "${s}")`);
+  const d = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!));
+  if (d.getUTCFullYear() !== +m[1]! || d.getUTCMonth() !== +m[2]! - 1 || d.getUTCDate() !== +m[3]!) throw new UserError(`due_date: ${s} is not a real date`);
+  return s;
+}
+const OPEN_SET = new Set<string>(["todo", "doing", "blocked"]);
+type DueRow = { id: number; title: string; status: string; due_date: string | null; depends_on: string };
+
+/**
+ * Deadlines of one project's open tasks. A task that another open task waits on must be done before that one is due,
+ * so it inherits the earlier date ("needed by #N"). conflicts: a task due before something it waits on.
+ */
+function deadlines(project: string) {
+  const rows = db.query("SELECT id, title, status, due_date, depends_on FROM tasks WHERE project = ?").all(project) as DueRow[];
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const dependents = new Map<number, number[]>();
+  for (const r of rows) if (OPEN_SET.has(r.status)) for (const d of JSON.parse(r.depends_on) as number[]) {
+    if (!dependents.has(d)) dependents.set(d, []);
+    dependents.get(d)!.push(r.id);
+  }
+  const memo = new Map<number, { due: string | null; via: number | null }>();
+  const eff = (id: number, seen = new Set<number>()): { due: string | null; via: number | null } => {
+    if (memo.has(id)) return memo.get(id)!;
+    if (seen.has(id)) return { due: byId.get(id)?.due_date ?? null, via: null }; // cycles are refused on write; be safe anyway
+    seen.add(id);
+    let best = { due: byId.get(id)?.due_date ?? null, via: null as number | null };
+    for (const y of dependents.get(id) ?? []) {
+      const e = eff(y, seen);
+      if (e.due && (!best.due || e.due < best.due)) best = { due: e.due, via: y };
+    }
+    memo.set(id, best);
+    return best;
+  };
+  const info = new Map<number, { due: string | null; needed_by: { id: number; title: string; due: string } | null }>();
+  for (const r of rows) {
+    if (!OPEN_SET.has(r.status)) continue;
+    const e = eff(r.id);
+    info.set(r.id, { due: e.due, needed_by: e.via !== null && e.due ? { id: e.via, title: byId.get(e.via)!.title, due: e.due } : null });
+  }
+  const conflicts: { task: number; title: string; due: string; waits_on: number; waits_on_title: string; waits_on_due: string }[] = [];
+  for (const r of rows) {
+    if (!OPEN_SET.has(r.status) || !r.due_date) continue;
+    for (const d of JSON.parse(r.depends_on) as number[]) {
+      const x = byId.get(d);
+      if (x && OPEN_SET.has(x.status) && x.due_date && x.due_date > r.due_date)
+        conflicts.push({ task: r.id, title: r.title, due: r.due_date, waits_on: x.id, waits_on_title: x.title, waits_on_due: x.due_date });
+    }
+  }
+  return { info, conflicts };
+}
+
+/** Adds due (the date that counts, own or inherited), days_left, overdue and needed_by to open tasks. */
+function withDue<T extends { id: number; project: string; status: string; due_date: string | null }>(tasks: T[]) {
+  const t0 = today();
+  const per = new Map<string, ReturnType<typeof deadlines>>();
+  return tasks.map((t) => {
+    if (!OPEN_SET.has(t.status)) return t;
+    if (!per.has(t.project)) per.set(t.project, deadlines(t.project));
+    const i = per.get(t.project)!.info.get(t.id);
+    if (!i?.due) return t;
+    const days = daysFrom(t0, i.due);
+    return { ...t, due: i.due, days_left: days, overdue: days < 0, ...(i.needed_by ? { needed_by: i.needed_by } : {}) };
+  });
+}
+
+/** Warnings for one task: it is due before something it waits on, or something waiting on it is due earlier. */
+export function dueWarnings(id: number) {
+  const r = db.query("SELECT project FROM tasks WHERE id = ?").get(id) as { project: string } | null;
+  if (!r) return [];
+  return deadlines(r.project).conflicts.filter((c) => c.task === id || c.waits_on === id)
+    .map((c) => `#${c.task} "${c.title}" is due ${c.due} but waits on #${c.waits_on} "${c.waits_on_title}", due later (${c.waits_on_due}). Move one of the dates.`);
+}
+
 // ---------- tasks ----------
 function getTaskRow(id: number) {
   const r = db.query("SELECT * FROM tasks WHERE id = ?").get(id) as TaskRow | null;
@@ -194,39 +283,43 @@ function checkDeps(project: string, deps: number[], selfId?: number) {
 
 export function createTask(a: {
   project: string; title: string; body?: string; priority?: number; tags?: string[];
-  depends_on?: number[]; status?: Status; source: Source;
+  depends_on?: number[]; status?: Status; source: Source; due_date?: string | null;
 }) {
   requireProject(a.project);
+  const due = cleanDue(a.due_date) ?? null;
   const deps = [...new Set(a.depends_on ?? [])];
   checkDeps(a.project, deps);
   const t = now();
   const status = a.status ?? "todo";
-  const res = db.query(`INSERT INTO tasks (project, title, body, status, priority, tags, depends_on, source, created_at, updated_at, closed_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+  const res = db.query(`INSERT INTO tasks (project, title, body, status, priority, tags, depends_on, source, created_at, updated_at, closed_at, due_date)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
     a.project, a.title, a.body ?? "", status, a.priority ?? 2, JSON.stringify(a.tags ?? []), JSON.stringify(deps),
-    a.source, t, t, status === "done" || status === "dropped" ? t : null,
+    a.source, t, t, status === "done" || status === "dropped" ? t : null, due,
   );
   return shapeTask(getTaskRow(Number(res.lastInsertRowid)));
 }
 
 export function updateTask(a: {
   id: number; source: Source; title?: string; body?: string; status?: Status; priority?: number;
-  tags?: string[]; depends_on?: number[]; note?: string;
+  tags?: string[]; depends_on?: number[]; note?: string; due_date?: string | null;
 }) {
   const cur = getTaskRow(a.id);
+  const due = cleanDue(a.due_date);
   const deps = a.depends_on ? [...new Set(a.depends_on)] : undefined;
   if (deps) checkDeps(cur.project, deps, cur.id);
   const status = a.status ?? cur.status;
   const t = now();
   const closing = status === "done" || status === "dropped";
   db.transaction(() => {
-    db.query(`UPDATE tasks SET title = ?, body = ?, status = ?, priority = ?, tags = ?, depends_on = ?, updated_at = ?, closed_at = ? WHERE id = ?`).run(
+    db.query(`UPDATE tasks SET title = ?, body = ?, status = ?, priority = ?, tags = ?, depends_on = ?, updated_at = ?, closed_at = ?, due_date = ? WHERE id = ?`).run(
       a.title ?? cur.title, a.body ?? cur.body, status, a.priority ?? cur.priority,
       a.tags ? JSON.stringify(a.tags) : cur.tags, deps ? JSON.stringify(deps) : cur.depends_on, t,
-      closing ? (cur.closed_at ?? t) : null, cur.id,
+      closing ? (cur.closed_at ?? t) : null, due === undefined ? cur.due_date : due, cur.id,
     );
     const changes: string[] = [];
     if (a.status && a.status !== cur.status) changes.push(`status ${cur.status} → ${a.status}`);
+    // every move of a date stays in the history, so dates that keep slipping show
+    if (due !== undefined && due !== (cur.due_date ?? null)) changes.push(`due ${cur.due_date ?? "none"} → ${due ?? "none"}`);
     const text = [changes.join("; "), a.note ?? ""].filter(Boolean).join(" — ");
     if (text) db.query("INSERT INTO task_notes (task_id, body, source, created_at) VALUES (?, ?, ?, ?)").run(cur.id, text, a.source, t);
   })();
@@ -235,12 +328,14 @@ export function updateTask(a: {
 
 /** Short answer for writes: enough to confirm and to reference, without body or history. */
 export function compactTask(id: number) {
-  const r = db.query("SELECT id, project, title, status, priority, depends_on, updated_at FROM tasks WHERE id = ?").get(id) as any;
+  const r = db.query("SELECT id, project, title, status, priority, depends_on, updated_at, due_date FROM tasks WHERE id = ?").get(id) as any;
   if (!r) throw new UserError(`Task #${id} not found`);
-  return { id: r.id, project: r.project, title: r.title, status: r.status, priority: r.priority, depends_on: JSON.parse(r.depends_on), updated_at: iso(r.updated_at) };
+  const warnings = dueWarnings(id);
+  return { id: r.id, project: r.project, title: r.title, status: r.status, priority: r.priority, depends_on: JSON.parse(r.depends_on), updated_at: iso(r.updated_at),
+    ...(r.due_date ? { due_date: r.due_date } : {}), ...(warnings.length ? { warnings } : {}) };
 }
 
-type BatchItem = { key?: string; title: string; body?: string; priority?: number; tags?: string[]; status?: Status; depends_on?: number[]; depends_on_keys?: string[] };
+type BatchItem = { key?: string; title: string; body?: string; priority?: number; tags?: string[]; status?: Status; depends_on?: number[]; depends_on_keys?: string[]; due_date?: string | null };
 /** Create many tasks in one project at once. All or nothing. Items may depend on each other through `key`. */
 export function createTasks(project: string, items: BatchItem[], source: Source) {
   requireProject(project);
@@ -251,7 +346,7 @@ export function createTasks(project: string, items: BatchItem[], source: Source)
   db.transaction(() => {
     for (const it of items) {
       if (it.key !== undefined && keys.has(it.key)) throw new UserError(`duplicate key "${it.key}"`);
-      const t = createTask({ project, title: it.title, body: it.body, priority: it.priority, tags: it.tags, status: it.status, depends_on: it.depends_on, source });
+      const t = createTask({ project, title: it.title, body: it.body, priority: it.priority, tags: it.tags, status: it.status, depends_on: it.depends_on, due_date: it.due_date, source });
       if (it.key !== undefined) keys.set(it.key, t.id);
       out.push({ ...(it.key !== undefined ? { key: it.key } : {}), id: t.id, title: t.title, status: t.status });
     }
@@ -265,14 +360,16 @@ export function createTasks(project: string, items: BatchItem[], source: Source)
       updateTask({ id: out[i]!.id, depends_on: [...new Set([...(it.depends_on ?? []), ...extra])], source });
     });
   })();
-  return { created: out.length, tasks: out };
+  const warnings = [...new Set(out.flatMap((o) => dueWarnings(o.id)))];
+  return { created: out.length, tasks: out, ...(warnings.length ? { warnings } : {}) };
 }
 
 export function getTask(id: number) {
-  const task = shapeTask(getTaskRow(id));
+  const task = withDue([shapeTask(getTaskRow(id))])[0]!;
   const notes = db.query("SELECT body, source, created_at FROM task_notes WHERE task_id = ? ORDER BY id").all(id)
     .map((n: any) => ({ ...n, created_at: iso(n.created_at) }));
-  return { ...task, notes };
+  const warnings = dueWarnings(id);
+  return { ...task, notes, ...(warnings.length ? { warnings } : {}) };
 }
 
 export function listTasks(f: { project?: string; status?: Status | "open" | "all"; tag?: string; limit?: number }) {
@@ -287,7 +384,7 @@ export function listTasks(f: { project?: string; status?: Status | "open" | "all
     ORDER BY CASE status WHEN 'doing' THEN 0 WHEN 'blocked' THEN 1 WHEN 'todo' THEN 2 ELSE 3 END, priority, id
     LIMIT ?`;
   args.push(Math.min(f.limit ?? 100, 500));
-  return (db.query(sql).all(...args) as TaskRow[]).map(shapeTask);
+  return withDue((db.query(sql).all(...args) as TaskRow[]).map(shapeTask));
 }
 
 // open tasks split by whether their dependencies are finished
@@ -359,7 +456,19 @@ export function getContext(project: string, sessions = 5, notes: NotesMode = "la
     .all(project).map((d: any) => ({ ...d, created_at: iso(d.created_at) }));
   const recentlyDone = db.query(`SELECT id, title, status, closed_at FROM tasks WHERE project = ? AND status IN ('done','dropped')
     ORDER BY closed_at DESC LIMIT 10`).all(project).map((d: any) => ({ ...d, closed_at: iso(d.closed_at) }));
+  // deadlines first, so a session that picks the project up sees what is late or close before anything else
+  const t0 = today();
+  const brief = (t: any) => ({ id: t.id, title: t.title, status: t.status, due: t.due, days_left: t.days_left,
+    ...(t.needed_by ? { needed_by: `#${t.needed_by.id} ${t.needed_by.title}`, own_due: t.due_date } : {}) });
+  const dated = open.filter((t: any) => t.due).sort((x: any, y: any) => (x.due < y.due ? -1 : x.due > y.due ? 1 : x.id - y.id));
+  const conflicts = deadlines(project).conflicts;
   return {
+    today: t0, time_zone: timeZone(),
+    deadlines: {
+      overdue: dated.filter((t: any) => t.days_left < 0).map(brief),
+      next_7_days: dated.filter((t: any) => t.days_left >= 0 && t.days_left <= 7).map(brief),
+      ...(conflicts.length ? { conflicts: conflicts.map((c) => `#${c.task} "${c.title}" is due ${c.due} but waits on #${c.waits_on} "${c.waits_on_title}", due ${c.waits_on_due}`) } : {}),
+    },
     project: p,
     handoff: getHandoff(project),
     tasks: {
@@ -418,7 +527,7 @@ export function graph(project?: string, group?: string) {
     ? db.query(`SELECT id, project, title, body, source, created_at FROM decisions WHERE project IN (${ph}) ORDER BY id`).all(...sel)
     : db.query("SELECT id, project, title, body, source, created_at FROM decisions ORDER BY id").all()) as any[];
   return {
-    tasks: withReadiness(tasks).map((t) => ({ ...t, body: undefined, notes: undefined })),
+    tasks: withDue(withReadiness(tasks)).map((t) => ({ ...t, body: undefined, notes: undefined })),
     decisions: decisions.map((d) => ({
       id: d.id, project: d.project, title: d.title, source: d.source, created_at: iso(d.created_at),
       refs: [...new Set([...`${d.title} ${d.body}`.matchAll(/#(\d+)/g)].map((m) => Number(m[1])))].filter((n) => have.has(n)),

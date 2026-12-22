@@ -64,8 +64,11 @@
         <select id="f-priority" name="priority"><option value="0">0 urgent</option><option value="1">1 high</option><option value="2">2 normal</option><option value="3">3 someday</option></select></div>
       <div><label for="f-deps">Depends on</label><input id="f-deps" name="deps" placeholder="12, 15" autocomplete="off"></div>
     </div>
-    <label for="f-tags">Tags</label>
-    <input id="f-tags" name="tags" placeholder="infra, later" autocomplete="off">
+    <div class="row-due">
+      <div><label for="f-tags">Tags</label><input id="f-tags" name="tags" placeholder="infra, later" autocomplete="off"></div>
+      <div><label for="f-due">Due <span class="dim">(optional)</span></label><input id="f-due" name="due" type="date"></div>
+    </div>
+    <p class="due-info" id="f-due-info" hidden></p>
     <label for="f-body">Details</label>
     <textarea id="f-body" name="body" rows="7"></textarea>
     <label for="f-note">Note for the history <span class="dim">(optional)</span></label>

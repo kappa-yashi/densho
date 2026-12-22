@@ -1,4 +1,6 @@
 FROM oven/bun:1-slim
+# time zone data, so TZ (e.g. Europe/Athens) sets the day deadlines are counted in
+RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production

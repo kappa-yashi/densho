@@ -163,6 +163,25 @@ check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.
 }
 
 {
+  // deadlines: a day only; late and close ones in get_context; a task another waits on inherits the earlier date
+  const day = (k: number) => { const d = new Date(Date.now() + k * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const a = (await call("create_task", { project: "demo-site", title: "dl first", source: "chat" })).json;
+  const b = (await call("create_task", { project: "demo-site", title: "dl second", depends_on: [a.id], due_date: day(2), source: "chat" })).json;
+  check("due_date stored", b?.due_date === day(2));
+  const late = (await call("create_task", { project: "demo-site", title: "dl late", due_date: day(-3), source: "chat" })).json;
+  const c = (await call("create_task", { project: "demo-site", title: "dl third", depends_on: [b.id], due_date: day(1), source: "chat" })).json;
+  check("warning: due before what it waits on", Array.isArray(c?.warnings) && c.warnings.length === 1);
+  check("bad date refused", (await call("create_task", { project: "demo-site", title: "x", due_date: "2027-02-30", source: "chat" })).isError === true);
+  const ctx = (await call("get_context", { project: "demo-site" })).json;
+  check("get_context has today", /^\d{4}-\d{2}-\d{2}$/.test(ctx?.today ?? ""));
+  check("overdue listed", ctx?.deadlines?.overdue?.some((t: any) => t.id === late.id && t.days_left === -3));
+  check("inherited date in the next 7 days", ctx?.deadlines?.next_7_days?.some((t: any) => t.id === a.id && t.due === day(1)));
+  await call("update_task", { id: b.id, due_date: "", source: "chat" });
+  const hist = (await call("get_task", { id: b.id })).json;
+  check("date change in the history", hist?.due_date === null && hist?.notes?.some((n: any) => n.body.includes(`due ${day(2)} → none`)));
+  for (const t of [a, b, late, c]) await call("update_task", { id: t.id, status: "dropped", source: "chat", note: "smoke test only" });
+}
+{
   // deleting: an AI can only ask; an API token cannot delete; the project stays until a person deletes it in the app
   const q = (await call("request_project_deletion", { project: "demo-site", reason: "smoke test", source: "chat" })).json;
   check("AI can ask to delete a project", q?.requested === true && q?.contents?.tasks > 0);

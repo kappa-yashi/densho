@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { db } from "./db";
 import * as S from "./store";
 
-type SeedTask = { key: string; title: string; body?: string; priority?: number; tags?: string[]; status?: S.Status; depends?: string[] };
+type SeedTask = { key: string; title: string; body?: string; priority?: number; tags?: string[]; status?: S.Status; depends?: string[]; due?: string };
 type SeedProject = {
   slug: string; name: string; description?: string; group?: string; handoff?: string;
   decisions?: { title: string; body?: string }[]; tasks?: SeedTask[];
@@ -44,7 +44,7 @@ export function importSeedData(seed: { projects: SeedProject[] }, readHandoff: (
       for (const t of p.tasks ?? []) {
         const row = db.query("SELECT id FROM tasks WHERE project = ? AND title = ?").get(p.slug, t.title) as { id: number } | null;
         if (row) { ids.set(t.key, row.id); continue; }
-        const created = S.createTask({ project: p.slug, title: t.title, body: t.body, priority: t.priority, tags: t.tags, status: t.status, source: "chat" });
+        const created = S.createTask({ project: p.slug, title: t.title, body: t.body, priority: t.priority, tags: t.tags, status: t.status, due_date: t.due, source: "chat" });
         ids.set(t.key, created.id);
         fresh.add(t.key);
         report.push(`  + task #${created.id} ${t.title}`);

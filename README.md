@@ -168,6 +168,9 @@ git clone https://github.com/kappa-yashi/densho.git densho-anna && cd densho-ann
 ```
 Give it another local port (e.g. `8081`) and another tailnet HTTPS port (e.g. `8443`) when the installer asks; its URL becomes `https://<server>.<tailnet>.ts.net:8443`.
 
+## Deadlines
+Tasks can have a `due_date` (YYYY-MM-DD, a day only). `get_context` starts with `today`, the time zone and `deadlines`: overdue, the next 7 days, and conflicts (a task due before something it waits on). A task that another open task waits on inherits the earlier date (`needed_by`). Writes that create a conflict return `warnings`. Date changes go into the task's history. On a server set `TZ` in `.env` (e.g. `Europe/Athens`) so "today" is your day, not UTC's.
+
 ## Deleting a project
 In the app: *edit project → Delete project…*, confirm twice (the second time by typing the project's id). Only a person signed in to the app can delete, never an API token. Claude and other AI tools can only ask (`request_project_deletion`); the project then shows a red bar with *Delete…* / *Keep it*. Before deleting, densho writes the whole project to `deleted/<slug>-<time>.json` next to its database; bring it back with `densho restore-project <file>` (server: `docker compose run --rm densho bun run cli restore-project /data/deleted/<file>`).
 

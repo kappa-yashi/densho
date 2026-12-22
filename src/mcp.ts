@@ -10,6 +10,7 @@ const INSTRUCTIONS = `densho is a shared task + handoff log, built for Claude: C
 - Before ending a session: log_session with a 2–6 line summary (and commit SHAs/URLs in refs), and update the handoff with write_handoff if anything a future session must know changed. Pass expected_version from get_context so you never overwrite a newer handoff.
 - Always set source: "chat" from Claude chat (claude.ai, Claude Desktop), "code" from Claude Code. Another AI tool uses its own name in lowercase (codex, cursor, gemini, copilot…).
 - Record lasting choices with add_decision so they are not re-litigated; mention the tasks they affect as #N in the text, so the graph view links them.
+- Deadlines: due_date is a day (YYYY-MM-DD). get_context gives today and the project's deadlines (overdue, next 7 days, conflicts); mention overdue and close ones to the person when you pick a project up. A task another one waits on inherits the earlier date (needed_by). If a write returns warnings, tell the person.
 - You cannot delete a project. If the person wants one gone, call request_project_deletion and tell them to confirm it in the densho app (it asks twice).
 - When you create a project, set group to the umbrella it belongs to (for example the Claude app Project it lives in); update_project changes it later.`;
 
@@ -97,7 +98,7 @@ const tools: Tool[] = [
     inputSchema: obj({
       project, title: str("Short imperative title"), body: str("Details, acceptance criteria, links"),
       priority: int("0–3", { minimum: 0, maximum: 3 }), tags: strArr("Free tags"),
-      depends_on: intArr("Task ids this waits on"), status: str("Initial status (default todo)", { enum: S.STATUSES }), source, full,
+      depends_on: intArr("Task ids this waits on"), status: str("Initial status (default todo)", { enum: S.STATUSES }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }), source, full,
     }, ["project", "title", "source"]),
     run: ({ full: f, ...a }) => { const t = S.createTask(a); return f ? S.getTask(t.id) : S.compactTask(t.id); },
   },
@@ -109,7 +110,7 @@ const tools: Tool[] = [
       properties: {
         key: str("Your own short id for this item, so other items in the same call can depend on it"),
         title: str("Short imperative title"), body: str("Details"), priority: int("0–3", { minimum: 0, maximum: 3 }),
-        tags: strArr("Free tags"), status: str("Initial status (default todo)", { enum: S.STATUSES }),
+        tags: strArr("Free tags"), status: str("Initial status (default todo)", { enum: S.STATUSES }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }),
         depends_on: intArr("Ids of existing tasks this waits on"), depends_on_keys: strArr("Keys of items in this call this waits on"),
       },
     } }, source }, ["project", "tasks", "source"]),
@@ -120,7 +121,7 @@ const tools: Tool[] = [
     description: "Change any field of a task. Status changes are logged automatically; add note to say why. Replacing tags or depends_on replaces the whole list.",
     inputSchema: obj({
       id: int("Task id"), title: str("New title"), body: str("New body (replaces)"),
-      status: str("New status", { enum: S.STATUSES }), priority: int("0–3", { minimum: 0, maximum: 3 }),
+      status: str("New status", { enum: S.STATUSES }), priority: int("0–3", { minimum: 0, maximum: 3 }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }),
       tags: strArr("Replace tags"), depends_on: intArr("Replace dependencies"),
       note: str("Short note appended to the task history"), source, full,
     }, ["id", "source"]),
