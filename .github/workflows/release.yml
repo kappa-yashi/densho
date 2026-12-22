@@ -82,7 +82,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
-          find desktop/src-tauri/target/${{ matrix.triple }}/release/bundle \( -name '*.deb' -o -name '*.AppImage' -o -name '*.rpm' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.dmg' \) -exec cp {} out/ \;
+          find desktop/src-tauri/target/${{ matrix.triple }}/release/bundle -name 'densho*' \( -name '*.deb' -o -name '*.AppImage' -o -name '*.rpm' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.dmg' \) -exec cp {} out/ \;
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
@@ -109,6 +109,10 @@ jobs:
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber
+            # drop files that are no longer part of the release
+            gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r f; do
+              [ -e "out/$f" ] || gh release delete-asset "$TAG" "$f" --yes
+            done
           else
             gh release create "$TAG" out/* --verify-tag --title "densho $TAG" --generate-notes --draft
           fi
