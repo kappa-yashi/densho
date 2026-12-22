@@ -4,11 +4,11 @@ import * as S from "./store";
 
 const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
 
-const INSTRUCTIONS = `densho is a shared task + handoff log. Both Claude chat and Claude Code read and write it.
+const INSTRUCTIONS = `densho is a shared task + handoff log, built for Claude: Claude chat and Claude Code read and write it. Other AI tools that speak MCP can use it too.
 - At the start of work on a project call get_context(project) and follow its handoff.
 - Record new open items with create_task, or create_tasks for several at once; change status with update_task (add a short note saying why).
 - Before ending a session: log_session with a 2–6 line summary (and commit SHAs/URLs in refs), and update the handoff with write_handoff if anything a future session must know changed. Pass expected_version from get_context so you never overwrite a newer handoff.
-- Always set source: "chat" from claude.ai, "code" from Claude Code.
+- Always set source: "chat" from Claude chat (claude.ai, Claude Desktop), "code" from Claude Code. Another AI tool uses its own name in lowercase (codex, cursor, gemini, copilot…).
 - Record lasting choices with add_decision so they are not re-litigated; mention the tasks they affect as #N in the text, so the graph view links them.
 - When you create a project, set group to the umbrella it belongs to (for example the Claude app Project it lives in); update_project changes it later.`;
 
@@ -18,7 +18,8 @@ const str = (description: string, extra: Schema = {}): Schema => ({ type: "strin
 const int = (description: string, extra: Schema = {}): Schema => ({ type: "integer", description, ...extra });
 const strArr = (description: string): Schema => ({ type: "array", items: { type: "string" }, description });
 const intArr = (description: string): Schema => ({ type: "array", items: { type: "integer" }, description });
-const source = str('Who is writing: "chat" (claude.ai), "code" (Claude Code) or "me"', { enum: S.SOURCES });
+// Claude first: "chat" and "code" are Claude's. Other AI tools give their own name.
+const source = str('Who is writing: "chat" (Claude chat: claude.ai or Claude Desktop), "code" (Claude Code) or "me". Another AI tool writes its own name, lowercase: "codex", "cursor", "gemini", "copilot", "windsurf"…', { pattern: "^[a-z][a-z0-9-]{1,19}$", examples: S.SOURCES });
 const project = str("Project slug, e.g. my-site");
 const bool = (description: string): Schema => ({ type: "boolean", description });
 const full = bool("Return the whole task with body and history (default false: id, title, status, priority, depends_on, updated_at)");
@@ -151,6 +152,7 @@ function validate(schema: Schema, args: any): string | null {
     if (p.type === "string") {
       if (typeof v !== "string") return `"${k}" must be a string`;
       if (p.enum && !(p.enum as string[]).includes(v)) return `"${k}" must be one of ${(p.enum as string[]).join(", ")}`;
+      if (typeof p.pattern === "string" && !new RegExp(p.pattern).test(v)) return `"${k}" must match ${p.pattern}`;
       if (typeof p.minLength === "number" && v.length < p.minLength) return `"${k}" too short`;
       if (v.length > 100_000) return `"${k}" too long`;
     } else if (p.type === "integer") {

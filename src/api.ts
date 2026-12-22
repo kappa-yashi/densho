@@ -111,12 +111,13 @@ api.get("/local/setup", async (c) => {
     backup: { dir: l.backupDir ?? "", last: l.lastBackup ? new Date(l.lastBackup * 1000).toISOString() : null, suggested: join(homedir(), "Documents", "densho-backups") },
     projects: (db.query("SELECT COUNT(*) AS n FROM projects").get() as { n: number }).n,
     claude: await connectStatus(),
+    agentsMd: (await import("./connect")).agentsSnippet(),
     platform: process.platform,
   });
 });
 api.post("/local/connect", async (c) => {
   const b = await body(c);
-  const what = b.what === "desktop" ? "desktop" : "code";
+  const w = String(b.what ?? ""), what = ["code", "desktop", "codex", "cursor", "gemini", "vscode", "windsurf"].includes(w) ? w : "code";
   const { connectCapture } = await import("./connect");
   return c.json({ log: await connectCapture(what, b.replace === true) });
 });

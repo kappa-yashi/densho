@@ -1,6 +1,7 @@
 import { db, now } from "./db";
 
-export type Source = "chat" | "code" | "me";
+// "chat" = Claude chat, "code" = Claude Code, "me" = you; any other value is another AI tool by name (codex, cursor…)
+export type Source = string;
 export type Status = "todo" | "doing" | "blocked" | "done" | "dropped";
 export const STATUSES: Status[] = ["todo", "doing", "blocked", "done", "dropped"];
 export const SOURCES: Source[] = ["chat", "code", "me"];

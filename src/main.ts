@@ -131,6 +131,12 @@ switch (cmd) {
     console.log(`restored from ${file}. Start densho again.`);
     break;
   }
+  case "agents-md": {
+    // the densho note for AGENTS.md / GEMINI.md, for AI tools other than Claude (Claude Code gets the hooks instead)
+    const { agentsSnippet } = await import("./connect");
+    process.stdout.write(agentsSnippet(args[0]));
+    break;
+  }
   case "where": console.log(dir); break;
   case "version": case "--version": case "-v": console.log(`densho ${VERSION}`); break;
   case "backup": case "export": case "import": await import("./cli"); break; // same argv layout as `bun run cli <cmd> <file>`
@@ -142,6 +148,8 @@ switch (cmd) {
   densho open            open the running densho (new sign-in link)
   densho connect         connect Claude Code and Claude Desktop on this computer
   densho connect code    only Claude Code      densho connect desktop   only Claude Desktop
+  densho connect codex|cursor|gemini|vscode|windsurf|others   other AI tools too (extra)
+  densho agents-md [slug]   densho note for AGENTS.md / GEMINI.md (other AI tools)
   densho mcp             MCP over stdio (Claude starts this itself)
   densho hook start|end  Claude Code hooks (added by \`densho connect code\`)
   densho backup <file.db> | export <file.json> | import <seed.json>

@@ -32,7 +32,7 @@ function writeJson(file: string, data: unknown) {
 let out: (s: string) => void = (s) => console.log(s);
 
 // for the setup page: same work, the messages come back as text instead of being printed
-export async function connectCapture(what: "code" | "desktop", replace = false): Promise<string> {
+export async function connectCapture(what: string, replace = false): Promise<string> {
   const lines: string[] = [], prev = out;
   out = (s) => lines.push(s);
   try { await connect(what, process.execPath, replace); } finally { out = prev; }
@@ -41,10 +41,90 @@ export async function connectCapture(what: "code" | "desktop", replace = false):
 
 export async function connect(what: string, exe: string, replace = process.argv.includes("--replace")) {
   const run = self(exe);
+  // Claude first: "all" is Claude Code + Claude Desktop. Other AI tools are added by name.
   if (what === "all" || what === "code") await connectCode(run, replace);
   if (what === "all" || what === "desktop") connectDesktop(run, replace);
-  if (!["all", "code", "desktop"].includes(what)) { out("Usage: densho connect [code|desktop] [--replace]"); process.exitCode = 1; }
+  if (what in OTHERS) connectOther(what as OtherTool, run, replace);
+  if (what === "others") for (const t of Object.keys(OTHERS) as OtherTool[]) if (OTHERS[t].found()) connectOther(t, run, replace);
+  if (!["all", "code", "desktop", "others", ...Object.keys(OTHERS)].includes(what)) {
+    out(`Usage: densho connect [code|desktop] [--replace]   (Claude; no name = both)\n       densho connect ${Object.keys(OTHERS).join("|")}|others   (other AI tools)`);
+    process.exitCode = 1;
+  }
 }
+
+// ---------- other AI tools (extra; Claude stays first) ----------
+// Each one reads MCP servers from its own settings file; densho adds itself there as a local (stdio) server.
+// Their sessions don't get densho's context by themselves (that is a Claude Code hook): agentsSnippet() is the
+// text for AGENTS.md / GEMINI.md that asks them to call get_context first.
+type OtherTool = "codex" | "cursor" | "gemini" | "vscode" | "windsurf";
+const appData = () => process.env.APPDATA || join(home, "AppData", "Roaming");
+const vscodeUser = () => process.platform === "win32" ? join(appData(), "Code", "User") : process.platform === "darwin" ? join(home, "Library", "Application Support", "Code", "User") : join(process.env.XDG_CONFIG_HOME || join(home, ".config"), "Code", "User");
+const OTHERS: Record<OtherTool, { label: string; file: () => string; found: () => boolean; kind: "json" | "toml"; key?: string }> = {
+  codex: { label: "ChatGPT desktop / Codex", file: () => join(process.env.CODEX_HOME || join(home, ".codex"), "config.toml"), found: () => existsSync(process.env.CODEX_HOME || join(home, ".codex")), kind: "toml" },
+  cursor: { label: "Cursor", file: () => join(home, ".cursor", "mcp.json"), found: () => existsSync(join(home, ".cursor")), kind: "json", key: "mcpServers" },
+  gemini: { label: "Gemini CLI", file: () => join(home, ".gemini", "settings.json"), found: () => existsSync(join(home, ".gemini")), kind: "json", key: "mcpServers" },
+  vscode: { label: "VS Code (Copilot)", file: () => join(vscodeUser(), "mcp.json"), found: () => existsSync(vscodeUser()), kind: "json", key: "servers" },
+  windsurf: { label: "Windsurf", file: () => join(home, ".codeium", "windsurf", "mcp_config.json"), found: () => existsSync(join(home, ".codeium", "windsurf")), kind: "json", key: "mcpServers" },
+};
+export const otherTools = () => (Object.keys(OTHERS) as OtherTool[]).map((id) => ({ id, label: OTHERS[id].label }));
+
+const tomlStr = (v: string) => `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+const TOML_HEAD = /^\[mcp_servers\.densho\]\s*$/m;
+function tomlSection(text: string): { start: number; end: number; body: string } | null {
+  const m = TOML_HEAD.exec(text);
+  if (!m) return null;
+  const rest = text.slice(m.index + m[0].length);
+  const next = /^\[/m.exec(rest);
+  const end = m.index + m[0].length + (next ? next.index : rest.length);
+  return { start: m.index, end, body: text.slice(m.index, end) };
+}
+
+function otherState(t: OtherTool): "this" | "stale" | "other" | "none" {
+  const o = OTHERS[t], f = o.file();
+  if (!existsSync(f)) return "none";
+  if (o.kind === "toml") {
+    const sec = tomlSection(readFileSync(f, "utf8"));
+    if (!sec) return "none";
+    const cmd = /^command\s*=\s*"((?:[^"\\]|\\.)*)"/m.exec(sec.body)?.[1]?.replace(/\\(.)/g, "$1") ?? "";
+    const args = /^args\s*=\s*\[(.*)\]/m.exec(sec.body)?.[1] ?? "";
+    return which(cmd, args.includes('"mcp"') ? [...(args.includes("main.ts") ? ["main.ts"] : []), "mcp"] : []);
+  }
+  const c = readJson(f), cur = c?.[o.key!]?.densho;
+  return cur ? which(cur.command, cur.args) : "none";
+}
+
+function connectOther(t: OtherTool, run: string[], replace: boolean) {
+  const o = OTHERS[t], f = o.file();
+  out(`${o.label}:`);
+  if (!o.found()) { out(`  not found on this computer (looked for ${dirname(f)}).`); return; }
+  const st = otherState(t);
+  if (st === "other" && !replace) { out(`  ${f}\n    already has a "densho" that points somewhere else. Left it as it is (add --replace to use this computer's densho).`); return; }
+  if (o.kind === "toml") {
+    const text = existsSync(f) ? readFileSync(f, "utf8") : "";
+    const block = `[mcp_servers.densho]\ncommand = ${tomlStr(run[0]!)}\nargs = [${[...run.slice(1), "mcp"].map(tomlStr).join(", ")}]\n`;
+    const sec = tomlSection(text);
+    const next = sec ? text.slice(0, sec.start) + block + "\n" + text.slice(sec.end).replace(/^\n+/, "") : (text && !text.endsWith("\n") ? text + "\n\n" : text ? text + "\n" : "") + block;
+    mkdirSync(dirname(f), { recursive: true });
+    if (existsSync(f)) copyFileSync(f, `${f}.before-densho`);
+    writeFileSync(f, next);
+  } else {
+    const c = readJson(f);
+    if (c === null) { out(`  ✗ ${f} is not valid JSON, so it was not changed.`); return; }
+    c[o.key!] ??= {};
+    c[o.key!].densho = t === "vscode" ? { type: "stdio", command: run[0], args: [...run.slice(1), "mcp"] } : { command: run[0], args: [...run.slice(1), "mcp"] };
+    writeJson(f, c);
+  }
+  out(`  ✓ ${f}\n    Restart ${o.label}. Add the densho note to the repo's ${t === "gemini" ? "GEMINI.md" : "AGENTS.md"} so it reads the project first: densho agents-md <slug>`);
+}
+
+/** Text for AGENTS.md (Codex, Cursor, Copilot, Windsurf…) or GEMINI.md: the other tools' stand-in for Claude Code's hooks. */
+export const agentsSnippet = (project = "<slug>") => `## densho
+
+This repo's tasks, decisions and handoff live in densho (MCP server "densho"), shared with Claude chat and Claude Code.
+- At the start of a session call \`get_context\` with project \`${project}\` and follow its handoff.
+- Record new work with \`create_task\`, change status with \`update_task\` (with a short note), and before you stop call \`log_session\` (2–6 lines, commit SHAs in refs).
+- Always pass \`source\` as the name of this tool in lowercase (for example \`codex\`, \`cursor\`, \`gemini\`, \`copilot\`).
+`;
 
 // ---------- Claude Code ----------
 async function connectCode(run: string[], replace: boolean) {
@@ -165,5 +245,6 @@ export async function connectStatus() {
       hooks: hooks.includes(slash(process.execPath)) || hooks.includes(process.execPath),
     },
     desktop: { found: found.length > 0, mcp: desk.length ? (desk.some((d: any) => which(d.command, d.args) === "this") ? "this" : desk.some((d: any) => which(d.command, d.args) === "stale") ? "stale" : "other") : "none" },
+    others: (Object.keys(OTHERS) as OtherTool[]).map((id) => ({ id, label: OTHERS[id].label, found: OTHERS[id].found(), mcp: otherState(id) })),
   };
 }

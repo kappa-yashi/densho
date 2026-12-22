@@ -51,6 +51,10 @@ densho hook start|end  Claude Code hooks                  densho where | set-pas
 
 `densho connect` never replaces a `densho` that points somewhere else (your server, say); add `--replace` if you want this computer's densho instead. A copy of each file it changes is kept next to it (`*.before-densho`).
 
+## Other AI tools
+
+densho is made for Claude, and that is where it does the most: Claude chat and Claude Code read and write it, and Claude Code gets each project's context and logs its commits by itself (hooks). Other tools that speak MCP can use the same densho too, under their own name: ChatGPT desktop / Codex, Cursor, Gemini CLI, VS Code (Copilot), Windsurf. Connect them from the setup page (*Other AI tools*), or with `densho connect codex|cursor|gemini|vscode|windsurf` (`densho connect others` does every one that is installed). They don't get the project context at session start by themselves, so put the densho note in the repo's `AGENTS.md` (`GEMINI.md` for Gemini CLI): `densho agents-md <slug>` prints it. Chats in ChatGPT on the web can't reach a local or Tailscale densho, the same as claude.ai in the browser.
+
 ## What it does
 
 | | |

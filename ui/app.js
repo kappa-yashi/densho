@@ -56,6 +56,9 @@ function h(tag, attrs = {}, ...kids) {
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : String(kid));
   return el;
 }
+// who wrote it: Claude's chat and Claude Code by name; other AI tools as they call themselves
+const SRC = { chat: "Claude chat", code: "Claude Code", me: "me" };
+const srcName = (s) => SRC[s] ?? s;
 const ago = (iso) => {
   if (!iso) return "";
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -334,7 +337,7 @@ function card(t) {
     ? [h("span", {}, `${t.status} ${ago(t.closed_at)}`)]
     : [
         (t.priority ?? 2) <= 1 ? h("span", { class: `chip prio p${t.priority}`, title: t.priority === 0 ? "priority 0: urgent" : "priority 1: high" }, `P${t.priority}`) : null,
-        h("span", { class: "chip src", title: `source: ${t.source}` }, t.source),
+        h("span", { class: `chip src ${SRC[t.source] ? t.source : "ai"}`, title: `written by ${srcName(t.source)}` }, srcName(t.source)),
         ...(t.waiting_on ?? []).map((d) => h("span", { class: "chip wait", title: "waits on" }, `← #${d}`)),
         ...t.tags.map((g) => h("span", { class: "chip" }, g)),
         h("span", { title: t.updated_at }, ago(t.updated_at)),
@@ -429,7 +432,7 @@ function renderHandoff() {
   } else {
     left.append(
       h("div", { class: "handoff-bar" },
-        h("span", { class: "grow" }, showing ? `v${showing.version} · ${showing.source} · ${ago(showing.created_at)}${showing !== cur ? "  (old version)" : ""}` : "no handoff yet"),
+        h("span", { class: "grow" }, showing ? `v${showing.version} · ${srcName(showing.source)} · ${ago(showing.created_at)}${showing !== cur ? "  (old version)" : ""}` : "no handoff yet"),
         h("button", { onclick: () => { state.editing = true; state.handoffVersion = null; render(); }, title: "e" }, cur ? "Edit" : "Write")),
       h("article", { class: "prose", html: md(showing?.body ?? "") }));
   }
@@ -441,7 +444,7 @@ function renderHandoff() {
       hist.append(h("button", { "aria-current": active ? "true" : null, onclick: async () => {
         state.handoffVersion = v.version === cur?.version ? null : await api(`/handoff/${encodeURIComponent(state.slug)}/${v.version}`);
         render();
-      } }, `v${v.version} · ${v.source} · ${ago(v.created_at)}`));
+      } }, `v${v.version} · ${srcName(v.source)} · ${ago(v.created_at)}`));
     }
   }).catch(() => {});
   return wrap;
@@ -458,7 +461,7 @@ function renderActivity() {
         handoff: () => [h("span", {}, `handoff v${it.ref}`)],
         decision: () => [h("span", {}, it.title), it.text ? h("div", { class: "text" }, it.text) : null],
       }[it.kind]();
-      return h("li", {}, h("span", { class: "when", title: it.at }, `${ago(it.at)} · ${it.source}`), h("span", { class: `kind ${it.kind}` }, it.kind), h("div", {}, ...what));
+      return h("li", {}, h("span", { class: "when", title: it.at }, `${ago(it.at)} · ${srcName(it.source)}`), h("span", { class: `kind ${it.kind}` }, it.kind), h("div", {}, ...what));
     }));
     if (!items.length) list.replaceChildren(h("li", { class: "dim" }, "nothing yet"));
   }).catch((e) => toast(e.message, true));
@@ -478,7 +481,7 @@ function renderDecisions() {
   };
   return h("div", { class: "decisions" },
     h("div", { class: "add-decision" }, title, body, h("div", { class: "dlg-actions" }, h("button", { class: "primary", onclick: add }, "Record decision"))),
-    ...state.ctx.decisions.map((d) => h("div", { class: "decision" }, h("div", { class: "t" }, d.title), d.body ? h("div", { class: "b" }, d.body) : null, h("div", { class: "m" }, `${d.source} · ${ago(d.created_at)}`))),
+    ...state.ctx.decisions.map((d) => h("div", { class: "decision" }, h("div", { class: "t" }, d.title), d.body ? h("div", { class: "b" }, d.body) : null, h("div", { class: "m" }, `${srcName(d.source)} · ${ago(d.created_at)}`))),
     state.ctx.decisions.length ? null : h("p", { class: "dim" }, "No decisions yet."));
 }
 
@@ -494,10 +497,10 @@ async function openTask(id) {
   if (id) {
     try {
       const t = await api(`/tasks/${id}`);
-      $("#task-head").textContent = `#${t.id} · ${t.project} · created ${ago(t.created_at)} by ${t.source}`;
+      $("#task-head").textContent = `#${t.id} · ${t.project} · created ${ago(t.created_at)} by ${srcName(t.source)}`;
       f.title.value = t.title; f.status.value = t.status; f.status.querySelector('[value="todo"]').textContent = t.depends_on.some((d) => (state.ctx?.tasks?.waiting ?? []).some((w) => w.id === t.id)) ? "waiting" : "to do"; f.priority.value = String(t.priority);
       f.deps.value = t.depends_on.join(", "); f.tags.value = t.tags.join(", "); f.body.value = t.body;
-      $("#task-notes").replaceChildren(...t.notes.slice().reverse().map((n) => h("p", {}, h("span", { class: "who" }, `${n.source} · ${ago(n.created_at)}  `), n.body)));
+      $("#task-notes").replaceChildren(...t.notes.slice().reverse().map((n) => h("p", {}, h("span", { class: "who" }, `${srcName(n.source)} · ${ago(n.created_at)}  `), n.body)));
     } catch (e) { toast(e.message, true); return; }
   } else {
     $("#task-head").textContent = `new task · ${state.slug}`;
@@ -818,7 +821,8 @@ async function openSetup(pre) {
     s = await api("/local/setup").catch(() => s); host = await api("/local/host").catch(() => host); paint(false);
   };
   const st = (ok, text) => h("span", { class: `setup-st ${ok ? "ok" : ""}` }, ok ? `✓ ${text}` : text);
-  const logs = { code: logBox(), desktop: logBox(), backup: logBox(), sample: logBox(), host: logBox() };
+  const logs = { code: logBox(), desktop: logBox(), backup: logBox(), sample: logBox(), host: logBox(), others: logBox() };
+  let openOthers = false;
   function paint(first = true) {
     const c = s.claude;
     const stale = st(false, "points to another copy of the densho program: connect again");
@@ -843,6 +847,7 @@ async function openSetup(pre) {
       h("section", { class: "setup-sec" }, h("h3", {}, "Backups"), s.backup.dir ? st(true, `every day to ${s.backup.dir}${s.backup.last ? `, last ${ago(s.backup.last)}` : ""}`) : st(false, "off"),
         h("p", {}, "Once a day densho copies its data into this folder and keeps the last 14 days. A folder that Dropbox, OneDrive or iCloud syncs is a good choice."),
         h("div", { class: "setup-acts setup-dir" }, dirIn, backBtn, backOff), logs.backup),
+      othersSection(),
       hostSection(),
       s.projects ? null : h("section", { class: "setup-sec" }, h("h3", {}, "Starter data"),
         h("p", {}, "No projects yet. Add two small example projects to try the board, dependencies and the graph, or create your own with + project."),
@@ -851,6 +856,23 @@ async function openSetup(pre) {
         h("button", { type: "button", class: "primary", onclick: async () => { await api("/local/setup-done", { method: "POST" }).catch(() => {}); dlg.close(); } }, "Done")),
     ].filter(Boolean));
     if (first) { for (const l of Object.values(logs)) { l.textContent = ""; l.hidden = true; } }
+  }
+  // other AI tools: extra, after Claude; folded away until opened
+  function othersSection() {
+    const list = s.claude.others ?? [];
+    const state = (o) => !o.found ? st(false, "not installed") : o.mcp === "this" ? st(true, "connected") : o.mcp === "other" ? st(false, "uses another densho") : o.mcp === "stale" ? st(false, "older copy: connect again") : st(false, "not connected");
+    const copy = h("button", { type: "button", class: "ghost", onclick: async (e) => { try { await navigator.clipboard.writeText(s.agentsMd); e.currentTarget.textContent = "copied"; } catch { toast("copy did not work: select the text", true); } } }, "copy");
+    const det = h("details", { class: "setup-others" },
+      h("summary", {}, h("h3", {}, "Other AI tools"), h("span", { class: "setup-st" }, `extra · ${list.filter((o) => o.mcp === "this").length} connected`)),
+      h("p", {}, "densho is made for Claude, and works best there. Other tools that speak MCP can read and write it too; they show up under their own name. Their sessions don't get the project context by themselves the way Claude Code does, so add the note below to the repo's AGENTS.md (GEMINI.md for Gemini CLI)."),
+      h("ul", { class: "setup-tools" }, list.map((o) => h("li", {}, h("span", { class: "setup-tool" }, o.label), state(o),
+        o.found ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.others, async () => (await api("/local/connect", { method: "POST", body: { what: o.id, replace: o.mcp === "other" ? confirm(`${o.label} has a "densho" that points somewhere else. Replace it with this computer's densho?`) : false } })).log) }, o.mcp === "this" ? "connect again" : "connect") : null))),
+      logs.others,
+      h("div", { class: "setup-acts" }, h("strong", {}, "AGENTS.md note"), copy),
+      h("pre", { class: "setup-log" }, s.agentsMd));
+    if (openOthers) det.open = true;
+    det.addEventListener("toggle", () => { openOthers = det.open; });
+    return h("section", { class: "setup-sec" }, det);
   }
   function hostSection() {
     if (!host) return null;

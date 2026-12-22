@@ -9,6 +9,8 @@ export const db = new Database(config.dbPath, { create: true, strict: true });
 db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
 
 // Ordered migrations. Never edit an applied one; append a new entry.
+// An entry starting with "-- fk-off" rebuilds a table: it runs with foreign keys off (checked afterwards),
+// so dropping the old table does not cascade into the rows that point at it.
 const migrations: string[] = [
   `
   CREATE TABLE projects (
@@ -106,15 +108,46 @@ const migrations: string[] = [
   -- small app-wide settings shared by every device (custom themes, …): key → JSON
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
   `,
+  `-- fk-off
+  -- who wrote a task: "chat" (Claude chat), "code" (Claude Code), "me", or another AI tool by name (codex, cursor…)
+  CREATE TABLE tasks_new (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    project     TEXT NOT NULL REFERENCES projects(slug) ON UPDATE CASCADE,
+    title       TEXT NOT NULL,
+    body        TEXT NOT NULL DEFAULT '',
+    status      TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo','doing','blocked','done','dropped')),
+    priority    INTEGER NOT NULL DEFAULT 2 CHECK (priority BETWEEN 0 AND 3),
+    tags        TEXT NOT NULL DEFAULT '[]',
+    depends_on  TEXT NOT NULL DEFAULT '[]',
+    source      TEXT NOT NULL DEFAULT 'me' CHECK (length(source) BETWEEN 2 AND 20 AND source NOT GLOB '*[^a-z0-9-]*'),
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL,
+    closed_at   INTEGER
+  );
+  INSERT INTO tasks_new SELECT id, project, title, body, status, priority, tags, depends_on, source, created_at, updated_at, closed_at FROM tasks;
+  DROP TABLE tasks;
+  ALTER TABLE tasks_new RENAME TO tasks;
+  CREATE INDEX tasks_project_status ON tasks(project, status);
+  `,
 ];
 
 db.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at INTEGER NOT NULL)");
 const applied = (db.query("SELECT COALESCE(MAX(n), 0) AS n FROM _migrations").get() as { n: number }).n;
 for (let i = applied; i < migrations.length; i++) {
-  db.transaction(() => {
-    db.exec(migrations[i]!);
-    db.query("INSERT INTO _migrations (n, at) VALUES (?, ?)").run(i + 1, Date.now());
-  })();
+  const fkOff = migrations[i]!.trimStart().startsWith("-- fk-off");
+  if (fkOff) db.exec("PRAGMA foreign_keys = OFF");
+  try {
+    db.transaction(() => {
+      db.exec(migrations[i]!);
+      if (fkOff) {
+        const bad = db.query("PRAGMA foreign_key_check").all();
+        if (bad.length) throw new Error(`migration ${i + 1}: foreign key check failed: ${JSON.stringify(bad).slice(0, 300)}`);
+      }
+      db.query("INSERT INTO _migrations (n, at) VALUES (?, ?)").run(i + 1, Date.now());
+    })();
+  } finally {
+    if (fkOff) db.exec("PRAGMA foreign_keys = ON");
+  }
 }
 
 export const now = () => Math.floor(Date.now() / 1000);
