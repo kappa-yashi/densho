@@ -12,7 +12,7 @@
 import { join } from "node:path";
 import { dataDir, DEFAULT_PORT, readLocal, saveLocal } from "./local";
 
-const VERSION = "0.5.0";
+const VERSION = "0.5.1";
 // `densho --no-open` = start without opening the browser
 const first = process.argv[2];
 const cmd = !first || (first.startsWith("-") && !["-h", "--help", "-v", "--version"].includes(first)) ? "start" : first;
