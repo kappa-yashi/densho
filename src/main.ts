@@ -139,7 +139,7 @@ switch (cmd) {
   }
   case "where": console.log(dir); break;
   case "version": case "--version": case "-v": console.log(`densho ${VERSION}`); break;
-  case "backup": case "export": case "import": await import("./cli"); break; // same argv layout as `bun run cli <cmd> <file>`
+  case "backup": case "export": case "import": case "restore-project": await import("./cli"); break; // same argv layout as `bun run cli <cmd> <file>`
   case "help": case "--help": case "-h":
   default:
     console.log(`densho ${VERSION} — task + handoff log shared by Claude chat and Claude Code
@@ -154,6 +154,7 @@ switch (cmd) {
   densho hook start|end  Claude Code hooks (added by \`densho connect code\`)
   densho backup <file.db> | export <file.json> | import <seed.json>
   densho restore <file.db>  replace this computer's data with a backup (quit densho first)
+  densho restore-project <file.json>  bring back a deleted project (from the "deleted" folder)
   densho set-password    optional password for the sign-in page
   densho where           where the data is (${dir})`);
     if (cmd !== "help" && !cmd.startsWith("-")) process.exit(1);

@@ -10,6 +10,7 @@ const INSTRUCTIONS = `densho is a shared task + handoff log, built for Claude: C
 - Before ending a session: log_session with a 2–6 line summary (and commit SHAs/URLs in refs), and update the handoff with write_handoff if anything a future session must know changed. Pass expected_version from get_context so you never overwrite a newer handoff.
 - Always set source: "chat" from Claude chat (claude.ai, Claude Desktop), "code" from Claude Code. Another AI tool uses its own name in lowercase (codex, cursor, gemini, copilot…).
 - Record lasting choices with add_decision so they are not re-litigated; mention the tasks they affect as #N in the text, so the graph view links them.
+- You cannot delete a project. If the person wants one gone, call request_project_deletion and tell them to confirm it in the densho app (it asks twice).
 - When you create a project, set group to the umbrella it belongs to (for example the Claude app Project it lives in); update_project changes it later.`;
 
 // ---------- tiny schema helpers ----------
@@ -61,6 +62,18 @@ const tools: Tool[] = [
     description: "Rename a project, change its one-line description, or set the group (umbrella) it belongs to. Empty group = none. The slug stays.",
     inputSchema: obj({ slug: str("Project slug"), name: str("New display name"), description: str("New one line"), group: str("Umbrella / Claude app Project; empty to clear") }, ["slug"]),
     run: (a) => S.updateProject(a.slug, { name: a.name, description: a.description, group: a.group }),
+  },
+  {
+    name: "request_project_deletion", title: "Ask to delete a project", annotations: W,
+    description: "Ask the person to delete a whole project (tasks, handoff, decisions, activity). This does NOT delete anything: the project gets a red bar in the densho app, and only the person can delete it there, after confirming twice. Use it only when the person asked for the project to be removed. Returns what the project holds.",
+    inputSchema: obj({ project, reason: str("One line: why, in the person's words"), source }, ["project", "source"]),
+    run: (a) => S.requestProjectDeletion(a.project, a.source, a.reason ?? ""),
+  },
+  {
+    name: "cancel_project_deletion", title: "Withdraw a delete request", annotations: W,
+    description: "Withdraw a request made with request_project_deletion; the red bar goes away. Nothing else changes.",
+    inputSchema: obj({ project }, ["project"]),
+    run: (a) => S.cancelProjectDeletion(a.project),
   },
   {
     name: "list_tasks", title: "List tasks", annotations: RO,

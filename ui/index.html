@@ -34,6 +34,7 @@
       <button type="button" class="ghost find" id="search-btn" title="Search tasks (s)" aria-label="Search tasks (s)">⌕ search</button>
       <button type="button" class="primary" id="new-task" title="New task (n)">+ task</button>
     </header>
+    <div id="del-bar" class="del-bar" role="status" hidden></div>
     <section id="view" class="view" tabindex="-1"></section>
   </main>
 </div>
@@ -88,8 +89,13 @@
     <label for="p-desc">One line</label><input id="p-desc" autocomplete="off">
     <label for="p-group">Group <span class="dim">(the umbrella it belongs to, e.g. the Claude app Project)</span></label><input id="p-group" list="p-groups" autocomplete="off" maxlength="80"><datalist id="p-groups"></datalist>
     <p class="err" id="project-err" role="alert"></p>
-    <div class="dlg-actions"><button type="submit" class="primary" id="project-save">Create</button><button type="button" class="ghost" data-close>Cancel</button></div>
+    <div class="dlg-actions"><button type="submit" class="primary" id="project-save">Create</button><button type="button" class="ghost" data-close>Cancel</button><button type="button" class="danger" id="p-delete" hidden>Delete project…</button></div>
   </form>
+</dialog>
+
+<dialog id="del-dlg" class="dlg del" aria-labelledby="del-h">
+  <header class="dlg-head"><span id="del-h">Delete project</span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
+  <div id="del-body"></div>
 </dialog>
 
 <dialog id="themer-dlg" class="dlg themer" aria-labelledby="themer-h">

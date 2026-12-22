@@ -50,6 +50,16 @@ switch (cmd) {
     console.log(`backup written: ${file}`);
     break;
   }
+  case "restore-project": {
+    // bring back a deleted project from the copy densho saved in its "deleted" folder
+    const file = process.argv[3];
+    if (!file) { console.error("Usage: restore-project <deleted/slug-….json>"); process.exit(1); }
+    process.env.DENSHO_PUBLIC_URL ??= "http://localhost";
+    const S = await import("./store");
+    try { const r = S.restoreProject(JSON.parse(await Bun.file(file).text())); console.log(`restored ${r.project}: ${r.tasks} tasks, ${r.decisions} decisions, ${r.handoffs} handoff versions, ${r.sessions} sessions`); }
+    catch (e) { console.error(e instanceof Error ? e.message : String(e)); process.exit(1); }
+    break;
+  }
   case "export": {
     // Everything readable as one JSON file (no login sessions or tokens), for keeping outside the server.
     const file = process.argv[3];
@@ -67,5 +77,5 @@ switch (cmd) {
     break;
   }
   default:
-    console.log("Commands: hash-password | gen-token | revoke-all | import <seed.json> | backup <file.db> | export <file.json>");
+    console.log("Commands: hash-password | gen-token | revoke-all | import <seed.json> | backup <file.db> | export <file.json> | restore-project <deleted/….json>");
 }

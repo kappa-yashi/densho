@@ -292,8 +292,61 @@ function renderProjects() {
     many ? h("div", { class: "pgroup" }, g || "no group") : null,
     ...state.projects.filter((p) => (p.group ?? "") === g).map((p) =>
       h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, title: p.description || p.name },
-        h("span", {}, p.name), h("span", { class: "n" }, p.open_tasks))),
+        h("span", {}, p.name), p.delete_request ? h("span", { class: "del-mark", title: "Asked to delete" }, "✕") : null, h("span", { class: "n" }, p.open_tasks))),
   ].filter(Boolean)));
+  paintDelBar();
+}
+// red bar on a project an AI asked to delete: only the person can delete it (twice), or keep it
+function paintDelBar() {
+  const bar = $("#del-bar"); if (!bar) return;
+  const p = state.projects.find((x) => x.slug === state.slug);
+  const r = p?.delete_request;
+  bar.hidden = !r;
+  if (!r) { bar.replaceChildren(); return; }
+  bar.replaceChildren(
+    h("span", { class: "del-msg" }, `${srcName(r.by)} asked to delete this project`, r.reason ? h("span", { class: "del-why" }, ` — ${r.reason}`) : null),
+    h("button", { type: "button", class: "danger", onclick: () => openDelete(p.slug) }, "Delete…"),
+    h("button", { type: "button", class: "ghost", onclick: async () => { try { await api(`/projects/${encodeURIComponent(p.slug)}/keep`, { method: "POST" }); await loadProjects(); toast("kept · request removed"); } catch (e) { toast(e.message, true); } } }, "Keep it"));
+}
+// two steps: see what goes, then type the project's id
+async function openDelete(slug) {
+  const p = state.projects.find((x) => x.slug === slug); if (!p) return;
+  let c; try { c = await api(`/projects/${encodeURIComponent(slug)}/contents`); } catch (e) { toast(e.message, true); return; }
+  const dlg = $("#del-dlg"), body = $("#del-body");
+  const n = (k, one, many) => `${c[k]} ${c[k] === 1 ? one : many}`;
+  const step2 = () => {
+    const inp = h("input", { id: "del-confirm", autocomplete: "off", spellcheck: "false", "aria-label": `Type ${slug} to confirm` });
+    const go2 = h("button", { type: "button", class: "danger", disabled: true }, "Delete for good");
+    const err = h("p", { class: "err", role: "alert" });
+    inp.addEventListener("input", () => { go2.disabled = inp.value.trim() !== slug; });
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !go2.disabled) go2.click(); });
+    go2.addEventListener("click", async () => {
+      go2.disabled = true;
+      try {
+        const r = await api(`/projects/${encodeURIComponent(slug)}/delete`, { method: "POST", body: { confirm: inp.value.trim() } });
+        dlg.close(); $("#project-dlg").open && $("#project-dlg").close();
+        await loadProjects(); await route();
+        toast(`${p.name} deleted · a copy is in ${r.saved_to}`);
+      } catch (e) { err.textContent = e.message; go2.disabled = false; }
+    });
+    body.replaceChildren(
+      h("p", { class: "del-step" }, "Step 2 of 2"),
+      h("p", {}, "To delete it, type the project's id: ", h("code", {}, slug)),
+      inp, err,
+      h("div", { class: "dlg-actions" }, go2, h("button", { type: "button", class: "ghost", onclick: () => dlg.close() }, "Cancel")));
+    inp.focus();
+  };
+  body.replaceChildren(
+    h("p", { class: "del-step" }, "Step 1 of 2"),
+    h("p", { class: "del-q" }, "Delete ", h("b", {}, p.name), " and everything in it?"),
+    h("ul", { class: "del-list" },
+      h("li", {}, `${n("tasks", "task", "tasks")} (${c.open_tasks} open)`),
+      h("li", {}, n("decisions", "decision", "decisions")),
+      h("li", {}, `the handoff (${n("handoff_versions", "version", "versions")})`),
+      h("li", {}, n("sessions", "session in the activity log", "sessions in the activity log"))),
+    h("p", { class: "dim" }, "densho first saves a copy of the project as a JSON file in the “deleted” folder next to its data; densho restore-project <file> brings it back."),
+    h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "danger", onclick: step2 }, "Continue"), h("button", { type: "button", class: "ghost", onclick: () => dlg.close() }, "Cancel")));
+  dlg.showModal();
 }
 function renderChrome() {
   renderProjects();
@@ -547,6 +600,7 @@ function openProject(slug) {
   $("#project-dlg-title").textContent = p ? `Edit project · ${p.slug}` : "New project";
   $("#project-save").textContent = p ? "Save" : "Create";
   $("#p-slug").readOnly = !!p;
+  $("#p-delete").hidden = !p;
   if (p) { $("#p-slug").value = p.slug; $("#p-name").value = p.name; $("#p-desc").value = p.description ?? ""; $("#p-group").value = p.group ?? ""; }
   else $("#p-group").value = state.projects.find((x) => x.slug === state.slug)?.group ?? "";
   $("#project-dlg").showModal();
@@ -554,6 +608,7 @@ function openProject(slug) {
 }
 $("#new-project").addEventListener("click", () => openProject(null));
 $("#edit-project").addEventListener("click", () => state.slug && openProject(state.slug));
+$("#p-delete").addEventListener("click", () => editingProject && openDelete(editingProject));
 
 // ---------- groups dialog: move projects between groups, make and rename groups ----------
 const groupNames = () => [...new Set(state.projects.map((p) => p.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));

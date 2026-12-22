@@ -87,7 +87,7 @@ r = await fetch(`${BASE}/mcp`, { method: "POST", headers: { "content-type": "app
   body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) });
 check("notification -> 202", r.status === 202);
 const list = await rpc("tools/list");
-check("13 tools listed", list.result?.tools?.length === 13, list.result?.tools?.map((t: any) => t.name));
+check("15 tools listed", list.result?.tools?.length === 15, list.result?.tools?.map((t: any) => t.name));
 
 check("unknown project gives helpful error", (await call("create_task", { project: "nope", title: "x", source: "chat" })).isError);
 check("bad enum rejected", (await call("create_task", { project: "x", title: "x", source: "chat", status: "maybe" })).text.includes("must be one of"));
@@ -160,6 +160,17 @@ check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.
   const t = (await call("create_task", { project: "demo-site", title: "from codex", source: "codex" })).json;
   check("another AI tool can write under its own name", t?.id > 0);
   await call("update_task", { id: t.id, source: "codex", status: "dropped", note: "smoke test only" });
+}
+
+{
+  // deleting: an AI can only ask; an API token cannot delete; the project stays until a person deletes it in the app
+  const q = (await call("request_project_deletion", { project: "demo-site", reason: "smoke test", source: "chat" })).json;
+  check("AI can ask to delete a project", q?.requested === true && q?.contents?.tasks > 0);
+  check("the request shows on the project", (await call("list_projects", {})).json?.find((p: any) => p.slug === "demo-site")?.delete_request?.by === "chat");
+  r = await fetch(`${BASE}/api/projects/demo-site/delete`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tok.access_token}` }, body: JSON.stringify({ confirm: "demo-site" }) });
+  check("a token cannot delete a project", r.status === 403);
+  check("project still there", (await call("list_projects", {})).json?.some((p: any) => p.slug === "demo-site"));
+  check("AI can withdraw the request", (await call("cancel_project_deletion", { project: "demo-site" })).json?.cancelled === true);
 }
 
 r = await fetch(`${BASE}/mcp`, { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example", authorization: `Bearer ${tok.access_token}` }, body: "{}" });

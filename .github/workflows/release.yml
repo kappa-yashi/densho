@@ -19,6 +19,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bunx tsc --noEmit -p .
+      - name: UI scripts parse (no build step, so a typo would only show in the browser)
+        run: for f in ui/*.js; do node --check "$f"; done
       - name: server smoke test
         run: |
           export DENSHO_DB=/tmp/s.db DENSHO_PUBLIC_URL=http://localhost:8080 NODE_ENV=production

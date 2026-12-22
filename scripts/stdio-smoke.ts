@@ -35,7 +35,7 @@ const res = await session([
 const byId = (id: number) => res.find((r) => r.id === id);
 check("initialize", byId(1)?.result?.serverInfo?.name === "densho", JSON.stringify(byId(1)));
 check("notification gets no answer", res.length === 7, String(res.length)); // 6 calls + 1 parse error
-check("tools/list: 13 tools", byId(2)?.result?.tools?.length === 13);
+check("tools/list: 15 tools", byId(2)?.result?.tools?.length === 15);
 check("create_project with group", json(byId(3)).group === "Tests");
 check("create_task", json(byId(4)).id === 1);
 const ctx = json(byId(6));

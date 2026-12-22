@@ -39,6 +39,8 @@ To do and waiting are the same stored state ("todo"); densho shows which one it 
 
 Projects can belong to a **group**, for example the Claude Project they live in. *groups* in the projects panel moves projects between groups and renames them; *edit project* changes one project. The graph can show a whole group.
 
+**Deleting a project** (tasks, handoff, decisions, activity): *edit project → Delete project…*, then confirm twice (the second time by typing the project's id). densho first saves a copy in the *deleted* folder next to its data; \`densho restore-project <file>\` brings it back. Claude can't delete a project: it can only ask, and the project gets a red bar where you choose *Delete…* or *Keep it*.
+
 ## Themes
 
 19 ready-made themes, and **edit theme** to make your own: start from any theme, change the 11 colours, and densho checks that the text stays readable (WCAG AA). Your themes are kept on the server, so every device has them. *export / import .json* uses the same file as the kappayashi.page theme editor.
@@ -102,6 +104,8 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 ## Projects και ομάδες
 
 Ένα project μπορεί να ανήκει σε **ομάδα**, π.χ. το Project του Claude όπου ζει. Το *groups* στο πλαϊνό μετακινεί projects ανάμεσα σε ομάδες και τις μετονομάζει· το *edit project* αλλάζει ένα project. Το graph μπορεί να δείξει ολόκληρη ομάδα.
+
+**Σβήσιμο project** (tasks, handoff, αποφάσεις, activity): *edit project → Delete project…* και επιβεβαίωση δύο φορές (τη δεύτερη γράφεις το id του project). Πριν σβήσει, το densho κρατάει αντίγραφο στον φάκελο *deleted* δίπλα στα δεδομένα του· το \`densho restore-project <αρχείο>\` το φέρνει πίσω. Ο Claude δεν μπορεί να σβήσει project: μπορεί μόνο να το ζητήσει, και στο project εμφανίζεται κόκκινη μπάρα όπου διαλέγεις *Delete…* ή *Keep it*.
 
 ## Themes
 

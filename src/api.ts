@@ -154,6 +154,16 @@ api.post("/local/setup-done", async (c) => {
 api.get("/projects", (c) => send(c, callTool("list_projects", {})));
 api.post("/projects", async (c) => send(c, callTool("create_project", await body(c))));
 api.patch("/projects/:slug", async (c) => send(c, callTool("update_project", { ...(await body(c)), slug: c.req.param("slug") })));
+// Deleting is for the person at the keyboard only: a signed-in UI session, never an API token (hooks, AI tools).
+api.get("/projects/:slug/contents", (c) => wrap(c, () => S.projectContents(c.req.param("slug"))));
+api.post("/projects/:slug/keep", (c) => wrap(c, () => S.cancelProjectDeletion(c.req.param("slug"))));
+api.post("/projects/:slug/delete", async (c) => {
+  if (c.get("via") !== "cookie") return c.json({ error: "only a person signed in to the densho app can delete a project" }, 403);
+  const b = await body(c);
+  const { dirname, join } = await import("node:path");
+  const folder = config.dbPath === ":memory:" ? join(process.cwd(), "deleted") : join(dirname(config.dbPath), "deleted");
+  return wrap(c, () => S.deleteProject(c.req.param("slug"), String(b.confirm ?? ""), folder));
+});
 
 api.get("/context/:p", (c) => {
   if (c.req.query("format") === "md") {

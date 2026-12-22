@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { db, now } from "./db";
 
 // "chat" = Claude chat, "code" = Claude Code, "me" = you; any other value is another AI tool by name (codex, cursor…)
@@ -29,11 +31,12 @@ export type Task = ReturnType<typeof shapeTask>;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
 export function listProjects() {
+  const reqs = deleteRequests();
   return db.query(`
     SELECT p.slug, p.name, p.description, p.grp AS "group",
       (SELECT COUNT(*) FROM tasks t WHERE t.project = p.slug AND t.status IN ('todo','doing','blocked')) AS open_tasks,
       (SELECT MAX(created_at) FROM sessions s WHERE s.project = p.slug) AS last_session
-    FROM projects p ORDER BY p.grp = '', lower(p.grp), p.slug`).all().map((r: any) => ({ ...r, last_session: iso(r.last_session) }));
+    FROM projects p ORDER BY p.grp = '', lower(p.grp), p.slug`).all().map((r: any) => ({ ...r, last_session: iso(r.last_session), delete_request: reqs[r.slug] ?? null }));
 }
 
 export function requireProject(slug: string) {
@@ -62,6 +65,102 @@ export function updateProject(slug: string, f: { name?: string; description?: st
   if (f.group !== undefined) db.query("UPDATE projects SET grp = ? WHERE slug = ?").run(cleanGroup(f.group), slug);
   const r = db.query('SELECT slug, name, description, grp AS "group" FROM projects WHERE slug = ?').get(slug);
   return r;
+}
+
+// ---------- deleting a project ----------
+// Only a person can delete a project, in the UI, after two confirmations. An AI can only ask for it:
+// the request shows as a red bar on the project until the person deletes it or keeps it.
+const delKey = (slug: string) => `delete-request:${slug}`;
+export type DeleteRequest = { by: string; reason: string; at: string };
+
+export function projectContents(slug: string) {
+  requireProject(slug);
+  const n = (sql: string) => (db.query(sql).get(slug) as { n: number }).n;
+  return {
+    tasks: n("SELECT COUNT(*) AS n FROM tasks WHERE project = ?"),
+    open_tasks: n("SELECT COUNT(*) AS n FROM tasks WHERE project = ? AND status IN ('todo','doing','blocked')"),
+    decisions: n("SELECT COUNT(*) AS n FROM decisions WHERE project = ?"),
+    handoff_versions: n("SELECT COUNT(*) AS n FROM handoffs WHERE project = ?"),
+    sessions: n("SELECT COUNT(*) AS n FROM sessions WHERE project = ?"),
+  };
+}
+
+export function deleteRequests(): Record<string, DeleteRequest> {
+  const out: Record<string, DeleteRequest> = {};
+  for (const r of db.query("SELECT key, value FROM settings WHERE key LIKE 'delete-request:%'").all() as { key: string; value: string }[]) {
+    try { out[r.key.slice("delete-request:".length)] = JSON.parse(r.value); } catch { /* ignore a broken row */ }
+  }
+  return out;
+}
+
+export function requestProjectDeletion(slug: string, by: string, reason = "") {
+  const contents = projectContents(slug);
+  const req: DeleteRequest = { by, reason: reason.trim().slice(0, 500), at: new Date().toISOString() };
+  db.query("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+    .run(delKey(slug), JSON.stringify(req), now());
+  return {
+    requested: true, project: slug, contents,
+    note: "Nothing is deleted yet. The person must confirm it in the densho app: the project shows a red bar with Delete / Keep, and deleting asks twice. Tell them that; you cannot delete it yourself.",
+  };
+}
+
+export function cancelProjectDeletion(slug: string) {
+  requireProject(slug);
+  db.query("DELETE FROM settings WHERE key = ?").run(delKey(slug));
+  return { cancelled: true, project: slug };
+}
+
+// Deletes a project and everything in it, after writing it all to a JSON file in <data folder>/deleted/,
+// which `import` can bring back. `confirm` must be the project's slug, typed by the person.
+export function deleteProject(slug: string, confirm: string, folder: string) {
+  requireProject(slug);
+  if (confirm !== slug) throw new UserError(`To delete, type the project's id exactly: ${slug}`);
+  const one = (sql: string) => db.query(sql).all(slug);
+  const tasks = one("SELECT * FROM tasks WHERE project = ?") as { id: number }[];
+  const ids = tasks.map((t) => t.id);
+  const notes = ids.length ? db.query(`SELECT * FROM task_notes WHERE task_id IN (${ids.map(() => "?").join(",")})`).all(...ids) : [];
+  const saved = {
+    densho_export: 1, deleted_project: slug, exported_at: new Date().toISOString(),
+    projects: one("SELECT * FROM projects WHERE slug = ?"), tasks, task_notes: notes,
+    handoffs: one("SELECT * FROM handoffs WHERE project = ?"), sessions: one("SELECT * FROM sessions WHERE project = ?"),
+    decisions: one("SELECT * FROM decisions WHERE project = ?"),
+  };
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, `${slug}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  writeFileSync(file, JSON.stringify(saved, null, 1));
+  const contents = projectContents(slug);
+  db.transaction(() => {
+    if (ids.length) db.query(`DELETE FROM task_notes WHERE task_id IN (${ids.map(() => "?").join(",")})`).run(...ids);
+    for (const t of ["tasks", "handoffs", "sessions", "decisions"]) db.query(`DELETE FROM ${t} WHERE project = ?`).run(slug);
+    db.query("DELETE FROM projects WHERE slug = ?").run(slug);
+    db.query("DELETE FROM settings WHERE key = ?").run(delKey(slug));
+  })();
+  return { deleted: true, project: slug, contents, saved_to: file };
+}
+
+// Brings back a project saved by deleteProject (the JSON in the "deleted" folder), with the same ids.
+export function restoreProject(saved: any) {
+  if (!saved || saved.densho_export !== 1 || !Array.isArray(saved.projects) || saved.projects.length !== 1) throw new UserError("not a saved densho project (from the deleted folder)");
+  const slug = String(saved.projects[0].slug);
+  if (db.query("SELECT 1 FROM projects WHERE slug = ?").get(slug)) throw new UserError(`A project "${slug}" exists already; rename or delete it first`);
+  const COLS: Record<string, string[]> = {
+    projects: ["slug", "name", "description", "grp", "created_at"],
+    tasks: ["id", "project", "title", "body", "status", "priority", "tags", "depends_on", "source", "created_at", "updated_at", "closed_at"],
+    task_notes: ["id", "task_id", "body", "source", "created_at"],
+    handoffs: ["id", "project", "version", "body", "source", "created_at"],
+    sessions: ["id", "project", "source", "summary", "refs", "created_at"],
+    decisions: ["id", "project", "title", "body", "source", "created_at"],
+  };
+  const count = { projects: 0, tasks: 0, task_notes: 0, handoffs: 0, sessions: 0, decisions: 0 } as Record<keyof typeof COLS & string, number> & { tasks: number; decisions: number; handoffs: number; sessions: number };
+  db.transaction(() => {
+    for (const [t, cols] of Object.entries(COLS)) {
+      const rows = Array.isArray(saved[t]) ? saved[t] : [];
+      const q = db.query(`INSERT INTO ${t} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`);
+      for (const r of rows) q.run(...cols.map((c) => (r[c] === undefined ? (c === "grp" ? "" : null) : r[c])));
+      count[t] = rows.length;
+    }
+  })();
+  return { restored: true, project: slug, ...count };
 }
 
 // ---------- tasks ----------
