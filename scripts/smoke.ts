@@ -90,8 +90,10 @@ const list = await rpc("tools/list");
 check("13 tools listed", list.result?.tools?.length === 13, list.result?.tools?.map((t: any) => t.name));
 
 check("unknown project gives helpful error", (await call("create_task", { project: "nope", title: "x", source: "chat" })).isError);
-check("bad enum rejected", (await call("create_task", { project: "x", title: "x", source: "robot" })).text.includes("must be one of"));
+check("bad enum rejected", (await call("create_task", { project: "x", title: "x", source: "chat", status: "maybe" })).text.includes("must be one of"));
+check("bad source name rejected", (await call("create_task", { project: "x", title: "x", source: "Bad Name!" })).text.includes("must match"));
 check("create_project", !(await call("create_project", { slug: "demo-site", name: "demo site" })).isError);
+check("another AI tool can write under its own name", (await call("create_task", { project: "demo-site", title: "from codex", source: "codex" })).json?.id > 0);
 {
   const u = await call("update_project", { slug: "demo-site", group: "Demo Group", description: "one line" });
   check("update_project sets the group", !u.isError && u.json?.group === "Demo Group");
