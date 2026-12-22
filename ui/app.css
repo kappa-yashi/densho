@@ -546,3 +546,6 @@ button.danger:disabled { opacity: .45; cursor: not-allowed; }
 .plan-bar .pb-missed { color: var(--s-blocked); }
 .row-due { grid-template-columns: 2fr 1fr 1fr; }
 @media (max-width: 640px) { .row-due { grid-template-columns: 1fr 1fr; } .row-due > div:first-child { grid-column: span 2; } }
+.row-cal { display: grid; grid-template-columns: 1fr 2fr; gap: .6rem; }
+.row-cal textarea { min-height: 2.6rem; }
+@media (max-width: 640px) { .row-cal { grid-template-columns: 1fr; } }

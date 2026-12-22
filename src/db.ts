@@ -134,6 +134,8 @@ const migrations: string[] = [
   `ALTER TABLE tasks ADD COLUMN due_date TEXT;`,
   // 7: a project's deadline, and how many work days a task takes (Claude's estimate), for the plan
   `ALTER TABLE projects ADD COLUMN due_date TEXT; ALTER TABLE tasks ADD COLUMN estimate_days REAL;`,
+  // 8: which public holidays the plan skips ('' = from the time zone, 'GR', 'none') and the project's own days off
+  `ALTER TABLE projects ADD COLUMN holidays TEXT NOT NULL DEFAULT ''; ALTER TABLE projects ADD COLUMN days_off TEXT NOT NULL DEFAULT '[]';`,
 ];
 
 db.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at INTEGER NOT NULL)");

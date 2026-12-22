@@ -93,6 +93,10 @@
     <label for="p-name">Name</label><input id="p-name" required autocomplete="off">
     <label for="p-desc">One line</label><input id="p-desc" autocomplete="off">
     <label for="p-due">Deadline <span class="dim">(optional: densho plans the tasks back from it, Mon–Fri)</span></label><input id="p-due" type="date">
+    <div class="row-cal">
+      <div><label for="p-hol">Public holidays</label><select id="p-hol"><option value="">automatic (from the time zone)</option><option value="GR">Greece</option><option value="none">none</option></select></div>
+      <div><label for="p-off">Days off <span class="dim">(one per line: 2027-08-03 or 2027-08-01..2027-08-20)</span></label><textarea id="p-off" rows="2" spellcheck="false"></textarea></div>
+    </div>
     <label for="p-group">Group <span class="dim">(the umbrella it belongs to, e.g. the Claude app Project)</span></label><input id="p-group" list="p-groups" autocomplete="off" maxlength="80"><datalist id="p-groups"></datalist>
     <p class="err" id="project-err" role="alert"></p>
     <div class="dlg-actions"><button type="submit" class="primary" id="project-save">Create</button><button type="button" class="ghost" data-close>Cancel</button><button type="button" class="danger" id="p-delete" hidden>Delete project…</button></div>

@@ -332,6 +332,7 @@ function paintPlanBar() {
   bar.hidden = false;
   const left = pl?.work_days_left;
   const head = p?.due_date ? `deadline ${dayLabel(p.due_date)}${left != null ? ` · ${left} work day${left === 1 ? "" : "s"} left` : ""}` : "no deadline";
+  const calNote = p?.holidays_in_use === "GR" ? "Greek holidays off" : "";
   const missed = pl?.task_dates_missed?.length ?? 0;
   const state_ = !pl ? "" : pl.fits === false || missed ? "late" : pl.fits === true ? "ok" : "";
   bar.className = `plan-bar ${state_}`;
@@ -340,7 +341,7 @@ function paintPlanBar() {
     pl.fits === true ? `on track · done by ${dayLabel(pl.forecast_finish)} · ${pl.spare_work_days} work day${pl.spare_work_days === 1 ? "" : "s"} to spare` :
     `with these estimates: done by ${dayLabel(pl.forecast_finish)}`;
   bar.replaceChildren(
-    h("span", { class: "pb-head" }, head),
+    h("span", { class: "pb-head", title: [calNote, p?.days_off?.length ? `days off: ${p.days_off.join(", ")}` : ""].filter(Boolean).join(" · ") || null }, head),
     h("span", { class: `pb-verdict${pl?.fits === true ? " ok" : pl?.fits === false ? " late" : ""}` }, verdict),
     pl?.critical_path?.length ? h("span", { class: "pb-crit", title: "critical path: no slack" }, `critical: ${pl.critical_path.map((x) => x.split(" ")[0]).join(" → ")}`) : null,
     missed ? h("span", { class: "pb-missed", title: pl.task_dates_missed.join("\n") }, `${missed} task date${missed === 1 ? "" : "s"} can't be met`) : null,
@@ -652,7 +653,7 @@ function openProject(slug) {
   $("#project-save").textContent = p ? "Save" : "Create";
   $("#p-slug").readOnly = !!p;
   $("#p-delete").hidden = !p;
-  if (p) { $("#p-slug").value = p.slug; $("#p-name").value = p.name; $("#p-desc").value = p.description ?? ""; $("#p-group").value = p.group ?? ""; $("#p-due").value = p.due_date ?? ""; }
+  if (p) { $("#p-slug").value = p.slug; $("#p-name").value = p.name; $("#p-desc").value = p.description ?? ""; $("#p-group").value = p.group ?? ""; $("#p-due").value = p.due_date ?? ""; $("#p-hol").value = p.holidays ?? ""; $("#p-off").value = (p.days_off ?? []).join("\n"); }
   else $("#p-group").value = state.projects.find((x) => x.slug === state.slug)?.group ?? "";
   $("#project-dlg").showModal();
   (p ? $("#p-name") : $("#p-slug")).focus();
@@ -694,6 +695,8 @@ $("#project-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const fields = { name: $("#p-name").value.trim(), description: $("#p-desc").value.trim(), group: $("#p-group").value.trim() };
   if (editingProject || $("#p-due").value) fields.due_date = $("#p-due").value; // "" clears it
+  fields.holidays = $("#p-hol").value;
+  fields.days_off = $("#p-off").value.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean);
   try {
     if (editingProject) {
       await api(`/projects/${encodeURIComponent(editingProject)}`, { method: "PATCH", body: fields });
@@ -701,7 +704,9 @@ $("#project-form").addEventListener("submit", async (e) => {
       await loadProjects(); renderChrome(); await load();
       toast("project saved");
     } else {
-      const p = await api("/projects", { method: "POST", body: { slug: $("#p-slug").value.trim(), ...fields } });
+      const { holidays, days_off, ...create } = fields;
+      const p = await api("/projects", { method: "POST", body: { slug: $("#p-slug").value.trim(), ...create } });
+      if (holidays || days_off.length) await api(`/projects/${encodeURIComponent(p.slug)}`, { method: "PATCH", body: { holidays, days_off } });
       $("#project-dlg").close();
       await loadProjects();
       go(p.slug, "handoff");

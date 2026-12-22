@@ -33,10 +33,10 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 export function listProjects() {
   const reqs = deleteRequests();
   return db.query(`
-    SELECT p.slug, p.name, p.description, p.grp AS "group", p.due_date,
+    SELECT p.slug, p.name, p.description, p.grp AS "group", p.due_date, p.holidays, p.days_off,
       (SELECT COUNT(*) FROM tasks t WHERE t.project = p.slug AND t.status IN ('todo','doing','blocked')) AS open_tasks,
       (SELECT MAX(created_at) FROM sessions s WHERE s.project = p.slug) AS last_session
-    FROM projects p ORDER BY p.grp = '', lower(p.grp), p.slug`).all().map((r: any) => ({ ...r, last_session: iso(r.last_session), delete_request: reqs[r.slug] ?? null }));
+    FROM projects p ORDER BY p.grp = '', lower(p.grp), p.slug`).all().map((r: any) => ({ ...r, days_off: JSON.parse(r.days_off || "[]"), holidays_in_use: r.holidays || autoHolidays(), last_session: iso(r.last_session), delete_request: reqs[r.slug] ?? null }));
 }
 
 export function requireProject(slug: string) {
@@ -59,14 +59,20 @@ export function createProject(slug: string, name: string, description = "", grou
 }
 
 // Rename a project, change its one-liner or the group (umbrella) it belongs to. The slug never changes.
-export function updateProject(slug: string, f: { name?: string; description?: string; group?: string; due_date?: string | null }) {
+export function updateProject(slug: string, f: { name?: string; description?: string; group?: string; due_date?: string | null; holidays?: string; days_off?: string[] }) {
   requireProject(slug);
   if (f.name !== undefined) { if (!f.name.trim()) throw new UserError("name cannot be empty"); db.query("UPDATE projects SET name = ? WHERE slug = ?").run(f.name.trim(), slug); }
   if (f.description !== undefined) db.query("UPDATE projects SET description = ? WHERE slug = ?").run(f.description.trim(), slug);
   if (f.group !== undefined) db.query("UPDATE projects SET grp = ? WHERE slug = ?").run(cleanGroup(f.group), slug);
   const due = cleanDue(f.due_date);
   if (due !== undefined) db.query("UPDATE projects SET due_date = ? WHERE slug = ?").run(due, slug);
-  const r = db.query('SELECT slug, name, description, grp AS "group", due_date FROM projects WHERE slug = ?').get(slug);
+  if (f.holidays !== undefined) {
+    if (f.holidays !== "" && !(HOLIDAY_SETS as readonly string[]).includes(f.holidays)) throw new UserError(`holidays: one of ${HOLIDAY_SETS.join(", ")}, or "" for automatic (from the time zone)`);
+    db.query("UPDATE projects SET holidays = ? WHERE slug = ?").run(f.holidays, slug);
+  }
+  if (f.days_off !== undefined) db.query("UPDATE projects SET days_off = ? WHERE slug = ?").run(JSON.stringify(cleanDaysOff(f.days_off)), slug);
+  const r = db.query('SELECT slug, name, description, grp AS "group", due_date, holidays, days_off FROM projects WHERE slug = ?').get(slug) as any;
+  r.days_off = JSON.parse(r.days_off); r.holidays_in_use = r.holidays || autoHolidays();
   return r;
 }
 
@@ -147,7 +153,7 @@ export function restoreProject(saved: any) {
   const slug = String(saved.projects[0].slug);
   if (db.query("SELECT 1 FROM projects WHERE slug = ?").get(slug)) throw new UserError(`A project "${slug}" exists already; rename or delete it first`);
   const COLS: Record<string, string[]> = {
-    projects: ["slug", "name", "description", "grp", "created_at", "due_date"],
+    projects: ["slug", "name", "description", "grp", "created_at", "due_date", "holidays", "days_off"],
     tasks: ["id", "project", "title", "body", "status", "priority", "tags", "depends_on", "source", "created_at", "updated_at", "closed_at", "due_date", "estimate_days"],
     task_notes: ["id", "task_id", "body", "source", "created_at"],
     handoffs: ["id", "project", "version", "body", "source", "created_at"],
@@ -159,7 +165,7 @@ export function restoreProject(saved: any) {
     for (const [t, cols] of Object.entries(COLS)) {
       const rows = Array.isArray(saved[t]) ? saved[t] : [];
       const q = db.query(`INSERT INTO ${t} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`);
-      for (const r of rows) q.run(...cols.map((c) => (r[c] === undefined ? (c === "grp" ? "" : null) : r[c])));
+      for (const r of rows) q.run(...cols.map((c) => (r[c] === undefined ? (c === "grp" || c === "holidays" ? "" : c === "days_off" ? "[]" : null) : r[c])));
       count[t] = rows.length;
     }
   })();
@@ -273,19 +279,72 @@ export function dueWarnings(id: number) {
 // Work days are Monday–Friday. Tasks run in parallel where the dependencies allow it, so the critical path decides.
 // Claude estimates (estimate_days); densho does the calendar arithmetic, so the dates are exact.
 const weekday = (iso: string) => new Date(dayNum(iso) * 86400000).getUTCDay();
-const isWork = (iso: string) => { const w = weekday(iso); return w !== 0 && w !== 6; };
 const shift = (iso: string, k: number) => { const d = new Date((dayNum(iso) + k) * 86400000); return d.toISOString().slice(0, 10); };
+
+// Public holidays. Greece: the fixed days and the ones that move with Orthodox Easter.
+export function orthodoxEaster(y: number) {
+  const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7;
+  const m = Math.floor((d + e + 114) / 31), day = ((d + e + 114) % 31) + 1;
+  const julianGap = Math.floor(y / 100) - Math.floor(y / 400) - 2; // 13 days in 1900–2099
+  return new Date(Date.UTC(y, m - 1, day) + julianGap * 86400000).toISOString().slice(0, 10);
+}
+const grCache = new Map<number, Map<string, string>>();
+export function greekHolidays(y: number) {
+  if (grCache.has(y)) return grCache.get(y)!;
+  const e = orthodoxEaster(y), f = (md: string) => `${y}-${md}`;
+  const m = new Map<string, string>([
+    [f("01-01"), "New Year's Day"], [f("01-06"), "Epiphany"], [shift(e, -48), "Clean Monday"], [f("03-25"), "Independence Day"],
+    [shift(e, -2), "Good Friday"], [shift(e, 1), "Easter Monday"], [f("05-01"), "Labour Day"], [shift(e, 50), "Whit Monday"],
+    [f("08-15"), "Assumption"], [f("10-28"), "Ochi Day"], [f("12-25"), "Christmas"], [f("12-26"), "Synaxis of the Theotokos"],
+  ]);
+  grCache.set(y, m); return m;
+}
+export const HOLIDAY_SETS = ["GR", "none"] as const;
+const autoHolidays = () => (timeZone() === "Europe/Athens" ? "GR" : "none");
+
+/** Days off: single days or ranges "2027-08-01..2027-08-20"; up to 100 entries, a range at most a year. */
+function cleanDaysOff(v: unknown): string[] {
+  if (!Array.isArray(v)) throw new UserError("days_off: a list of dates (YYYY-MM-DD) or ranges (YYYY-MM-DD..YYYY-MM-DD)");
+  if (v.length > 100) throw new UserError("days_off: at most 100 entries");
+  return v.map((x) => String(x).trim()).filter(Boolean).map((x) => {
+    const [a, b] = x.split("..").map((y) => y.trim());
+    const A = cleanDue(a), B = b === undefined ? A : cleanDue(b);
+    if (!A || !B) throw new UserError(`days_off: "${x}" is not a date or a range`);
+    if (B < A) throw new UserError(`days_off: "${x}" ends before it starts`);
+    if (daysFrom(A, B) > 366) throw new UserError(`days_off: "${x}" is longer than a year`);
+    return A === B ? A : `${A}..${B}`;
+  });
+}
+
+type Calendar = { holidays: "GR" | "none"; auto: boolean; off: Set<string>; isWork: (iso: string) => boolean; why: (iso: string) => string | null };
+function calendarFor(project: string): Calendar {
+  const r = db.query("SELECT holidays, days_off FROM projects WHERE slug = ?").get(project) as { holidays: string; days_off: string } | null;
+  const auto = !r?.holidays;
+  const holidays = (auto ? autoHolidays() : r!.holidays) as "GR" | "none";
+  const off = new Set<string>();
+  for (const x of JSON.parse(r?.days_off || "[]") as string[]) {
+    const [a, b] = x.split("..");
+    for (let d = a!; d <= (b ?? a)!; d = shift(d, 1)) off.add(d);
+  }
+  const why = (iso: string) => {
+    const w = weekday(iso);
+    if (w === 0 || w === 6) return "weekend";
+    if (holidays === "GR") { const n = greekHolidays(+iso.slice(0, 4)).get(iso); if (n) return n; }
+    return off.has(iso) ? "day off" : null;
+  };
+  return { holidays, auto, off, isWork: (iso) => why(iso) === null, why };
+}
 /** The work day that counts as day 1: today if it is one, else the next. */
-function firstWorkDay(t0: string) { let d = t0; while (!isWork(d)) d = shift(d, 1); return d; }
+function firstWorkDay(t0: string, isWork: (iso: string) => boolean) { let d = t0; while (!isWork(d)) d = shift(d, 1); return d; }
 /** Nth work day from day 1 (n = 1 is day 1). n ≤ 0 counts back: 0 = the work day before day 1. */
-function workDay(day1: string, n: number) {
+function workDay(day1: string, n: number, isWork: (iso: string) => boolean) {
   let d = day1, k = n;
   if (k >= 1) { while (k > 1) { d = shift(d, 1); if (isWork(d)) k--; } return d; }
   while (k <= 0) { d = shift(d, -1); if (isWork(d)) k++; }
   return d;
 }
 /** How many work days from day 1 up to the end of `iso` (negative when it is already past). */
-function workIndex(day1: string, iso: string) {
+function workIndex(day1: string, iso: string, isWork: (iso: string) => boolean) {
   let n = 0;
   if (iso >= day1) { for (let d = day1; d <= iso; d = shift(d, 1)) if (isWork(d)) n++; return n; }
   for (let d = shift(day1, -1); d > iso; d = shift(d, -1)) if (isWork(d)) n--;
@@ -299,7 +358,9 @@ export function plan(project: string) {
   const p = db.query("SELECT due_date FROM projects WHERE slug = ?").get(project) as { due_date: string | null } | null;
   const rows = db.query(`SELECT id, title, status, due_date, depends_on, estimate_days FROM tasks WHERE project = ? AND status IN ('todo','doing','blocked') ORDER BY id`).all(project) as (DueRow & { estimate_days: number | null })[];
   if (!rows.length || (!p?.due_date && !rows.some((r) => r.estimate_days))) return null; // nothing to plan
-  const t0 = today(), day1 = firstWorkDay(t0);
+  const cal = calendarFor(project), W_ = cal.isWork;
+  const t0 = today(), day1 = firstWorkDay(t0, W_);
+  const wIdx = (iso: string): number => workIndex(day1, iso, W_), wDay = (n: number): string => workDay(day1, n, W_);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const deps = new Map(rows.map((r) => [r.id, (JSON.parse(r.depends_on) as number[]).filter((d) => byId.has(d))]));
   const dependents = new Map<number, number[]>(rows.map((r) => [r.id, []]));
@@ -315,7 +376,7 @@ export function plan(project: string) {
   };
   for (const r of rows) EF(r.id);
   const finish = Math.max(...ef.values());
-  const W = p?.due_date ? workIndex(day1, p.due_date) : null;
+  const W = p?.due_date ? wIdx(p.due_date) : null;
   // backward: the latest each task may finish so that what waits on it, its own date and the project date still hold
   const target = W ?? finish;
   const lf = new Map<number, number>();
@@ -324,7 +385,7 @@ export function plan(project: string) {
     if (lf.has(id)) return lf.get(id)!;
     if (seen.has(id)) return target; seen.add(id);
     const own = byId.get(id)!.due_date;
-    const ownIdx = own ? workIndex(day1, own) : Infinity;
+    const ownIdx = own ? wIdx(own) : Infinity;
     const fromDeps = Math.min(Infinity, ...dependents.get(id)!.map((y) => LF(y, seen) - dur(y)));
     const v = Math.min(target, ownIdx, fromDeps);
     // what sets the date: its own date, what waits on it, or the project deadline
@@ -339,16 +400,16 @@ export function plan(project: string) {
     const d = dur(r.id), l = LF(r.id);
     tasks.set(r.id, {
       estimate: d, estimated: r.estimate_days != null,
-      start_by: workDay(day1, Math.floor(l - d) + 1), finish_by: workDay(day1, Math.ceil(l)),
-      earliest_finish: workDay(day1, Math.ceil(ef.get(r.id)!)), slack_days: r1(slack(r.id)), critical: Math.abs(slack(r.id) - minSlack) < 1e-9, set_by: bind.get(r.id)!,
+      start_by: wDay(Math.floor(l - d) + 1), finish_by: wDay(Math.ceil(l)),
+      earliest_finish: wDay(Math.ceil(ef.get(r.id)!)), slack_days: r1(slack(r.id)), critical: Math.abs(slack(r.id) - minSlack) < 1e-9, set_by: bind.get(r.id)!,
     });
   }
   const critical = rows.filter((r) => tasks.get(r.id)!.critical).sort((a, b) => ef.get(a.id)! - ef.get(b.id)!);
   const missing = rows.filter((r) => r.estimate_days == null).map((r) => ({ id: r.id, title: r.title }));
   // a task's own date that can't be met, even if the project as a whole fits
-  const missed = rows.filter((r) => r.due_date && ef.get(r.id)! > workIndex(day1, r.due_date))
-    .map((r) => `#${r.id} ${r.title}: its date is ${r.due_date}, earliest finish ${workDay(day1, Math.ceil(ef.get(r.id)!))} (${wd(ef.get(r.id)! - workIndex(day1, r.due_date!))} short)`);
-  const forecast = workDay(day1, Math.ceil(finish));
+  const missed = rows.filter((r) => r.due_date && ef.get(r.id)! > wIdx(r.due_date))
+    .map((r) => `#${r.id} ${r.title}: its date is ${r.due_date}, earliest finish ${wDay(Math.ceil(ef.get(r.id)!))} (${wd(ef.get(r.id)! - wIdx(r.due_date!))} short)`);
+  const forecast = wDay(Math.ceil(finish));
   let verdict: string;
   if (W === null) verdict = `no project deadline; with these estimates it can be done by ${forecast}`;
   else if (finish <= W) verdict = `on track: done by ${forecast}, ${wd(W - finish)} to spare before ${p!.due_date}`;
@@ -361,7 +422,12 @@ export function plan(project: string) {
       critical_path: critical.map((r) => `#${r.id} ${r.title}`),
       ...(missed.length ? { task_dates_missed: missed } : {}),
       ...(missing.length ? { missing_estimates: missing, note: `${missing.length} open task(s) have no estimate and count as 1 work day: set estimate_days on them (update_task) so the plan is real.` } : {}),
-      work_days: "Mon–Fri",
+      work_days: `Mon–Fri${cal.holidays === "GR" ? ", without Greek public holidays" : ""}${cal.off.size ? ", without the project's days off" : ""}`,
+      ...(() => { // weekdays off between today and the deadline (or the forecast), so Claude can mention them
+        const end = p?.due_date && p.due_date > forecast ? p.due_date : forecast, out: string[] = [];
+        for (let d = t0; d <= end && out.length < 30; d = shift(d, 1)) { const w = cal.why(d); if (w && w !== "weekend") out.push(`${d} ${w}`); }
+        return out.length ? { days_off_ahead: out } : {};
+      })(),
     },
     tasks,
   };

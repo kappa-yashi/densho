@@ -197,6 +197,15 @@ check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.
   pc = (await call("get_context", { project: "plan-demo" })).json;
   check("plan: a deadline too close is late", pc?.plan?.fits === false && /^late/.test(pc.plan.verdict));
   check("estimate must be sane", (await call("update_task", { id: x.id, estimate_days: 999, source: "chat" })).isError === true);
+  // holidays and days off: Greek holidays come off the work days, the project's days off too
+  await call("update_project", { slug: "plan-demo", due_date: "2099-12-31", holidays: "none" });
+  const w0 = (await call("get_context", { project: "plan-demo" })).json?.plan?.work_days_left;
+  const up = (await call("update_project", { slug: "plan-demo", holidays: "GR", days_off: ["2099-08-03..2099-08-07"] })).json;
+  check("days off stored", up?.days_off?.[0] === "2099-08-03..2099-08-07" && up?.holidays_in_use === "GR");
+  const pl2 = (await call("get_context", { project: "plan-demo" })).json?.plan;
+  check("holidays and days off take work days away", pl2?.work_days_left < w0 - 5);
+  check("days off ahead are listed", pl2?.days_off_ahead?.some((d: string) => /Christmas|Epiphany|Easter|New Year/.test(d)));
+  check("a backwards range is refused", (await call("update_project", { slug: "plan-demo", days_off: ["2099-02-10..2099-02-01"] })).isError === true);
 }
 {
   // deleting: an AI can only ask; an API token cannot delete; the project stays until a person deletes it in the app
