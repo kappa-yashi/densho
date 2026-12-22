@@ -3,7 +3,8 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { config } from "./config";
 
-mkdirSync(dirname(config.dbPath), { recursive: true });
+// ":memory:" (tests, builds) has no folder; Bun on Windows throws EEXIST for mkdir(".")
+if (config.dbPath !== ":memory:" && dirname(config.dbPath) !== ".") mkdirSync(dirname(config.dbPath), { recursive: true });
 
 export const db = new Database(config.dbPath, { create: true, strict: true });
 db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
