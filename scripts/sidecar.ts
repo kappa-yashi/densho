@@ -2,6 +2,7 @@
 // desktop/src-tauri/binaries/densho-<rust target triple>(.exe). Default: this machine's triple.
 //   bun run scripts/sidecar.ts [triple]
 import { mkdirSync } from "node:fs";
+import { winFlags } from "./winflags";
 import { join } from "node:path";
 
 const BUN: Record<string, string> = {
@@ -22,7 +23,7 @@ if (!target) { console.error(`no Bun target for ${triple}`); process.exit(1); }
 const dir = join(root, "desktop", "src-tauri", "binaries");
 mkdirSync(dir, { recursive: true });
 const out = join(dir, `densho-${triple}${triple.includes("windows") ? ".exe" : ""}`);
-const r = Bun.spawnSync(["bun", "build", "--compile", "--minify", `--target=${target}`, "src/main.ts", "--outfile", out], { cwd: root, stdout: "inherit", stderr: "inherit" });
+const r = Bun.spawnSync(["bun", "build", "--compile", "--minify", `--target=${target}`, ...(triple.includes("windows") ? winFlags(root) : []), "src/main.ts", "--outfile", out], { cwd: root, stdout: "inherit", stderr: "inherit" });
 if (r.exitCode !== 0) process.exit(1);
 if (triple.includes("apple") && process.platform === "darwin") Bun.spawnSync(["codesign", "--force", "--sign", "-", out], { stdout: "inherit", stderr: "inherit" });
 console.log(`sidecar: ${out}`);

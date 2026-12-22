@@ -3,6 +3,7 @@
 //   bun run scripts/build.ts linux-x64       just one (names: windows-x64 linux-x64 linux-arm64 macos-x64 macos-arm64)
 // Output in dist/: densho-<platform>(.exe), densho-<platform>.mcpb, SHA256SUMS.txt
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { winFlags } from "./winflags";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
@@ -34,7 +35,7 @@ for (const name of want) {
   if (!t) { console.error(`unknown platform ${name}`); process.exit(1); }
   const out = join(dist, `densho-${name}${t.os === "win32" ? ".exe" : ""}`);
   console.log(`\n== ${name}`);
-  await run(["bun", "build", "--compile", "--minify", `--target=${t.bun}`, "src/main.ts", "--outfile", out]);
+  await run(["bun", "build", "--compile", "--minify", `--target=${t.bun}`, ...(t.os === "win32" ? winFlags(process.cwd()) : []), "src/main.ts", "--outfile", out]);
   // Apple Silicon refuses to run unsigned code: sign ad hoc (no Apple account needed); only possible on a Mac
   if (t.os === "darwin" && process.platform === "darwin") await run(["codesign", "--force", "--sign", "-", out]);
   sums.push(`${sha(out)}  ${out.split("/").pop()}`);
@@ -68,7 +69,8 @@ for (const name of want) {
   };
   writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest, null, 2));
   const mcpb = join(dist, `densho-${name}.mcpb`);
-  await run(["npx", "--yes", "@anthropic-ai/mcpb@2", "pack", dir, mcpb]);
+  // on Windows "npx" is a .cmd script that Bun.spawn can't start directly; `bun x` runs the same package
+  await run(process.platform === "win32" ? ["bun", "x", "@anthropic-ai/mcpb@2", "pack", dir, mcpb] : ["npx", "--yes", "@anthropic-ai/mcpb@2", "pack", dir, mcpb]);
   rmSync(dir, { recursive: true, force: true });
   sums.push(`${sha(mcpb)}  ${mcpb.split("/").pop()}`);
 }

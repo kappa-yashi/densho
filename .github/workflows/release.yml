@@ -38,12 +38,31 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: bun install --frozen-lockfile
-      - run: bun run scripts/build.ts linux-x64 linux-arm64 windows-x64 macos-arm64 macos-x64
+      - run: bun run scripts/build.ts linux-x64 linux-arm64 macos-arm64 macos-x64
       - name: the built binary passes the stdio checks
         run: bun run scripts/stdio-smoke.ts dist/densho-linux-x64
       - uses: actions/upload-artifact@v4
         with:
           name: dist
+          path: dist/densho-*
+          if-no-files-found: error
+
+  build-win:
+    # the Windows program is built on Windows: only there can Bun give the .exe its icon and file details
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bun install --frozen-lockfile
+      - run: bun run scripts/build.ts windows-x64
+      - name: the built program passes the stdio checks
+        run: bun run scripts/stdio-smoke.ts dist/densho-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
           path: dist/densho-*
           if-no-files-found: error
 
@@ -91,8 +110,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build, tray]
-    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') && needs.build.result == 'success' }}
+    needs: [build, build-win, tray]
+    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') && needs.build.result == 'success' && needs.build-win.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
