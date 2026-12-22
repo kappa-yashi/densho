@@ -41,6 +41,10 @@ A task can have a **due date** (a day, no time): the *Due* field in the task. Ca
 
 Claude sees today's date and the project's late and close tasks every time it picks the project up. The day counts in your computer's time zone (on a server: \`TZ\`, e.g. Europe/Athens).
 
+## Project deadline and plan
+
+Give a project a **deadline** (*edit project → Deadline*, or tell Claude: "the site has to be ready by 28 Feb"). Claude gives each task an **estimate** in work days, and densho works out the plan, counting Monday to Friday, with independent tasks running in parallel: when each task has to start and finish, how many days of slack it has, the **critical path**, and whether the whole thing **fits**. A bar over the project shows it: *on track, N work days to spare* or *late by N work days*. The plan's dates show on the cards (dashed, ↑) and move by themselves when a task closes or an estimate changes. Your own dates stay as you set them.
+
 ## Projects and groups
 
 Projects can belong to a **group**, for example the Claude Project they live in. *groups* in the projects panel moves projects between groups and renames them; *edit project* changes one project. The graph can show a whole group.
@@ -112,6 +116,10 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 Ένα task μπορεί να έχει **ημερομηνία λήξης** (μέρα, χωρίς ώρα): το πεδίο *Due* στο task. Φαίνεται στις κάρτες: κόκκινο όταν αργεί, πορτοκαλί μέσα σε 7 μέρες. Σε κάθε στήλη πάει πρώτο ό,τι λήγει νωρίτερα. Ένα task που το περιμένει άλλο **κληρονομεί** την πιο κοντινή ημερομηνία (διακεκομμένο με ↑: «χρειάζεται για το #N»). Το densho προειδοποιεί όταν ένα task λήγει πριν από κάτι που περιμένει. Κάθε μετάθεση ημερομηνίας μένει στο ιστορικό του task.
 
 Ο Claude βλέπει τη σημερινή ημερομηνία και τα εκπρόθεσμα ή κοντινά tasks κάθε φορά που πιάνει το project. Η μέρα μετράει στη ζώνη ώρας του υπολογιστή σου (σε server: \`TZ\`, π.χ. Europe/Athens).
+
+## Προθεσμία project και πλάνο
+
+Δώσε στο project **προθεσμία** (*edit project → Deadline*, ή πες στον Claude «το site πρέπει να είναι έτοιμο ως τις 28/2»). Ο Claude δίνει σε κάθε task μια **εκτίμηση** σε εργάσιμες, και το densho βγάζει το πλάνο: μετράει Δευτέρα με Παρασκευή, και όσα tasks δεν εξαρτώνται το ένα από το άλλο τρέχουν παράλληλα. Δείχνει πότε πρέπει να ξεκινήσει και να τελειώσει κάθε task, πόσο περιθώριο έχει, το **critical path** και αν **βγαίνει** το σύνολο. Μια μπάρα πάνω από το project το λέει: *on track, N work days to spare* ή *late by N work days*. Οι ημερομηνίες του πλάνου φαίνονται στις κάρτες (διακεκομμένες, ↑) και μετακινούνται μόνες τους όταν κλείνει ένα task ή αλλάζει μια εκτίμηση. Οι δικές σου ημερομηνίες μένουν όπως τις έβαλες.
 
 ## Projects και ομάδες
 

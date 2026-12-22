@@ -65,11 +65,12 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dayLabel = (iso) => { const [y, m, d] = iso.split("-").map(Number); const dt = new Date(Date.UTC(y, m - 1, d)); return `${WD[dt.getUTCDay()]} ${d} ${MON[m - 1]}`; };
 const dueText = (t) => t.days_left < 0 ? `${-t.days_left}d late` : t.days_left === 0 ? "due today" : t.days_left === 1 ? "due tomorrow" : `due ${dayLabel(t.due)}`;
-const inherited = (t) => !!t.needed_by && (!t.due_date || t.due < t.due_date);
+const inherited = (t) => (t.due_from === "plan" || !!t.needed_by) && (!t.due_date || t.due < t.due_date);
 function dueChip(t) {
   if (!t.due) return null;
   const cls = t.days_left < 0 ? "over" : t.days_left <= 7 ? "soon" : "later";
-  const why = inherited(t) ? `needed by #${t.needed_by.id} ${t.needed_by.title}${t.due_date ? ` (its own date: ${dayLabel(t.due_date)})` : ""}` : `due ${dayLabel(t.due)}`;
+  const own = t.due_date ? ` (its own date: ${dayLabel(t.due_date)})` : "";
+  const why = t.due_from === "plan" ? `plan: finish by ${dayLabel(t.due)} so the project ends on time${own}` : inherited(t) ? `needed by #${t.needed_by.id} ${t.needed_by.title}${own}` : `due ${dayLabel(t.due)}`;
   return h("span", { class: `chip due ${cls}${inherited(t) ? " inh" : ""}`, title: why }, inherited(t) ? `${dueText(t)} ↑` : dueText(t));
 }
 // in a column: the earliest date first, then the rest in their usual order
@@ -308,7 +309,7 @@ function renderProjects() {
       h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, title: p.description || p.name },
         h("span", {}, p.name), p.delete_request ? h("span", { class: "del-mark", title: "Asked to delete" }, "✕") : null, h("span", { class: "n" }, p.open_tasks))),
   ].filter(Boolean)));
-  paintDelBar();
+  paintDelBar(); paintPlanBar();
 }
 // red bar on a project an AI asked to delete: only the person can delete it (twice), or keep it
 function paintDelBar() {
@@ -321,6 +322,29 @@ function paintDelBar() {
     h("span", { class: "del-msg" }, `${srcName(r.by)} asked to delete this project`, r.reason ? h("span", { class: "del-why" }, ` — ${r.reason}`) : null),
     h("button", { type: "button", class: "danger", onclick: () => openDelete(p.slug) }, "Delete…"),
     h("button", { type: "button", class: "ghost", onclick: async () => { try { await api(`/projects/${encodeURIComponent(p.slug)}/keep`, { method: "POST" }); await loadProjects(); toast("kept · request removed"); } catch (e) { toast(e.message, true); } } }, "Keep it"));
+}
+// the project's deadline and the plan: fits / late / missing estimates (numbers come from the server)
+function paintPlanBar() {
+  const bar = $("#plan-bar"); if (!bar) return;
+  const p = state.projects.find((x) => x.slug === state.slug);
+  const pl = state.ctx?.plan && state.ctx?.project?.slug === state.slug ? state.ctx.plan : null;
+  if (!p?.due_date && !pl) { bar.hidden = true; bar.replaceChildren(); return; }
+  bar.hidden = false;
+  const left = pl?.work_days_left;
+  const head = p?.due_date ? `deadline ${dayLabel(p.due_date)}${left != null ? ` · ${left} work day${left === 1 ? "" : "s"} left` : ""}` : "no deadline";
+  const missed = pl?.task_dates_missed?.length ?? 0;
+  const state_ = !pl ? "" : pl.fits === false || missed ? "late" : pl.fits === true ? "ok" : "";
+  bar.className = `plan-bar ${state_}`;
+  const verdict = !pl ? "add estimates to the tasks (or ask Claude) and densho plans it" :
+    pl.fits === false ? `late by ${pl.spare_work_days * -1} work day${pl.spare_work_days === -1 ? "" : "s"} · earliest finish ${dayLabel(pl.forecast_finish)}` :
+    pl.fits === true ? `on track · done by ${dayLabel(pl.forecast_finish)} · ${pl.spare_work_days} work day${pl.spare_work_days === 1 ? "" : "s"} to spare` :
+    `with these estimates: done by ${dayLabel(pl.forecast_finish)}`;
+  bar.replaceChildren(
+    h("span", { class: "pb-head" }, head),
+    h("span", { class: `pb-verdict${pl?.fits === true ? " ok" : pl?.fits === false ? " late" : ""}` }, verdict),
+    pl?.critical_path?.length ? h("span", { class: "pb-crit", title: "critical path: no slack" }, `critical: ${pl.critical_path.map((x) => x.split(" ")[0]).join(" → ")}`) : null,
+    missed ? h("span", { class: "pb-missed", title: pl.task_dates_missed.join("\n") }, `${missed} task date${missed === 1 ? "" : "s"} can't be met`) : null,
+    pl?.missing_estimates?.length ? h("span", { class: "pb-miss" }, `${pl.missing_estimates.length} task${pl.missing_estimates.length === 1 ? "" : "s"} without an estimate`) : null);
 }
 // two steps: see what goes, then type the project's id
 async function openDelete(slug) {
@@ -377,6 +401,7 @@ function renderEmpty() {
 
 // ---------- views ----------
 function render() {
+  paintPlanBar();
   const v = $("#view");
   const fn = { board: renderBoard, list: renderList, graph: graphView, handoff: renderHandoff, activity: renderActivity, decisions: renderDecisions }[state.view];
   v.replaceChildren(fn());
@@ -570,10 +595,11 @@ async function openTask(id) {
       $("#task-head").textContent = `#${t.id} · ${t.project} · created ${ago(t.created_at)} by ${srcName(t.source)}`;
       f.title.value = t.title; f.status.value = t.status; f.status.querySelector('[value="todo"]').textContent = t.depends_on.some((d) => (state.ctx?.tasks?.waiting ?? []).some((w) => w.id === t.id)) ? "waiting" : "to do"; f.priority.value = String(t.priority);
       f.deps.value = t.depends_on.join(", "); f.tags.value = t.tags.join(", "); f.body.value = t.body;
-      f.due.value = t.due_date ?? "";
+      f.due.value = t.due_date ?? ""; f.est.value = t.estimate_days ?? "";
       const info = [];
       if (t.due && t.days_left < 0) info.push(`${-t.days_left} day${t.days_left === -1 ? "" : "s"} late (${dayLabel(t.due)})`);
-      if (inherited(t)) info.push(`needed by #${t.needed_by.id} ${t.needed_by.title}, so by ${dayLabel(t.due)}`);
+      if (t.plan) { const sl = t.plan.slack_days; info.push(`plan: start by ${dayLabel(t.plan.start_by)}, finish by ${dayLabel(t.plan.finish_by)} · ${sl < 0 ? `${-sl} work day${sl === -1 ? "" : "s"} behind` : `${sl} work day${sl === 1 ? "" : "s"} to spare`}${t.plan.critical ? " · critical path" : ""}${t.plan.estimated ? "" : " · no estimate yet (counts as 1 day)"}`); }
+      else if (inherited(t)) info.push(`needed by #${t.needed_by.id} ${t.needed_by.title}, so by ${dayLabel(t.due)}`);
       for (const w of t.warnings ?? []) info.push(w);
       $("#f-due-info").replaceChildren(...info.map((x) => h("span", {}, x)));
       $("#f-due-info").hidden = !info.length;
@@ -594,6 +620,7 @@ $("#task-form").addEventListener("submit", async (e) => {
   if (deps.some((n) => !Number.isInteger(n))) { $("#task-err").textContent = "depends on: task numbers, comma separated"; return; }
   const payload = { title: f.title.value.trim(), body: f.body.value, status: f.status.value, priority: Number(f.priority.value), tags: list(f.tags.value), depends_on: deps };
   if (editingId || f.due.value) payload.due_date = f.due.value; // "" clears it
+  if (editingId || f.est.value) payload.estimate_days = f.est.value === "" ? 0 : Number(f.est.value); // 0 clears it
   try {
     if (editingId) {
       if (f.note.value.trim()) payload.note = f.note.value.trim();
@@ -625,7 +652,7 @@ function openProject(slug) {
   $("#project-save").textContent = p ? "Save" : "Create";
   $("#p-slug").readOnly = !!p;
   $("#p-delete").hidden = !p;
-  if (p) { $("#p-slug").value = p.slug; $("#p-name").value = p.name; $("#p-desc").value = p.description ?? ""; $("#p-group").value = p.group ?? ""; }
+  if (p) { $("#p-slug").value = p.slug; $("#p-name").value = p.name; $("#p-desc").value = p.description ?? ""; $("#p-group").value = p.group ?? ""; $("#p-due").value = p.due_date ?? ""; }
   else $("#p-group").value = state.projects.find((x) => x.slug === state.slug)?.group ?? "";
   $("#project-dlg").showModal();
   (p ? $("#p-name") : $("#p-slug")).focus();
@@ -666,6 +693,7 @@ $("#groups-btn").addEventListener("click", openGroups);
 $("#project-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const fields = { name: $("#p-name").value.trim(), description: $("#p-desc").value.trim(), group: $("#p-group").value.trim() };
+  if (editingProject || $("#p-due").value) fields.due_date = $("#p-due").value; // "" clears it
   try {
     if (editingProject) {
       await api(`/projects/${encodeURIComponent(editingProject)}`, { method: "PATCH", body: fields });

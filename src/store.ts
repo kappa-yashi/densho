@@ -15,14 +15,14 @@ const iso = (t: number | null) => (t ? new Date(t * 1000).toISOString() : null);
 
 type TaskRow = {
   id: number; project: string; title: string; body: string; status: Status; priority: number;
-  tags: string; depends_on: string; source: Source; created_at: number; updated_at: number; closed_at: number | null; due_date: string | null;
+  tags: string; depends_on: string; source: Source; created_at: number; updated_at: number; closed_at: number | null; due_date: string | null; estimate_days: number | null;
 };
 
 function shapeTask(r: TaskRow) {
   return {
     id: r.id, project: r.project, title: r.title, body: r.body, status: r.status, priority: r.priority,
     tags: JSON.parse(r.tags) as string[], depends_on: JSON.parse(r.depends_on) as number[], source: r.source,
-    created_at: iso(r.created_at), updated_at: iso(r.updated_at), closed_at: iso(r.closed_at), due_date: r.due_date ?? null,
+    created_at: iso(r.created_at), updated_at: iso(r.updated_at), closed_at: iso(r.closed_at), due_date: r.due_date ?? null, estimate_days: r.estimate_days ?? null,
   };
 }
 export type Task = ReturnType<typeof shapeTask>;
@@ -33,7 +33,7 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 export function listProjects() {
   const reqs = deleteRequests();
   return db.query(`
-    SELECT p.slug, p.name, p.description, p.grp AS "group",
+    SELECT p.slug, p.name, p.description, p.grp AS "group", p.due_date,
       (SELECT COUNT(*) FROM tasks t WHERE t.project = p.slug AND t.status IN ('todo','doing','blocked')) AS open_tasks,
       (SELECT MAX(created_at) FROM sessions s WHERE s.project = p.slug) AS last_session
     FROM projects p ORDER BY p.grp = '', lower(p.grp), p.slug`).all().map((r: any) => ({ ...r, last_session: iso(r.last_session), delete_request: reqs[r.slug] ?? null }));
@@ -49,21 +49,24 @@ export function requireProject(slug: string) {
 
 const cleanGroup = (g: string) => { const v = g.trim().replace(/\s+/g, " "); if (v.length > 80) throw new UserError("group: at most 80 characters"); return v; };
 
-export function createProject(slug: string, name: string, description = "", group = "") {
+export function createProject(slug: string, name: string, description = "", group = "", due_date?: string | null) {
   if (!SLUG.test(slug)) throw new UserError("slug must be lowercase letters, digits and dashes (max 63)");
   if (db.query("SELECT 1 FROM projects WHERE slug = ?").get(slug)) throw new UserError(`Project "${slug}" already exists`);
   const grp = cleanGroup(group);
-  db.query("INSERT INTO projects (slug, name, description, grp, created_at) VALUES (?, ?, ?, ?, ?)").run(slug, name, description, grp, now());
-  return { slug, name, description, group: grp };
+  const due = cleanDue(due_date) ?? null;
+  db.query("INSERT INTO projects (slug, name, description, grp, created_at, due_date) VALUES (?, ?, ?, ?, ?, ?)").run(slug, name, description, grp, now(), due);
+  return { slug, name, description, group: grp, due_date: due };
 }
 
 // Rename a project, change its one-liner or the group (umbrella) it belongs to. The slug never changes.
-export function updateProject(slug: string, f: { name?: string; description?: string; group?: string }) {
+export function updateProject(slug: string, f: { name?: string; description?: string; group?: string; due_date?: string | null }) {
   requireProject(slug);
   if (f.name !== undefined) { if (!f.name.trim()) throw new UserError("name cannot be empty"); db.query("UPDATE projects SET name = ? WHERE slug = ?").run(f.name.trim(), slug); }
   if (f.description !== undefined) db.query("UPDATE projects SET description = ? WHERE slug = ?").run(f.description.trim(), slug);
   if (f.group !== undefined) db.query("UPDATE projects SET grp = ? WHERE slug = ?").run(cleanGroup(f.group), slug);
-  const r = db.query('SELECT slug, name, description, grp AS "group" FROM projects WHERE slug = ?').get(slug);
+  const due = cleanDue(f.due_date);
+  if (due !== undefined) db.query("UPDATE projects SET due_date = ? WHERE slug = ?").run(due, slug);
+  const r = db.query('SELECT slug, name, description, grp AS "group", due_date FROM projects WHERE slug = ?').get(slug);
   return r;
 }
 
@@ -144,8 +147,8 @@ export function restoreProject(saved: any) {
   const slug = String(saved.projects[0].slug);
   if (db.query("SELECT 1 FROM projects WHERE slug = ?").get(slug)) throw new UserError(`A project "${slug}" exists already; rename or delete it first`);
   const COLS: Record<string, string[]> = {
-    projects: ["slug", "name", "description", "grp", "created_at"],
-    tasks: ["id", "project", "title", "body", "status", "priority", "tags", "depends_on", "source", "created_at", "updated_at", "closed_at"],
+    projects: ["slug", "name", "description", "grp", "created_at", "due_date"],
+    tasks: ["id", "project", "title", "body", "status", "priority", "tags", "depends_on", "source", "created_at", "updated_at", "closed_at", "due_date", "estimate_days"],
     task_notes: ["id", "task_id", "body", "source", "created_at"],
     handoffs: ["id", "project", "version", "body", "source", "created_at"],
     sessions: ["id", "project", "source", "summary", "refs", "created_at"],
@@ -183,6 +186,13 @@ function cleanDue(v: string | null | undefined): string | null | undefined {
   const d = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!));
   if (d.getUTCFullYear() !== +m[1]! || d.getUTCMonth() !== +m[2]! - 1 || d.getUTCDate() !== +m[3]!) throw new UserError(`due_date: ${s} is not a real date`);
   return s;
+}
+/** undefined = leave; null or 0 = none; otherwise work days, in half days (0.5 … 250). */
+function cleanEstimate(v: number | null | undefined): number | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null || v === 0) return null;
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0.5 || v > 250) throw new UserError("estimate_days: work days between 0.5 and 250");
+  return Math.round(v * 2) / 2;
 }
 const OPEN_SET = new Set<string>(["todo", "doing", "blocked"]);
 type DueRow = { id: number; title: string; status: string; due_date: string | null; depends_on: string };
@@ -230,17 +240,23 @@ function deadlines(project: string) {
   return { info, conflicts };
 }
 
-/** Adds due (the date that counts, own or inherited), days_left, overdue and needed_by to open tasks. */
+/** Adds due (the date that counts: own, inherited, or the plan's finish-by), days_left, overdue, needed_by and plan to open tasks. */
 function withDue<T extends { id: number; project: string; status: string; due_date: string | null }>(tasks: T[]) {
   const t0 = today();
-  const per = new Map<string, ReturnType<typeof deadlines>>();
+  const per = new Map<string, { d: ReturnType<typeof deadlines>; p: ReturnType<typeof plan> }>();
   return tasks.map((t) => {
     if (!OPEN_SET.has(t.status)) return t;
-    if (!per.has(t.project)) per.set(t.project, deadlines(t.project));
-    const i = per.get(t.project)!.info.get(t.id);
-    if (!i?.due) return t;
-    const days = daysFrom(t0, i.due);
-    return { ...t, due: i.due, days_left: days, overdue: days < 0, ...(i.needed_by ? { needed_by: i.needed_by } : {}) };
+    if (!per.has(t.project)) per.set(t.project, { d: deadlines(t.project), p: plan(t.project) });
+    const { d, p } = per.get(t.project)!;
+    const i = d.info.get(t.id), tp = p?.tasks.get(t.id);
+    let due = i?.due ?? null, from: string | null = i?.needed_by ? "needed_by" : t.due_date ? "own" : null;
+    // with a project deadline, the plan's finish-by date counts when it is earlier
+    // (when its own date is what sets it, keep its own date: the plan only moved it off a weekend)
+    if (tp && p!.summary.project_due && tp.set_by !== "own" && (!due || tp.finish_by < due)) { due = tp.finish_by; from = "plan"; }
+    const extra = tp ? { plan: tp } : {};
+    if (!due) return { ...t, ...extra };
+    const days = daysFrom(t0, due);
+    return { ...t, ...extra, due, due_from: from, days_left: days, overdue: days < 0, ...(i?.needed_by && from === "needed_by" ? { needed_by: i.needed_by } : {}) };
   });
 }
 
@@ -250,6 +266,105 @@ export function dueWarnings(id: number) {
   if (!r) return [];
   return deadlines(r.project).conflicts.filter((c) => c.task === id || c.waits_on === id)
     .map((c) => `#${c.task} "${c.title}" is due ${c.due} but waits on #${c.waits_on} "${c.waits_on_title}", due later (${c.waits_on_due}). Move one of the dates.`);
+}
+
+
+// ---------- the plan: a project deadline, Claude's estimates, work days ----------
+// Work days are Monday–Friday. Tasks run in parallel where the dependencies allow it, so the critical path decides.
+// Claude estimates (estimate_days); densho does the calendar arithmetic, so the dates are exact.
+const weekday = (iso: string) => new Date(dayNum(iso) * 86400000).getUTCDay();
+const isWork = (iso: string) => { const w = weekday(iso); return w !== 0 && w !== 6; };
+const shift = (iso: string, k: number) => { const d = new Date((dayNum(iso) + k) * 86400000); return d.toISOString().slice(0, 10); };
+/** The work day that counts as day 1: today if it is one, else the next. */
+function firstWorkDay(t0: string) { let d = t0; while (!isWork(d)) d = shift(d, 1); return d; }
+/** Nth work day from day 1 (n = 1 is day 1). n ≤ 0 counts back: 0 = the work day before day 1. */
+function workDay(day1: string, n: number) {
+  let d = day1, k = n;
+  if (k >= 1) { while (k > 1) { d = shift(d, 1); if (isWork(d)) k--; } return d; }
+  while (k <= 0) { d = shift(d, -1); if (isWork(d)) k++; }
+  return d;
+}
+/** How many work days from day 1 up to the end of `iso` (negative when it is already past). */
+function workIndex(day1: string, iso: string) {
+  let n = 0;
+  if (iso >= day1) { for (let d = day1; d <= iso; d = shift(d, 1)) if (isWork(d)) n++; return n; }
+  for (let d = shift(day1, -1); d > iso; d = shift(d, -1)) if (isWork(d)) n--;
+  return n;
+}
+const r1 = (x: number) => Math.round(x * 10) / 10;
+const wd = (x: number) => `${r1(x)} work day${r1(x) === 1 ? "" : "s"}`;
+
+export type TaskPlan = { estimate: number; estimated: boolean; start_by: string; finish_by: string; earliest_finish: string; slack_days: number; critical: boolean; set_by: "own" | "dependents" | "project" };
+export function plan(project: string) {
+  const p = db.query("SELECT due_date FROM projects WHERE slug = ?").get(project) as { due_date: string | null } | null;
+  const rows = db.query(`SELECT id, title, status, due_date, depends_on, estimate_days FROM tasks WHERE project = ? AND status IN ('todo','doing','blocked') ORDER BY id`).all(project) as (DueRow & { estimate_days: number | null })[];
+  if (!rows.length || (!p?.due_date && !rows.some((r) => r.estimate_days))) return null; // nothing to plan
+  const t0 = today(), day1 = firstWorkDay(t0);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const deps = new Map(rows.map((r) => [r.id, (JSON.parse(r.depends_on) as number[]).filter((d) => byId.has(d))]));
+  const dependents = new Map<number, number[]>(rows.map((r) => [r.id, []]));
+  for (const [id, ds] of deps) for (const d of ds) dependents.get(d)!.push(id);
+  const dur = (id: number) => byId.get(id)!.estimate_days ?? 1;
+  // forward: the earliest each task can finish, starting today (0 = start of day 1)
+  const ef = new Map<number, number>();
+  const EF = (id: number, seen = new Set<number>()): number => {
+    if (ef.has(id)) return ef.get(id)!;
+    if (seen.has(id)) return dur(id); seen.add(id);
+    const v = Math.max(0, ...deps.get(id)!.map((d) => EF(d, seen))) + dur(id);
+    ef.set(id, v); return v;
+  };
+  for (const r of rows) EF(r.id);
+  const finish = Math.max(...ef.values());
+  const W = p?.due_date ? workIndex(day1, p.due_date) : null;
+  // backward: the latest each task may finish so that what waits on it, its own date and the project date still hold
+  const target = W ?? finish;
+  const lf = new Map<number, number>();
+  const bind = new Map<number, "own" | "dependents" | "project">();
+  const LF = (id: number, seen = new Set<number>()): number => {
+    if (lf.has(id)) return lf.get(id)!;
+    if (seen.has(id)) return target; seen.add(id);
+    const own = byId.get(id)!.due_date;
+    const ownIdx = own ? workIndex(day1, own) : Infinity;
+    const fromDeps = Math.min(Infinity, ...dependents.get(id)!.map((y) => LF(y, seen) - dur(y)));
+    const v = Math.min(target, ownIdx, fromDeps);
+    // what sets the date: its own date, what waits on it, or the project deadline
+    bind.set(id, v === ownIdx && ownIdx <= fromDeps ? "own" : v === fromDeps ? "dependents" : "project");
+    lf.set(id, v); return v;
+  };
+  for (const r of rows) LF(r.id);
+  const slack = (id: number) => LF(id) - ef.get(id)!;
+  const minSlack = Math.min(...rows.map((r) => slack(r.id)));
+  const tasks = new Map<number, TaskPlan>();
+  for (const r of rows) {
+    const d = dur(r.id), l = LF(r.id);
+    tasks.set(r.id, {
+      estimate: d, estimated: r.estimate_days != null,
+      start_by: workDay(day1, Math.floor(l - d) + 1), finish_by: workDay(day1, Math.ceil(l)),
+      earliest_finish: workDay(day1, Math.ceil(ef.get(r.id)!)), slack_days: r1(slack(r.id)), critical: Math.abs(slack(r.id) - minSlack) < 1e-9, set_by: bind.get(r.id)!,
+    });
+  }
+  const critical = rows.filter((r) => tasks.get(r.id)!.critical).sort((a, b) => ef.get(a.id)! - ef.get(b.id)!);
+  const missing = rows.filter((r) => r.estimate_days == null).map((r) => ({ id: r.id, title: r.title }));
+  // a task's own date that can't be met, even if the project as a whole fits
+  const missed = rows.filter((r) => r.due_date && ef.get(r.id)! > workIndex(day1, r.due_date))
+    .map((r) => `#${r.id} ${r.title}: its date is ${r.due_date}, earliest finish ${workDay(day1, Math.ceil(ef.get(r.id)!))} (${wd(ef.get(r.id)! - workIndex(day1, r.due_date!))} short)`);
+  const forecast = workDay(day1, Math.ceil(finish));
+  let verdict: string;
+  if (W === null) verdict = `no project deadline; with these estimates it can be done by ${forecast}`;
+  else if (finish <= W) verdict = `on track: done by ${forecast}, ${wd(W - finish)} to spare before ${p!.due_date}`;
+  else verdict = `late: needs ${wd(finish - W)} more than there are before ${p!.due_date} (earliest finish ${forecast})`;
+  if (missed.length) verdict += `; but ${missed.length} task date${missed.length === 1 ? "" : "s"} can't be met`;
+  return {
+    summary: {
+      project_due: p?.due_date ?? null, today: t0, work_days_left: W, forecast_finish: forecast, verdict,
+      ...(W !== null ? { fits: finish <= W, spare_work_days: r1(W - finish) } : {}),
+      critical_path: critical.map((r) => `#${r.id} ${r.title}`),
+      ...(missed.length ? { task_dates_missed: missed } : {}),
+      ...(missing.length ? { missing_estimates: missing, note: `${missing.length} open task(s) have no estimate and count as 1 work day: set estimate_days on them (update_task) so the plan is real.` } : {}),
+      work_days: "Mon–Fri",
+    },
+    tasks,
+  };
 }
 
 // ---------- tasks ----------
@@ -283,43 +398,46 @@ function checkDeps(project: string, deps: number[], selfId?: number) {
 
 export function createTask(a: {
   project: string; title: string; body?: string; priority?: number; tags?: string[];
-  depends_on?: number[]; status?: Status; source: Source; due_date?: string | null;
+  depends_on?: number[]; status?: Status; source: Source; due_date?: string | null; estimate_days?: number | null;
 }) {
   requireProject(a.project);
   const due = cleanDue(a.due_date) ?? null;
+  const est = cleanEstimate(a.estimate_days) ?? null;
   const deps = [...new Set(a.depends_on ?? [])];
   checkDeps(a.project, deps);
   const t = now();
   const status = a.status ?? "todo";
-  const res = db.query(`INSERT INTO tasks (project, title, body, status, priority, tags, depends_on, source, created_at, updated_at, closed_at, due_date)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+  const res = db.query(`INSERT INTO tasks (project, title, body, status, priority, tags, depends_on, source, created_at, updated_at, closed_at, due_date, estimate_days)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
     a.project, a.title, a.body ?? "", status, a.priority ?? 2, JSON.stringify(a.tags ?? []), JSON.stringify(deps),
-    a.source, t, t, status === "done" || status === "dropped" ? t : null, due,
+    a.source, t, t, status === "done" || status === "dropped" ? t : null, due, est,
   );
   return shapeTask(getTaskRow(Number(res.lastInsertRowid)));
 }
 
 export function updateTask(a: {
   id: number; source: Source; title?: string; body?: string; status?: Status; priority?: number;
-  tags?: string[]; depends_on?: number[]; note?: string; due_date?: string | null;
+  tags?: string[]; depends_on?: number[]; note?: string; due_date?: string | null; estimate_days?: number | null;
 }) {
   const cur = getTaskRow(a.id);
   const due = cleanDue(a.due_date);
+  const est = cleanEstimate(a.estimate_days);
   const deps = a.depends_on ? [...new Set(a.depends_on)] : undefined;
   if (deps) checkDeps(cur.project, deps, cur.id);
   const status = a.status ?? cur.status;
   const t = now();
   const closing = status === "done" || status === "dropped";
   db.transaction(() => {
-    db.query(`UPDATE tasks SET title = ?, body = ?, status = ?, priority = ?, tags = ?, depends_on = ?, updated_at = ?, closed_at = ?, due_date = ? WHERE id = ?`).run(
+    db.query(`UPDATE tasks SET title = ?, body = ?, status = ?, priority = ?, tags = ?, depends_on = ?, updated_at = ?, closed_at = ?, due_date = ?, estimate_days = ? WHERE id = ?`).run(
       a.title ?? cur.title, a.body ?? cur.body, status, a.priority ?? cur.priority,
       a.tags ? JSON.stringify(a.tags) : cur.tags, deps ? JSON.stringify(deps) : cur.depends_on, t,
-      closing ? (cur.closed_at ?? t) : null, due === undefined ? cur.due_date : due, cur.id,
+      closing ? (cur.closed_at ?? t) : null, due === undefined ? cur.due_date : due, est === undefined ? cur.estimate_days : est, cur.id,
     );
     const changes: string[] = [];
     if (a.status && a.status !== cur.status) changes.push(`status ${cur.status} → ${a.status}`);
     // every move of a date stays in the history, so dates that keep slipping show
     if (due !== undefined && due !== (cur.due_date ?? null)) changes.push(`due ${cur.due_date ?? "none"} → ${due ?? "none"}`);
+    if (est !== undefined && est !== (cur.estimate_days ?? null)) changes.push(`estimate ${cur.estimate_days ?? "none"} → ${est ?? "none"} work days`);
     const text = [changes.join("; "), a.note ?? ""].filter(Boolean).join(" — ");
     if (text) db.query("INSERT INTO task_notes (task_id, body, source, created_at) VALUES (?, ?, ?, ?)").run(cur.id, text, a.source, t);
   })();
@@ -328,14 +446,14 @@ export function updateTask(a: {
 
 /** Short answer for writes: enough to confirm and to reference, without body or history. */
 export function compactTask(id: number) {
-  const r = db.query("SELECT id, project, title, status, priority, depends_on, updated_at, due_date FROM tasks WHERE id = ?").get(id) as any;
+  const r = db.query("SELECT id, project, title, status, priority, depends_on, updated_at, due_date, estimate_days FROM tasks WHERE id = ?").get(id) as any;
   if (!r) throw new UserError(`Task #${id} not found`);
   const warnings = dueWarnings(id);
   return { id: r.id, project: r.project, title: r.title, status: r.status, priority: r.priority, depends_on: JSON.parse(r.depends_on), updated_at: iso(r.updated_at),
-    ...(r.due_date ? { due_date: r.due_date } : {}), ...(warnings.length ? { warnings } : {}) };
+    ...(r.due_date ? { due_date: r.due_date } : {}), ...(r.estimate_days != null ? { estimate_days: r.estimate_days } : {}), ...(warnings.length ? { warnings } : {}) };
 }
 
-type BatchItem = { key?: string; title: string; body?: string; priority?: number; tags?: string[]; status?: Status; depends_on?: number[]; depends_on_keys?: string[]; due_date?: string | null };
+type BatchItem = { key?: string; title: string; body?: string; priority?: number; tags?: string[]; status?: Status; depends_on?: number[]; depends_on_keys?: string[]; due_date?: string | null; estimate_days?: number | null };
 /** Create many tasks in one project at once. All or nothing. Items may depend on each other through `key`. */
 export function createTasks(project: string, items: BatchItem[], source: Source) {
   requireProject(project);
@@ -346,7 +464,7 @@ export function createTasks(project: string, items: BatchItem[], source: Source)
   db.transaction(() => {
     for (const it of items) {
       if (it.key !== undefined && keys.has(it.key)) throw new UserError(`duplicate key "${it.key}"`);
-      const t = createTask({ project, title: it.title, body: it.body, priority: it.priority, tags: it.tags, status: it.status, depends_on: it.depends_on, due_date: it.due_date, source });
+      const t = createTask({ project, title: it.title, body: it.body, priority: it.priority, tags: it.tags, status: it.status, depends_on: it.depends_on, due_date: it.due_date, estimate_days: it.estimate_days, source });
       if (it.key !== undefined) keys.set(it.key, t.id);
       out.push({ ...(it.key !== undefined ? { key: it.key } : {}), id: t.id, title: t.title, status: t.status });
     }
@@ -432,7 +550,7 @@ export function addDecision(project: string, title: string, body: string, source
 export type NotesMode = "none" | "last" | "all";
 export function getContext(project: string, sessions = 5, notes: NotesMode = "last") {
   requireProject(project);
-  const p = db.query("SELECT slug, name, description FROM projects WHERE slug = ?").get(project);
+  const p = db.query("SELECT slug, name, description, due_date FROM projects WHERE slug = ?").get(project);
   let open: any[] = withReadiness(listTasks({ project, status: "open", limit: 200 }));
   if (notes !== "none" && open.length) {
     // one query for the history of every open task; "last" keeps only the newest note per task
@@ -459,11 +577,13 @@ export function getContext(project: string, sessions = 5, notes: NotesMode = "la
   // deadlines first, so a session that picks the project up sees what is late or close before anything else
   const t0 = today();
   const brief = (t: any) => ({ id: t.id, title: t.title, status: t.status, due: t.due, days_left: t.days_left,
-    ...(t.needed_by ? { needed_by: `#${t.needed_by.id} ${t.needed_by.title}`, own_due: t.due_date } : {}) });
+    ...(t.needed_by ? { needed_by: `#${t.needed_by.id} ${t.needed_by.title}`, own_due: t.due_date } : {}), ...(t.due_from === "plan" ? { from: "plan", own_due: t.due_date } : {}) });
   const dated = open.filter((t: any) => t.due).sort((x: any, y: any) => (x.due < y.due ? -1 : x.due > y.due ? 1 : x.id - y.id));
   const conflicts = deadlines(project).conflicts;
+  const pl = plan(project);
   return {
     today: t0, time_zone: timeZone(),
+    ...(pl ? { plan: pl.summary } : {}),
     deadlines: {
       overdue: dated.filter((t: any) => t.days_left < 0).map(brief),
       next_7_days: dated.filter((t: any) => t.days_left >= 0 && t.days_left <= 7).map(brief),

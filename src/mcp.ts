@@ -10,6 +10,7 @@ const INSTRUCTIONS = `densho is a shared task + handoff log, built for Claude: C
 - Before ending a session: log_session with a 2–6 line summary (and commit SHAs/URLs in refs), and update the handoff with write_handoff if anything a future session must know changed. Pass expected_version from get_context so you never overwrite a newer handoff.
 - Always set source: "chat" from Claude chat (claude.ai, Claude Desktop), "code" from Claude Code. Another AI tool uses its own name in lowercase (codex, cursor, gemini, copilot…).
 - Record lasting choices with add_decision so they are not re-litigated; mention the tasks they affect as #N in the text, so the graph view links them.
+- Project deadline and plan: when the person gives a project a deadline ("the site in 2 months"), set it with update_project due_date, and give every open task estimate_days (work days, Mon–Fri; tasks can run in parallel). densho does the date arithmetic: get_context.plan says whether it fits, the critical path and which tasks miss an estimate (fill those in); each task gets plan.start_by / finish_by. Don't compute dates yourself; read them from densho.
 - Deadlines: due_date is a day (YYYY-MM-DD). get_context gives today and the project's deadlines (overdue, next 7 days, conflicts); mention overdue and close ones to the person when you pick a project up. A task another one waits on inherits the earlier date (needed_by). If a write returns warnings, tell the person.
 - You cannot delete a project. If the person wants one gone, call request_project_deletion and tell them to confirm it in the densho app (it asks twice).
 - When you create a project, set group to the umbrella it belongs to (for example the Claude app Project it lives in); update_project changes it later.`;
@@ -55,14 +56,14 @@ const tools: Tool[] = [
   {
     name: "create_project", title: "Create project", annotations: W,
     description: "Create a project. Slug: lowercase letters, digits, dashes. group: the umbrella it belongs to (for example the Claude app Project it lives in); projects of one group are shown together.",
-    inputSchema: obj({ slug: str("e.g. my-site"), name: str("Display name"), description: str("One line"), group: str("Umbrella / Claude app Project, e.g. SHINOBINO") }, ["slug", "name"]),
-    run: (a) => S.createProject(a.slug, a.name, a.description ?? "", a.group ?? ""),
+    inputSchema: obj({ slug: str("e.g. my-site"), name: str("Display name"), description: str("One line"), group: str("Umbrella / Claude app Project, e.g. SHINOBINO"), due_date: str('Project deadline, a day: YYYY-MM-DD. "" removes it. Give every open task estimate_days so densho can plan.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }) }, ["slug", "name"]),
+    run: (a) => S.createProject(a.slug, a.name, a.description ?? "", a.group ?? "", a.due_date),
   },
   {
     name: "update_project", title: "Update project", annotations: W,
-    description: "Rename a project, change its one-line description, or set the group (umbrella) it belongs to. Empty group = none. The slug stays.",
-    inputSchema: obj({ slug: str("Project slug"), name: str("New display name"), description: str("New one line"), group: str("Umbrella / Claude app Project; empty to clear") }, ["slug"]),
-    run: (a) => S.updateProject(a.slug, { name: a.name, description: a.description, group: a.group }),
+    description: "Rename a project, change its one-line description, set the group (umbrella) it belongs to, or its deadline (due_date). Empty group = none. The slug stays.",
+    inputSchema: obj({ slug: str("Project slug"), name: str("New display name"), description: str("New one line"), group: str("Umbrella / Claude app Project; empty to clear"), due_date: str('Project deadline, a day: YYYY-MM-DD. "" removes it. Give every open task estimate_days so densho can plan.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }) }, ["slug"]),
+    run: (a) => S.updateProject(a.slug, { name: a.name, description: a.description, group: a.group, due_date: a.due_date }),
   },
   {
     name: "request_project_deletion", title: "Ask to delete a project", annotations: W,
@@ -98,7 +99,7 @@ const tools: Tool[] = [
     inputSchema: obj({
       project, title: str("Short imperative title"), body: str("Details, acceptance criteria, links"),
       priority: int("0–3", { minimum: 0, maximum: 3 }), tags: strArr("Free tags"),
-      depends_on: intArr("Task ids this waits on"), status: str("Initial status (default todo)", { enum: S.STATUSES }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }), source, full,
+      depends_on: intArr("Task ids this waits on"), status: str("Initial status (default todo)", { enum: S.STATUSES }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }), estimate_days: { type: "number", minimum: 0, maximum: 250, description: "Your estimate: work days (Mon–Fri) this task takes, halves allowed (0.5, 1, 3…). 0 removes it. densho plans the project from these." }, source, full,
     }, ["project", "title", "source"]),
     run: ({ full: f, ...a }) => { const t = S.createTask(a); return f ? S.getTask(t.id) : S.compactTask(t.id); },
   },
@@ -110,7 +111,7 @@ const tools: Tool[] = [
       properties: {
         key: str("Your own short id for this item, so other items in the same call can depend on it"),
         title: str("Short imperative title"), body: str("Details"), priority: int("0–3", { minimum: 0, maximum: 3 }),
-        tags: strArr("Free tags"), status: str("Initial status (default todo)", { enum: S.STATUSES }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }),
+        tags: strArr("Free tags"), status: str("Initial status (default todo)", { enum: S.STATUSES }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }), estimate_days: { type: "number", minimum: 0, maximum: 250, description: "Your estimate: work days (Mon–Fri) this task takes, halves allowed (0.5, 1, 3…). 0 removes it. densho plans the project from these." },
         depends_on: intArr("Ids of existing tasks this waits on"), depends_on_keys: strArr("Keys of items in this call this waits on"),
       },
     } }, source }, ["project", "tasks", "source"]),
@@ -121,7 +122,7 @@ const tools: Tool[] = [
     description: "Change any field of a task. Status changes are logged automatically; add note to say why. Replacing tags or depends_on replaces the whole list.",
     inputSchema: obj({
       id: int("Task id"), title: str("New title"), body: str("New body (replaces)"),
-      status: str("New status", { enum: S.STATUSES }), priority: int("0–3", { minimum: 0, maximum: 3 }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }),
+      status: str("New status", { enum: S.STATUSES }), priority: int("0–3", { minimum: 0, maximum: 3 }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }), estimate_days: { type: "number", minimum: 0, maximum: 250, description: "Your estimate: work days (Mon–Fri) this task takes, halves allowed (0.5, 1, 3…). 0 removes it. densho plans the project from these." },
       tags: strArr("Replace tags"), depends_on: intArr("Replace dependencies"),
       note: str("Short note appended to the task history"), source, full,
     }, ["id", "source"]),
@@ -173,6 +174,10 @@ function validate(schema: Schema, args: any): string | null {
       if (!Number.isInteger(v)) return `"${k}" must be an integer`;
       if (typeof p.minimum === "number" && (v as number) < p.minimum) return `"${k}" must be ≥ ${p.minimum}`;
       if (typeof p.maximum === "number" && (v as number) > p.maximum) return `"${k}" must be ≤ ${p.maximum}`;
+    } else if (p.type === "number") {
+      if (typeof v !== "number" || !Number.isFinite(v)) return `"${k}" must be a number`;
+      if (typeof p.minimum === "number" && v < p.minimum) return `"${k}" must be ≥ ${p.minimum}`;
+      if (typeof p.maximum === "number" && v > p.maximum) return `"${k}" must be ≤ ${p.maximum}`;
     } else if (p.type === "boolean") {
       if (typeof v !== "boolean") return `"${k}" must be true or false`;
     } else if (p.type === "array" && (p.items as Schema).type === "object") {

@@ -132,6 +132,8 @@ const migrations: string[] = [
   `,
   // 6: deadlines. A date only (YYYY-MM-DD), no time; null = none.
   `ALTER TABLE tasks ADD COLUMN due_date TEXT;`,
+  // 7: a project's deadline, and how many work days a task takes (Claude's estimate), for the plan
+  `ALTER TABLE projects ADD COLUMN due_date TEXT; ALTER TABLE tasks ADD COLUMN estimate_days REAL;`,
 ];
 
 db.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at INTEGER NOT NULL)");

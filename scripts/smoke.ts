@@ -182,6 +182,23 @@ check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.
   for (const t of [a, b, late, c]) await call("update_task", { id: t.id, status: "dropped", source: "chat", note: "smoke test only" });
 }
 {
+  // the plan: a project deadline + estimates → whether it fits, the critical path, dates per task
+  await call("create_project", { slug: "plan-demo", name: "plan demo", due_date: "2099-12-31" });
+  const x = (await call("create_task", { project: "plan-demo", title: "first", estimate_days: 3, source: "chat" })).json;
+  const y = (await call("create_task", { project: "plan-demo", title: "second", estimate_days: 2, depends_on: [x.id], source: "chat" })).json;
+  await call("create_task", { project: "plan-demo", title: "side", source: "chat" });
+  let pc = (await call("get_context", { project: "plan-demo" })).json;
+  check("plan: fits a far deadline", pc?.plan?.fits === true);
+  check("plan: critical path first → second", pc?.plan?.critical_path?.[0]?.startsWith(`#${x.id}`) && pc.plan.critical_path.some((c: string) => c.startsWith(`#${y.id}`)));
+  check("plan: missing estimate reported", pc?.plan?.missing_estimates?.length === 1);
+  check("plan: tasks get start/finish dates", !!pc?.tasks?.ready?.[0]?.plan?.finish_by);
+  const d = new Date(Date.now() + 86400000); const tomorrow = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  await call("update_project", { slug: "plan-demo", due_date: tomorrow });
+  pc = (await call("get_context", { project: "plan-demo" })).json;
+  check("plan: a deadline too close is late", pc?.plan?.fits === false && /^late/.test(pc.plan.verdict));
+  check("estimate must be sane", (await call("update_task", { id: x.id, estimate_days: 999, source: "chat" })).isError === true);
+}
+{
   // deleting: an AI can only ask; an API token cannot delete; the project stays until a person deletes it in the app
   const q = (await call("request_project_deletion", { project: "demo-site", reason: "smoke test", source: "chat" })).json;
   check("AI can ask to delete a project", q?.requested === true && q?.contents?.tasks > 0);

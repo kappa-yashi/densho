@@ -171,6 +171,9 @@ Give it another local port (e.g. `8081`) and another tailnet HTTPS port (e.g. `8
 ## Deadlines
 Tasks can have a `due_date` (YYYY-MM-DD, a day only). `get_context` starts with `today`, the time zone and `deadlines`: overdue, the next 7 days, and conflicts (a task due before something it waits on). A task that another open task waits on inherits the earlier date (`needed_by`). Writes that create a conflict return `warnings`. Date changes go into the task's history. On a server set `TZ` in `.env` (e.g. `Europe/Athens`) so "today" is your day, not UTC's.
 
+## Project deadline and plan
+A project can have a `due_date` (`update_project`), and tasks an `estimate_days` (work days, halves allowed; Claude's estimate). densho plans back from the deadline, Monday to Friday, with independent tasks in parallel (critical path method): each open task gets `plan.start_by`, `plan.finish_by`, `plan.slack_days` and `plan.critical`, and `get_context.plan` says whether it fits (`verdict`, `spare_work_days`), the critical path and which tasks miss an estimate (they count as 1 day until Claude fills them in). With a deadline, a task's `due` is the plan's finish-by when that is earlier than its own date. Estimate changes go into the task's history.
+
 ## Deleting a project
 In the app: *edit project → Delete project…*, confirm twice (the second time by typing the project's id). Only a person signed in to the app can delete, never an API token. Claude and other AI tools can only ask (`request_project_deletion`); the project then shows a red bar with *Delete…* / *Keep it*. Before deleting, densho writes the whole project to `deleted/<slug>-<time>.json` next to its database; bring it back with `densho restore-project <file>` (server: `docker compose run --rm densho bun run cli restore-project /data/deleted/<file>`).
 

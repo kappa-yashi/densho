@@ -97,6 +97,7 @@
   --t-del-text: max(15px, calc(13.3594px + 0.06409vw)); /* Σβήσιμο: κείμενο και λίστα στο παράθυρο επιβεβαίωσης */
   --t-del-step: max(12px, calc(10.6875px + 0.05127vw)); /* Σβήσιμο: «Step 1 of 2» στο παράθυρο επιβεβαίωσης */
   --t-due-info: max(14px, calc(12.4688px + 0.05981vw)); /* Λήξη: γραμμή κάτω από την ημερομηνία στο task (αργεί / χρειάζεται για #N / προειδοποίηση) */
+  --t-plan-bar: max(14px, calc(12.4688px + 0.05981vw)); /* Πλάνο: η μπάρα με προθεσμία project / προλαβαίνεις ή αργείς / critical path */
   --t-help-tab: max(14px, calc(12.4688px + 0.05981vw)); /* Help: καρτέλες guide / keys / about και EN / ΕΛ */
   --t-help-h2: max(18px, calc(16.0313px + 0.07690vw)); /* Help: τίτλος ενότητας στον οδηγό και στο about */
   --t-help-text: max(15px, calc(13.3594px + 0.06409vw)); /* Help: κείμενο του οδηγού και του about */
@@ -530,3 +531,18 @@ button.danger:disabled { opacity: .45; cursor: not-allowed; }
 .gn.late { box-shadow: 0 0 0 2px var(--s-blocked); }
 .gn .chip.due { padding: 0 .3rem; }
 @media (max-width: 640px) { .row-due { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- the plan bar: project deadline, fits or late, critical path, missing estimates ---------- */
+.plan-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin: .6rem 1rem 0; padding: .5rem 1rem; border: 1px solid var(--line); border-left: 4px solid var(--dim); font-size: var(--t-plan-bar); }
+.plan-bar[hidden] { display: none; }
+.plan-bar.ok { border-left-color: var(--s-closed); }
+.plan-bar.late { border-left-color: var(--s-blocked); }
+.plan-bar .pb-head { color: var(--text); }
+.plan-bar .pb-verdict { color: var(--dim); }
+.plan-bar .pb-verdict.ok { color: var(--s-closed); }
+.plan-bar .pb-verdict.late { color: var(--s-blocked); }
+.plan-bar .pb-crit { color: var(--primary); }
+.plan-bar .pb-miss { color: var(--s-waiting); }
+.plan-bar .pb-missed { color: var(--s-blocked); }
+.row-due { grid-template-columns: 2fr 1fr 1fr; }
+@media (max-width: 640px) { .row-due { grid-template-columns: 1fr 1fr; } .row-due > div:first-child { grid-column: span 2; } }
