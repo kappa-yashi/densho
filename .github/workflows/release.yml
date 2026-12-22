@@ -4,6 +4,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Make or complete the release of this existing tag (e.g. v0.5.0). Empty: build only."
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -51,10 +56,11 @@ jobs:
         include:
           - { os: ubuntu-22.04, triple: x86_64-unknown-linux-gnu }
           - { os: windows-latest, triple: x86_64-pc-windows-msvc }
-          # Mac runners are free for public repos only; while the repo is private they may never start,
-          # so the Mac tray apps are optional and a release goes out without them
-          - { os: macos-latest, triple: aarch64-apple-darwin, optional: true }
-          - { os: macos-latest, triple: x86_64-apple-darwin, optional: true }
+          # both Mac apps are built on the Intel Mac runners: GitHub's Apple Silicon runners are often out of
+          # capacity (jobs wait 15 minutes, then are cancelled); an Intel Mac cross-builds the Apple Silicon app.
+          # Still optional, so a release never waits on a Mac. macos-15-intel is supported until August 2027.
+          - { os: macos-15-intel, triple: aarch64-apple-darwin, optional: true }
+          - { os: macos-15-intel, triple: x86_64-apple-darwin, optional: true }
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.optional == true }}
     timeout-minutes: 45
@@ -86,15 +92,23 @@ jobs:
 
   release:
     needs: [build, tray]
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' }}
+    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
       - run: |
           cd out && rm -f SHA256SUMS*.txt && sha256sum * > SHA256SUMS.txt && ls -la
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" out/* --repo "${{ github.repository }}" --title "densho ${{ github.ref_name }}" --generate-notes --draft
+      - name: create the draft release, or add the files to it if it exists (a rerun after a Mac build)
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --verify-tag --title "densho $TAG" --generate-notes --draft
+          fi
