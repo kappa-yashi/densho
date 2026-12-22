@@ -29,6 +29,9 @@ like the PolyForm terms.
 
 Where these additional terms and the PolyForm terms both apply, you must follow both.
 
+Third-party parts keep their own licences: the JetBrains Mono font in `ui/fonts/`
+is under the SIL Open Font License 1.1 (`ui/fonts/OFL.txt`), not these terms.
+
 ---
 
 # PolyForm Noncommercial License 1.0.0

@@ -22,7 +22,7 @@ app.use("*", async (c, next) => {
   c.header("X-Frame-Options", "DENY");
   if (config.publicUrl.startsWith("https://")) c.header("Strict-Transport-Security", "max-age=31536000");
   c.header("Content-Security-Policy",
-    `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; ` +
+    `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; ` +
     `manifest-src 'self'; worker-src 'self'; form-action 'self' ${formTargets}; frame-ancestors 'none'; base-uri 'none'`);
 });
 

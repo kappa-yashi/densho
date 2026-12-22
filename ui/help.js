@@ -148,7 +148,7 @@ The full licence is LICENSE.md in the repository: https://github.com/kappa-yashi
 
 ## Built with
 
-Bun, Hono and SQLite; Tauri for the desktop app; the Model Context Protocol (MCP). Thank you to their makers.`,
+Bun, Hono and SQLite; Tauri for the desktop app; the Model Context Protocol (MCP). Font: JetBrains Mono, SIL Open Font License 1.1 (/ui/fonts/OFL.txt). Thank you to their makers.`,
 
   el: `## densho 伝書
 
@@ -168,5 +168,5 @@ Bun, Hono and SQLite; Tauri for the desktop app; the Model Context Protocol (MCP
 
 ## Φτιαγμένο με
 
-Bun, Hono και SQLite· Tauri για το desktop app· το Model Context Protocol (MCP). Ευχαριστούμε τους δημιουργούς τους.`,
+Bun, Hono και SQLite· Tauri για το desktop app· το Model Context Protocol (MCP). Γραμματοσειρά: JetBrains Mono, SIL Open Font License 1.1 (/ui/fonts/OFL.txt). Ευχαριστούμε τους δημιουργούς τους.`,
 };
