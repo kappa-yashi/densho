@@ -101,8 +101,14 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.TAG }}", sparse-checkout: dist-assets, path: src }
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
+      - name: README.txt for the downloads (dist-assets/README.txt with the version filled in)
+        run: |
+          V="${TAG#v}"
+          if [ -f src/dist-assets/README.txt ]; then sed "s/{{V}}/$V/g" src/dist-assets/README.txt > out/README.txt; fi
       - run: |
           cd out && rm -f SHA256SUMS*.txt && sha256sum * > SHA256SUMS.txt && ls -la
       - name: create the draft release, or add the files to it if it exists (a rerun after a Mac build)
