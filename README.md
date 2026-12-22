@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/densho-logomark-logotype-white.svg">
+    <img src="brand/densho-logomark-logotype-black.svg" alt="densho" width="260">
+  </picture>
+</p>
+
 # densho 伝書
 
 **A shared task list and handoff log for Claude chat, Claude Code and you, on your own computer or your own server.**
