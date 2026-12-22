@@ -84,6 +84,10 @@
   --t-th-text: max(14px, calc(12.4688px + 0.05981vw)); /* Theme editor: έλεγχος αντίθεσης, σημείωση, μήνυμα */
   --t-th-h: max(13px, calc(11.5781px + 0.05554vw)); /* Theme editor: τίτλος «saved themes» */
   --t-th-item: max(15px, calc(13.3594px + 0.06409vw)); /* Theme editor: όνομα αποθηκευμένου theme */
+  --t-help-tab: max(14px, calc(12.4688px + 0.05981vw)); /* Help: καρτέλες guide / keys / about και EN / ΕΛ */
+  --t-help-h2: max(18px, calc(16.0313px + 0.07690vw)); /* Help: τίτλος ενότητας στον οδηγό και στο about */
+  --t-help-text: max(15px, calc(13.3594px + 0.06409vw)); /* Help: κείμενο του οδηγού και του about */
+  --t-help-ver: max(13px, calc(11.5781px + 0.05554vw)); /* Help: έκδοση στο τέλος του about */
   --t-pal-k: max(13px, calc(11.5781px + 0.05554vw)); /* Palette: υπόδειξη — δεξιά σε κάθε γραμμή */
   --t-keys: max(15px, calc(13.3594px + 0.06409vw)); /* Πλήκτρα — βοήθεια ? */
   --t-toast: max(14px, calc(12.4688px + 0.05981vw)); /* Toast — μήνυμα κάτω στο κέντρο */
@@ -462,3 +466,20 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
 .th-sw i { width: 14px; height: 18px; }
 .th-use { font-size: var(--t-th-item); flex: 1; text-align: left; }
 .th-empty { font-size: var(--t-th-text); color: var(--dim); }
+
+/* ---------- help: guide / keys / about ---------- */
+.help { width: min(46rem, calc(100vw - 1.5rem)); }
+.help .dlg-head { flex-wrap: wrap; gap: .4rem .8rem; }
+.help-tabs, .help-lang { display: inline-flex; gap: 2px; }
+.help-tabs { margin-left: auto; }
+.help-tabs button, .help-lang button { font-size: var(--t-help-tab); padding: .25rem .6rem; border: 1px solid transparent; }
+.help-tabs button[aria-selected="true"], .help-lang button[aria-pressed="true"] { border-color: var(--primary); color: var(--text); }
+.help-body { max-height: min(70vh, 46rem); overflow: auto; overscroll-behavior: contain; padding-right: .3rem; }
+.help-body h2 { font-size: var(--t-help-h2); color: var(--warm); margin: 1.2rem 0 .4rem; }
+.help-body h2:first-child { margin-top: .4rem; }
+.help-body p, .help-body li { font-size: var(--t-help-text); line-height: 1.6; }
+.help-body ul { padding-left: 1.2rem; margin: .3rem 0 .6rem; }
+.help-body code { font-size: 1em; color: var(--link); }
+.help-body a { color: var(--link); }
+.help-ver { font-size: var(--t-help-ver); color: var(--dim); margin-top: 1.2rem; }
+@media (max-width: 640px) { .help-tabs { margin-left: 0; } .help-body { max-height: 66vh; } }

@@ -1,0 +1,172 @@
+// In-app guide, English and Greek (rendered with md.js). Keep both in step when something changes.
+export const GUIDE = {
+  en: `## What densho is
+
+densho (伝書, "written transmission") is a shared notebook for your projects that you and Claude both read and write: Claude chat, Claude Code, and you in this app. A new chat or Claude Code session asks densho where things stand and goes on from there, so you don't explain it all again.
+
+Each project keeps:
+- **tasks**, with what each one waits on (dependencies);
+- a **handoff**: one text, "where we are", in versions, so no chat overwrites another's;
+- **decisions**: what was chosen and why;
+- **sessions**: what each Claude session did, with its commits.
+
+## The views
+
+- **board**: columns by status. On a phone the columns fold: tap one to open it.
+- **list**: every task in a table; filter by status or words.
+- **graph**: tasks and decisions as nodes, arrows for "waits on". *flow* lays them out in the order the work has to happen, *cloud* groups them freely. Tap a node to see what it waits on and what it unlocks; tap again to open it. **▸ N** = how many open tasks finishing it would unlock. The *critical path* is the longest chain of open tasks: it decides when the project is done. Show one project, its group, or everything.
+- **handoff**: the "where we are" text, with its versions.
+- **activity**: everything that changed, newest first.
+- **decisions**: the project's decisions.
+
+## Statuses and colours
+
+The colours are the same in every theme, so they always mean the same thing.
+- **to do** (blue): nothing open before it; it can start now.
+- **waiting** (orange): it waits on another task that is not done yet.
+- **doing** (purple): someone is on it.
+- **blocked** (red): stuck on something outside the tasks.
+- **closed** (green): done. **dropped** (grey): not going to happen.
+
+To do and waiting are the same stored state ("todo"); densho shows which one it is from the dependencies.
+
+## Finding things
+
+- **search** (key **s**): a task number (\`107\`, \`#107\`, \`#107 #112\`) shows that task first, then the tasks that wait on it or mention it; words search titles, text and tags in every project. *graph* on a result opens it in the graph.
+- **command palette** (key **/**): every action, project and theme by name.
+
+## Projects and groups
+
+Projects can belong to a **group**, for example the Claude Project they live in. *groups* in the projects panel moves projects between groups and renames them; *edit project* changes one project. The graph can show a whole group.
+
+## Themes
+
+19 ready-made themes, and **edit theme** to make your own: start from any theme, change the 11 colours, and densho checks that the text stays readable (WCAG AA). Your themes are kept on the server, so every device has them. *export / import .json* uses the same file as the kappayashi.page theme editor.
+
+## Claude
+
+Claude reaches densho through **MCP**. In a chat or session, ask for what you want ("show me the open tasks in densho", "add a task…", "what is #107 waiting on?").
+- **Claude Code** also gets each project's context at the start of a session and logs its commits at the end (hooks). In each repo add a file \`.densho\` with one line: \`project=<slug>\`.
+- **Claude Desktop and Claude Code** connect with one button on the setup page (desktop app), or \`densho connect\`.
+
+## Other AI tools (extra)
+
+densho is made for Claude. Other tools that speak MCP can use it too, under their own name: ChatGPT desktop / Codex, Cursor, Gemini CLI, VS Code (Copilot), Windsurf. Connect them on the setup page or with \`densho connect <tool>\`, and put the densho note in the repo's AGENTS.md (\`densho agents-md <slug>\`), because they don't get the project context by themselves.
+
+## Desktop app
+
+- It runs on your computer and stays in the **tray**: closing the window keeps it running; *Quit densho* in the tray stops it; *Start with the computer* is a tick there.
+- The **setup page** (opens the first time; later from the tray or the palette): connect Claude, pick a folder for **daily backups** (the last 14 days are kept), add example projects.
+- **Your other devices**: optional. Shares this densho over your Tailscale network with a password and a token, so your other computers and your phone's browser can use it. Nothing becomes public.
+- Chats on claude.ai in the browser and in the Claude phone app can't reach a densho on your computer or your Tailscale network.
+
+## Your data
+
+Everything is in one SQLite file on your computer or your server: \`densho where\` shows the folder. \`densho backup <file.db>\` makes a copy at any time; \`densho restore <file.db>\` puts one back (quit densho first). No accounts, no tracking, no cloud.`,
+
+  el: `## Τι είναι το densho
+
+Το densho (伝書, «γραπτή παράδοση») είναι ένα κοινό σημειωματάριο για τα projects σου, που το διαβάζετε και το γράφετε εσύ και ο Claude: τα chat του Claude, το Claude Code κι εσύ σε αυτό το app. Ένα νέο chat ή session του Claude Code ρωτάει το densho πού βρίσκονται τα πράγματα και συνεχίζει από εκεί, χωρίς να τα εξηγείς ξανά.
+
+Κάθε project κρατάει:
+- **tasks**, με το τι περιμένει το καθένα (εξαρτήσεις)·
+- ένα **handoff**: ένα κείμενο «πού είμαστε», σε εκδόσεις, ώστε κανένα chat να μη σβήνει ό,τι έγραψε άλλο·
+- **αποφάσεις**: τι διαλέξαμε και γιατί·
+- **συνεδρίες**: τι έκανε κάθε session του Claude, με τα commits του.
+
+## Οι προβολές
+
+- **board**: στήλες ανά κατάσταση. Στο κινητό οι στήλες κλείνουν: πατάς μία για να ανοίξει.
+- **list**: όλα τα tasks σε πίνακα, με φίλτρο κατάστασης ή λέξεων.
+- **graph**: τα tasks και οι αποφάσεις ως κόμβοι, με βέλη για το «περιμένει». Το *flow* τα βάζει με τη σειρά που πρέπει να γίνουν, το *cloud* τα αφήνει να ομαδοποιηθούν ελεύθερα. Πατάς έναν κόμβο για να δεις τι περιμένει και τι ξεκλειδώνει· πατάς ξανά για να ανοίξει. **▸ N** = πόσα ανοιχτά tasks ξεκλειδώνει αν τελειώσει. Το *critical path* είναι η μεγαλύτερη αλυσίδα ανοιχτών tasks: αυτή καθορίζει πότε τελειώνει το project. Δείχνει ένα project, την ομάδα του ή τα πάντα.
+- **handoff**: το κείμενο «πού είμαστε», με τις εκδόσεις του.
+- **activity**: ό,τι άλλαξε, το νεότερο πρώτο.
+- **decisions**: οι αποφάσεις του project.
+
+## Καταστάσεις και χρώματα
+
+Τα χρώματα είναι ίδια σε κάθε theme, για να σημαίνουν πάντα το ίδιο.
+- **to do** (μπλε): δεν περιμένει τίποτα ανοιχτό· μπορεί να ξεκινήσει τώρα.
+- **waiting** (πορτοκαλί): περιμένει άλλο task που δεν έχει τελειώσει.
+- **doing** (μωβ): το δουλεύει κάποιος.
+- **blocked** (κόκκινο): κόλλησε σε κάτι έξω από τα tasks.
+- **closed** (πράσινο): τελείωσε. **dropped** (γκρι): δεν θα γίνει.
+
+Το to do και το waiting αποθηκεύονται με τον ίδιο τρόπο («todo»)· το densho δείχνει ποιο είναι από τις εξαρτήσεις.
+
+## Εύρεση
+
+- **search** (πλήκτρο **s**): με αριθμό task (\`107\`, \`#107\`, \`#107 #112\`) δείχνει πρώτα αυτό και μετά όσα το περιμένουν ή το αναφέρουν· με λέξεις ψάχνει τίτλους, κείμενο και tags σε όλα τα projects. Το *graph* σε ένα αποτέλεσμα το ανοίγει στον γράφο.
+- **command palette** (πλήκτρο **/**): κάθε ενέργεια, project και theme με το όνομά του.
+
+## Projects και ομάδες
+
+Ένα project μπορεί να ανήκει σε **ομάδα**, π.χ. το Project του Claude όπου ζει. Το *groups* στο πλαϊνό μετακινεί projects ανάμεσα σε ομάδες και τις μετονομάζει· το *edit project* αλλάζει ένα project. Το graph μπορεί να δείξει ολόκληρη ομάδα.
+
+## Themes
+
+19 έτοιμα themes, και το **edit theme** για να φτιάξεις δικό σου: ξεκινάς από οποιοδήποτε, αλλάζεις τα 11 χρώματα, και το densho ελέγχει ότι το κείμενο διαβάζεται (WCAG AA). Τα δικά σου themes μένουν στον server, οπότε τα έχει κάθε συσκευή. Το *export / import .json* χρησιμοποιεί το ίδιο αρχείο με τον theme editor του kappayashi.page.
+
+## Claude
+
+Ο Claude φτάνει στο densho μέσω **MCP**. Σε ένα chat ή session ζητάς ό,τι θες («δείξε μου τα ανοιχτά tasks στο densho», «πρόσθεσε ένα task…», «τι περιμένει το #107;»).
+- Το **Claude Code** παίρνει επιπλέον την κατάσταση του project στην αρχή κάθε session και καταγράφει τα commits του στο τέλος (hooks). Σε κάθε repo βάζεις ένα αρχείο \`.densho\` με μία γραμμή: \`project=<slug>\`.
+- Το **Claude Desktop και το Claude Code** συνδέονται με ένα κουμπί στη σελίδα setup (desktop app), ή με \`densho connect\`.
+
+## Άλλα AI (έξτρα)
+
+Το densho είναι φτιαγμένο για τον Claude. Και άλλα εργαλεία που μιλάνε MCP μπορούν να το χρησιμοποιούν, με το δικό τους όνομα: ChatGPT desktop / Codex, Cursor, Gemini CLI, VS Code (Copilot), Windsurf. Τα συνδέεις στη σελίδα setup ή με \`densho connect <εργαλείο>\`, και βάζεις τη σημείωση του densho στο AGENTS.md του repo (\`densho agents-md <slug>\`), γιατί δεν παίρνουν μόνα τους την κατάσταση του project.
+
+## Desktop app
+
+- Τρέχει στον υπολογιστή σου και μένει στο **tray**: αν κλείσεις το παράθυρο συνεχίζει να τρέχει· το *Quit densho* στο tray το σταματάει· το *Start with the computer* είναι ένα τικ εκεί.
+- Η **σελίδα setup** (ανοίγει την πρώτη φορά· μετά από το tray ή το palette): σύνδεση του Claude, φάκελος για **ημερήσιο backup** (κρατάει 14 μέρες), παραδείγματα projects.
+- **Your other devices**: προαιρετικό. Μοιράζεται αυτό το densho στο δίκτυο Tailscale σου με κωδικό και token, ώστε οι άλλοι υπολογιστές σου και ο browser του κινητού να το χρησιμοποιούν. Τίποτα δεν γίνεται δημόσιο.
+- Τα chat στο claude.ai στον browser και στο app του Claude στο κινητό δεν φτάνουν σε densho που τρέχει στον υπολογιστή σου ή στο Tailscale σου.
+
+## Τα δεδομένα σου
+
+Όλα είναι σε ένα αρχείο SQLite στον υπολογιστή ή στον server σου: το \`densho where\` δείχνει τον φάκελο. Το \`densho backup <file.db>\` κάνει αντίγραφο οποιαδήποτε στιγμή· το \`densho restore <file.db>\` το επαναφέρει (κλείσε πρώτα το densho). Χωρίς λογαριασμούς, χωρίς tracking, χωρίς cloud.`,
+};
+
+export const ABOUT = {
+  en: `## densho 伝書
+
+**by kappa.yashi** — a project of the [kappa.yashi](https://www.kappayashi.page/) underground fanzine.
+
+Made for Claude: Claude chat and Claude Code share it with you.
+
+## Licence
+
+Free to use, change and share for noncommercial purposes, under the PolyForm Noncommercial License 1.0.0 with additional terms:
+- **credit**: keep "densho by kappa.yashi" with a link to https://www.kappayashi.page/ where users see it;
+- **no rebranding**: not under another name or brand, and not as your own work, without written permission;
+- **share what you add**: a changed version you distribute is free for everyone, with its source, under the same terms;
+- **no selling**: anything commercial needs a separate licence from kappa.yashi.
+
+The full licence is LICENSE.md in the repository: https://github.com/kappa-yashi/densho
+
+## Built with
+
+Bun, Hono and SQLite; Tauri for the desktop app; the Model Context Protocol (MCP). Thank you to their makers.`,
+
+  el: `## densho 伝書
+
+**από τον kappa.yashi** — ένα project του underground fanzine [kappa.yashi](https://www.kappayashi.page/).
+
+Φτιαγμένο για τον Claude: τα chat του Claude και το Claude Code το μοιράζονται μαζί σου.
+
+## Άδεια
+
+Ελεύθερο για μη εμπορική χρήση, αλλαγές και διανομή, με την PolyForm Noncommercial License 1.0.0 και επιπλέον όρους:
+- **αναφορά**: «densho by kappa.yashi» με link στο https://www.kappayashi.page/ εκεί που το βλέπουν οι χρήστες·
+- **όχι rebranding**: όχι με άλλο όνομα ή brand, ούτε ως δική σου δουλειά, χωρίς γραπτή άδεια·
+- **ό,τι προσθέτεις, για όλους**: μια αλλαγμένη έκδοση που διανέμεις μένει δωρεάν για όλους, με τον κώδικά της και τους ίδιους όρους·
+- **όχι πώληση**: για οτιδήποτε εμπορικό χρειάζεται ξεχωριστή άδεια από τον kappa.yashi.
+
+Ο πλήρης όρος είναι το LICENSE.md στο repository: https://github.com/kappa-yashi/densho
+
+## Φτιαγμένο με
+
+Bun, Hono και SQLite· Tauri για το desktop app· το Model Context Protocol (MCP). Ευχαριστούμε τους δημιουργούς τους.`,
+};

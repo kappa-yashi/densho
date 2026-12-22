@@ -1,6 +1,7 @@
 // densho web UI — no framework, no build step. Strict CSP: no inline script/style; dynamic values via CSSOM.
 import { md } from "/ui/md.js";
 import { renderGraph } from "/ui/graph.js";
+import { GUIDE, ABOUT } from "/ui/help.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -647,6 +648,8 @@ function baseCommands() {
     { label: "edit project (name, group)", k: "", run: () => openProject(state.slug) },
     { label: "groups: move projects, rename", k: "", run: openGroups },
     ...(state.local ? [{ label: "setup: connect Claude, backups, starter data", k: "", run: openSetup }] : []),
+    { label: "help: how densho works (guide)", k: "", run: () => openHelp("guide") },
+    { label: "about densho: credits, licence", k: "", run: () => openHelp("about") },
     ...[...new Set(state.projects.map((p) => p.group).filter(Boolean))].map((g) => ({ label: `graph: group ${g}`, k: "", run: () => { state.graphScope = "group"; store.set("densho:graph-scope", "group"); const p = state.projects.find((x) => x.group === g); if (p) go(p.slug, "graph"); } })),
     ...VIEWS.map((v) => ({ label: `view: ${v}`, k: "v", run: () => go(state.slug, v) })),
     ...state.projects.map((p) => ({ label: `go: ${p.name}`, k: `${p.open_tasks} open`, run: () => go(p.slug) })),
@@ -747,7 +750,7 @@ document.addEventListener("keydown", (e) => {
   const k = e.key;
   const idx = state.projects.findIndex((p) => p.slug === state.slug);
   const actions = {
-    "/": openPalette, s: openSearch, "?": () => $("#help").showModal(), p: toggleSide, n: () => openTask(null), t: nextTheme, r: () => refresh().then(() => toast("refreshed")),
+    "/": openPalette, s: openSearch, "?": () => openHelp("keys"), p: toggleSide, n: () => openTask(null), t: nextTheme, r: () => refresh().then(() => toast("refreshed")),
     v: () => go(state.slug, VIEWS[(VIEWS.indexOf(state.view) + 1) % VIEWS.length]),
     "[": () => idx > 0 && go(state.projects[idx - 1].slug), "]": () => idx < state.projects.length - 1 && go(state.projects[idx + 1].slug),
     h: () => moveFocus(-1, 0), l: () => moveFocus(1, 0), j: () => moveFocus(0, 1), k: () => moveFocus(0, -1),
@@ -763,7 +766,21 @@ document.addEventListener("keydown", (e) => {
 
 // ---------- misc chrome ----------
 $("#theme-btn").addEventListener("click", () => { openPalette(); palInput.value = "theme"; filterPalette(); });
-$("#help-btn").addEventListener("click", () => $("#help").showModal());
+$("#help-btn").addEventListener("click", () => openHelp("guide"));
+
+// ---------- help: guide, keys, about (English / Greek) ----------
+let helpLang = store.get("densho:help-lang", /^el\b/i.test(navigator.language) ? "el" : "en");
+let helpTab = "guide";
+function paintHelp() {
+  $("#help-guide").innerHTML = md(GUIDE[helpLang]);
+  $("#help-about").innerHTML = md(ABOUT[helpLang]) + `<p class="help-ver">version ${state.version ?? ""}</p>`;
+  for (const b of $$("#help [data-tab]")) { b.setAttribute("aria-selected", String(b.dataset.tab === helpTab)); $(`#help-${b.dataset.tab}`).hidden = b.dataset.tab !== helpTab; }
+  for (const b of $$("#help [data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === helpLang));
+  $("#help-lang-note")?.remove();
+}
+function openHelp(tab = "guide") { helpTab = tab; paintHelp(); if (!$("#help").open) $("#help").showModal(); $(`#help-${helpTab}`).scrollTop = 0; }
+for (const b of $$("#help [data-tab]")) b.addEventListener("click", () => { helpTab = b.dataset.tab; paintHelp(); });
+for (const b of $$("#help [data-lang]")) b.addEventListener("click", () => { helpLang = b.dataset.lang; store.set("densho:help-lang", helpLang); paintHelp(); });
 $("#new-task").addEventListener("click", () => openTask(null));
 // Projects panel: overlay on phones/tablets, a column on desktop that opens and closes (remembered).
 const mobile = () => matchMedia("(max-width: 900px)").matches;
@@ -792,6 +809,7 @@ async function boot() {
   let me;
   try { me = await api("/me"); } catch { return; }
   state.local = !!me.local;
+  state.version = me.version;
   await loadCustomThemes();
   const wantSetup = location.hash === "#setup";
   if (wantSetup) history.replaceState(null, "", location.pathname);

@@ -189,4 +189,14 @@ DENSHO_TEST_PASSWORD=test-password-123 node scripts/ui-test.mjs
 ```
 
 ## Licence
-MIT. A kappa.yashi lab project.
+
+densho is made by **kappa.yashi**, a project of the [kappa.yashi](https://www.kappayashi.page/) underground fanzine.
+
+Free to use, change and share for noncommercial purposes: [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) **with additional terms** (see [LICENSE.md](LICENSE.md)):
+
+- **credit** — keep "densho by kappa.yashi" with a link to https://www.kappayashi.page/ where users see it;
+- **no rebranding** — not under another name or brand, and not as your own work, without written permission;
+- **share what you add** — a changed version you distribute is free for everyone, with its source, under the same terms;
+- **no selling** — anything commercial needs a separate licence from kappa.yashi.
+
+**Ελληνικά:** ελεύθερο για μη εμπορική χρήση, αλλαγές και διανομή. Με αναφορά «densho by kappa.yashi» και link στο https://www.kappayashi.page/, χωρίς αλλαγή ονόματος ή brand και χωρίς να το παρουσιάζεις ως δικό σου χωρίς γραπτή άδεια, ό,τι προσθέτεις και διανέμεις μένει δωρεάν για όλους με τον κώδικά του και τους ίδιους όρους, και χωρίς πώληση. Ο πλήρης όρος είναι το [LICENSE.md](LICENSE.md).

@@ -55,7 +55,7 @@ for (const name of want) {
     author: { name: "kappa.yashi", url: "https://www.kappayashi.page" },
     repository: { type: "git", url: "https://github.com/kappa-yashi/densho" },
     homepage: "https://github.com/kappa-yashi/densho",
-    license: "MIT",
+    license: "PolyForm-Noncommercial-1.0.0 with additional terms (see LICENSE.md)",
     icon: "icon.png",
     server: {
       type: "binary",

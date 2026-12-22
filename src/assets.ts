@@ -4,6 +4,7 @@ import appCss from "../ui/app.css" with { type: "file" };
 import appJs from "../ui/app.js" with { type: "file" };
 import graphJs from "../ui/graph.js" with { type: "file" };
 import mdJs from "../ui/md.js" with { type: "file" };
+import helpJs from "../ui/help.js" with { type: "file" };
 import indexHtml from "../ui/index.html" with { type: "file" };
 import manifest from "../ui/manifest.webmanifest" with { type: "file" };
 import swJs from "../ui/sw.js" with { type: "file" };
@@ -28,6 +29,7 @@ export const ASSETS: Record<string, string> = {
   "/ui/app.js": appJs,
   "/ui/graph.js": graphJs,
   "/ui/md.js": mdJs,
+  "/ui/help.js": helpJs,
   "/ui/sw.js": swJs,
   "/ui/manifest.webmanifest": manifest,
   "/ui/icon-32.png": icon32,

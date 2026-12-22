@@ -21,7 +21,7 @@
     <footer class="side-foot">
       <button type="button" class="ghost small" id="theme-btn" title="Theme (t)">theme</button>
       <button type="button" class="ghost small" id="themer-btn" title="Make your own theme">edit theme</button>
-      <button type="button" class="ghost small" id="help-btn" title="Keys (?)">? keys</button>
+      <button type="button" class="ghost small" id="help-btn" title="How densho works, keys, credits (?)">? help</button>
       <button type="button" class="ghost small" id="logout">logout</button>
     </footer>
   </aside>
@@ -129,9 +129,18 @@
   <div id="setup-body"></div>
 </dialog>
 
-<dialog id="help" class="dlg">
-  <header class="dlg-head"><span>Keys</span><button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
-  <dl class="keys">
+<dialog id="help" class="dlg help" aria-labelledby="help-h">
+  <header class="dlg-head"><span id="help-h">densho</span>
+    <span class="help-tabs" role="tablist" aria-label="Help">
+      <button type="button" class="ghost" role="tab" data-tab="guide">guide</button>
+      <button type="button" class="ghost" role="tab" data-tab="keys">keys</button>
+      <button type="button" class="ghost" role="tab" data-tab="about">about</button>
+    </span>
+    <span class="help-lang" role="group" aria-label="Language"><button type="button" class="ghost" data-lang="en">EN</button><button type="button" class="ghost" data-lang="el">ΕΛ</button></span>
+    <button type="button" class="ghost x" data-close aria-label="Close">✕</button></header>
+  <div class="help-body" id="help-guide" role="tabpanel"></div>
+  <div class="help-body" id="help-keys" role="tabpanel" hidden>
+    <dl class="keys">
     <dt>s</dt><dd>search tasks by number or words</dd>
     <dt>/</dt><dd>command palette</dd>
     <dt>h j k l</dt><dd>move between columns / cards</dd>
@@ -146,6 +155,8 @@
     <dt>r</dt><dd>refresh</dd>
     <dt>?</dt><dd>this help</dd>
   </dl>
+  </div>
+  <div class="help-body" id="help-about" role="tabpanel" hidden></div>
 </dialog>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
