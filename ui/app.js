@@ -767,6 +767,7 @@ document.addEventListener("keydown", (e) => {
 // ---------- misc chrome ----------
 $("#theme-btn").addEventListener("click", () => { openPalette(); palInput.value = "theme"; filterPalette(); });
 $("#help-btn").addEventListener("click", () => openHelp("guide"));
+$("#setup-btn").addEventListener("click", () => openSetup());
 
 // ---------- help: guide, keys, about (English / Greek) ----------
 let helpLang = store.get("densho:help-lang", /^el\b/i.test(navigator.language) ? "el" : "en");
@@ -809,6 +810,7 @@ async function boot() {
   let me;
   try { me = await api("/me"); } catch { return; }
   state.local = !!me.local;
+  $("#setup-btn").hidden = !state.local; // the setup page exists only in the desktop app / program
   state.version = me.version;
   await loadCustomThemes();
   const wantSetup = location.hash === "#setup";
@@ -855,7 +857,7 @@ async function openSetup(pre) {
     const backOff = s.backup.dir ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.backup, async () => { await api("/local/backup", { method: "POST", body: { dir: "" } }); return "daily backups off"; }) }, "turn off") : null;
     const sampleBtn = h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.sample, async () => { const r = await api("/local/sample", { method: "POST" }); await loadProjects(); renderChrome(); await route(); return r.report.join("\n") || "already there"; }) }, "Add two example projects");
     $("#setup-body").replaceChildren(...[
-      h("p", { class: "setup-intro" }, "densho runs on this computer. Connect Claude so chats and Claude Code can read and write it. Everything here can be done again later from the / palette (setup)."),
+      h("p", { class: "setup-intro" }, "densho runs on this computer. Connect Claude so chats and Claude Code can read and write it. You can come back here any time: the setup button in the side panel, the tray menu (Connect Claude, backups…) or / then setup."),
       h("section", { class: "setup-sec" }, h("h3", {}, "Claude Code"), codeState,
         h("p", {}, "Adds densho as an MCP server for all your projects, plus two hooks: the project's context at the start of each session, and its commits at the end. In each repo that belongs to a project, add a file ", h("code", {}, ".densho"), " with one line: ", h("code", {}, "project=<slug>"), "."),
         h("div", { class: "setup-acts" }, codeBtn, codeRep), logs.code),

@@ -56,7 +56,7 @@ densho is made for Claude. Other tools that speak MCP can use it too, under thei
 ## Desktop app
 
 - It runs on your computer and stays in the **tray**: closing the window keeps it running; *Quit densho* in the tray stops it; *Start with the computer* is a tick there.
-- The **setup page** (opens the first time; later from the tray or the palette): connect Claude, pick a folder for **daily backups** (the last 14 days are kept), add example projects.
+- The **setup page** (opens the first time; later from the **setup** button in the side panel, the tray or the palette): connect Claude, pick a folder for **daily backups** (the last 14 days are kept), add example projects.
 - **Your other devices**: optional. Shares this densho over your Tailscale network with a password and a token, so your other computers and your phone's browser can use it. Nothing becomes public.
 - Chats on claude.ai in the browser and in the Claude phone app can't reach a densho on your computer or your Tailscale network.
 
@@ -120,7 +120,7 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 ## Desktop app
 
 - Τρέχει στον υπολογιστή σου και μένει στο **tray**: αν κλείσεις το παράθυρο συνεχίζει να τρέχει· το *Quit densho* στο tray το σταματάει· το *Start with the computer* είναι ένα τικ εκεί.
-- Η **σελίδα setup** (ανοίγει την πρώτη φορά· μετά από το tray ή το palette): σύνδεση του Claude, φάκελος για **ημερήσιο backup** (κρατάει 14 μέρες), παραδείγματα projects.
+- Η **σελίδα setup** (ανοίγει την πρώτη φορά· μετά από το κουμπί **setup** στο πλαϊνό, το tray ή το palette): σύνδεση του Claude, φάκελος για **ημερήσιο backup** (κρατάει 14 μέρες), παραδείγματα projects.
 - **Your other devices**: προαιρετικό. Μοιράζεται αυτό το densho στο δίκτυο Tailscale σου με κωδικό και token, ώστε οι άλλοι υπολογιστές σου και ο browser του κινητού να το χρησιμοποιούν. Τίποτα δεν γίνεται δημόσιο.
 - Τα chat στο claude.ai στον browser και στο app του Claude στο κινητό δεν φτάνουν σε densho που τρέχει στον υπολογιστή σου ή στο Tailscale σου.
 
