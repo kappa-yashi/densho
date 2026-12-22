@@ -199,6 +199,8 @@ Free to use, change and share for noncommercial purposes: [PolyForm Noncommercia
 - **share what you add** — a changed version you distribute is free for everyone, with its source, under the same terms;
 - **no selling** — anything commercial needs a separate licence from kappa.yashi.
 
+The densho logo (`brand/`: logomark, logotype, both) is kappa.yashi's and is not licensed for other uses (term 5).
+
 The bundled font, JetBrains Mono (`ui/fonts/`), keeps its own licence: SIL Open Font License 1.1 (`ui/fonts/OFL.txt`).
 
 **Ελληνικά:** ελεύθερο για μη εμπορική χρήση, αλλαγές και διανομή. Με αναφορά «densho by kappa.yashi» και link στο https://www.kappayashi.page/, χωρίς αλλαγή ονόματος ή brand και χωρίς να το παρουσιάζεις ως δικό σου χωρίς γραπτή άδεια, ό,τι προσθέτεις και διανέμεις μένει δωρεάν για όλους με τον κώδικά του και τους ίδιους όρους, και χωρίς πώληση. Ο πλήρης όρος είναι το [LICENSE.md](LICENSE.md).

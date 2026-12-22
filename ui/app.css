@@ -20,6 +20,8 @@
   font-size: max(16px, calc(14.2500px + 0.06836vw)); /* root: the rem unit, follows the same law above 2K */
   --t-body: max(15px, calc(13.3594px + 0.06409vw)); /* Κείμενο (βάση) — ό,τι δεν έχει δικό του ρόλο: κείμενα, κελιά, feed */
   --t-brand-kanji: max(22px, calc(19.5938px + 0.09399vw)); /* Λογότυπο 伝書 — πάνω αριστερά στο sidebar και στο login */
+  --t-logo-mark: max(42px, calc(37.4063px + 0.17944vw)); /* Λογότυπο: ύψος του σήματος (ρολό) πάνω από το μενού */
+  --t-logo-type: max(13px, calc(11.5781px + 0.05554vw)); /* Λογότυπο: ύψος της λέξης DENSHO δίπλα στο σήμα */
   --t-brand-word: max(12px, calc(10.6875px + 0.05127vw)); /* Λέξη densho — δίπλα στο 伝書 */
   --t-project: max(15px, calc(13.3594px + 0.06409vw)); /* Όνομα project — λίστα projects στο sidebar */
   --t-project-n: max(13px, calc(11.5781px + 0.05554vw)); /* Πλήθος ανοιχτών — αριθμός δίπλα σε κάθε project */
@@ -129,6 +131,9 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .side { border-right: 1px solid var(--line); background: var(--bg2); display: flex; flex-direction: column; min-height: 0; }
 .brand { display: flex; gap: .55rem; align-items: baseline; padding: .9rem 1rem .7rem; color: var(--primary); }
 .brand .kanji { font-size: var(--t-brand-kanji); }
+.brand-logo { align-items: center; gap: .7rem; }
+.brand-logo .logo-mark { height: var(--t-logo-mark); width: auto; color: var(--primary); flex: none; }
+.brand-logo .logo-type { height: var(--t-logo-type); width: auto; color: var(--text); flex: none; }
 .brand .word { letter-spacing: .25em; text-transform: uppercase; font-size: var(--t-brand-word); color: var(--dim); }
 .projects { flex: 1; overflow: auto; padding: .2rem 0; }
 .projects a { font-size: var(--t-project); display: flex; justify-content: space-between; gap: .5rem; padding: .32rem 1rem; color: var(--text); text-decoration: none; border-left: 2px solid transparent; }
