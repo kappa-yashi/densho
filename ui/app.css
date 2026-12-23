@@ -549,3 +549,8 @@ button.danger:disabled { opacity: .45; cursor: not-allowed; }
 .row-cal { display: grid; grid-template-columns: 1fr 2fr; gap: .6rem; }
 .row-cal textarea { min-height: 2.6rem; }
 @media (max-width: 640px) { .row-cal { grid-template-columns: 1fr; } }
+
+/* ---------- long words (ids, paths, URLs with no spaces) break inside their box instead of running out of it ---------- */
+body { overflow-wrap: break-word; }
+.decision, .card, .feed, #task-notes, .tasks td, .gn, .del-bar, .plan-bar, .due-info, #search-list, .prose { overflow-wrap: anywhere; }
+.card, .card-t, .gn, .gn-t, .decision .t, .decision .b { min-width: 0; }

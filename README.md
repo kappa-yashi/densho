@@ -205,6 +205,9 @@ DENSHO_TEST_PASSWORD=test-password-123 bun run smoke        # auth + every MCP t
 DENSHO_TEST_PASSWORD=test-password-123 node scripts/ui-test.mjs
 ```
 
+## Versions
+densho uses MAJOR.MINOR.PATCH. PATCH (0.5.**2**): fixes only. MINOR (0.**6**.0): new features or database changes (migrations). MAJOR (**1**.0.0): when densho is stable, or a change breaks something older. While the version starts with 0, densho is still taking shape. The number goes up in the same change that adds the feature or fix.
+
 ## Licence
 
 densho is made by **kappa.yashi**, a project of the [kappa.yashi](https://www.kappayashi.page/) underground fanzine.
