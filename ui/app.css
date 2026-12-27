@@ -554,3 +554,114 @@ button.danger:disabled { opacity: .45; cursor: not-allowed; }
 body { overflow-wrap: break-word; }
 .decision, .card, .feed, #task-notes, .tasks td, .gn, .del-bar, .plan-bar, .due-info, #search-list, .prose { overflow-wrap: anywhere; }
 .card, .card-t, .gn, .gn-t, .decision .t, .decision .b { min-width: 0; }
+
+/* ================= Softimage|XSI shapes (theme "Softimage XSI"; colours come from the theme) =================
+   Three greys of depth, one hard pixel of relief (light top-left, dark bottom-right, never blurred),
+   a dark outline round things, dark wells for every input, the render tree's 24px grid, full round corners. */
+[data-shape="xsi"] {
+  --xsi-outline: #2e2e2e; --xsi-well: #2e2e2e; --xsi-on-well: #e6e4e3; --xsi-on-well-dim: #afadad;
+  --xsi-hover: #918e8d; --xsi-pop: #b0acab; --xsi-paper: #c4c0bf; --xsi-grid: #82807f;
+  --xsi-up: inset 1px 1px 0 #d8d6d5, inset -1px -1px 0 #5e5c5b;
+  --xsi-down: inset 1px 1px 0 #5e5c5b, inset -1px -1px 0 #d8d6d5;
+  /* status colours as XSI node colours; text on them stays dark */
+  --s-ready: #729ec0; --s-waiting: #d49b54; --s-doing: #9a7bb0; --s-blocked: #b8685a; --s-closed: #7ca86b; --s-dropped: #bab6b5;
+  --on-primary: #161515;
+}
+[data-shape="xsi"] body { background: linear-gradient(var(--xsi-grid) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--xsi-grid) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg); }
+[data-shape="xsi"] :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+[data-shape="xsi"] * { scrollbar-color: #5e5c5b transparent; }
+
+/* bars and the side panel */
+[data-shape="xsi"] .side { background: var(--panel); border-right: 1px solid var(--xsi-outline); box-shadow: var(--xsi-up); }
+[data-shape="xsi"] .top { background: var(--panel); border-bottom: 1px solid var(--xsi-outline); box-shadow: var(--xsi-up); }
+[data-shape="xsi"] .side-foot { border-top-color: var(--line); }
+[data-shape="xsi"] .projects a { border-left: 0; border-radius: 999px; margin: 1px .5rem; padding-left: .9rem; padding-right: .9rem; }
+[data-shape="xsi"] .projects a:hover { background: var(--xsi-hover); }
+[data-shape="xsi"] .projects a[aria-current="page"] { background: var(--primary); color: var(--text); box-shadow: var(--xsi-down); }
+[data-shape="xsi"] .brand-logo .logo-mark { color: #b8685a; }
+
+/* controls: pills, raised; pressed or chosen = sunk */
+[data-shape="xsi"] button:not(.col-head) { background: var(--raise); border: 1px solid var(--xsi-outline); border-radius: 999px; box-shadow: var(--xsi-up); padding: .35rem .95rem; }
+[data-shape="xsi"] button:not(.col-head):hover { background: var(--xsi-hover); border-color: var(--xsi-outline); }
+[data-shape="xsi"] button:not(.col-head):is(:active, [aria-pressed="true"], [aria-selected="true"]) { box-shadow: var(--xsi-down); background: var(--primary); color: var(--text); }
+[data-shape="xsi"] button.primary { background: var(--primary); color: var(--text); }
+[data-shape="xsi"] button.primary:hover { filter: none; background: #6690b0; }
+[data-shape="xsi"] button.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--text); }
+[data-shape="xsi"] button.ghost:hover { background: var(--raise); border-color: var(--xsi-outline); box-shadow: var(--xsi-up); }
+[data-shape="xsi"] button.small { padding: .2rem .7rem; }
+[data-shape="xsi"] button.danger { background: var(--raise); color: #573631; border-color: var(--xsi-outline); }
+[data-shape="xsi"] button.danger:hover:not(:disabled) { background: #b8685a; color: var(--text); }
+[data-shape="xsi"] button:disabled { opacity: .5; }
+[data-shape="xsi"] .views a { border-radius: 999px; padding: .25rem .8rem; color: var(--text); }
+[data-shape="xsi"] .views a:hover { background: var(--xsi-hover); }
+[data-shape="xsi"] .views a[aria-current="page"] { background: var(--primary); border-color: var(--xsi-outline); box-shadow: var(--xsi-down); }
+
+/* wells: every place to type is dark with light text */
+[data-shape="xsi"] :is(input, select, textarea) { background: var(--xsi-well); color: var(--xsi-on-well); border: 1px solid var(--xsi-outline); box-shadow: var(--xsi-down); border-radius: 999px; padding-left: .9rem; padding-right: .9rem; color-scheme: dark; }
+[data-shape="xsi"] textarea { border-radius: 20px; }
+[data-shape="xsi"] :is(input, textarea)::placeholder { color: var(--xsi-on-well-dim); opacity: 1; }
+[data-shape="xsi"] input[type="checkbox"], [data-shape="xsi"] input[type="radio"] { box-shadow: none; padding: 0; accent-color: var(--primary); }
+
+/* columns, cards, chips */
+[data-shape="xsi"] .col { background: var(--panel); border: 1px solid var(--xsi-outline); border-radius: 20px; box-shadow: var(--xsi-up); overflow: hidden; }
+[data-shape="xsi"] .col > h2 { color: var(--text); box-shadow: inset 0 -1px 0 var(--xsi-outline); }
+[data-shape="xsi"] .col-head:focus-visible { outline-color: var(--text); }
+[data-shape="xsi"] .card-t { background: var(--raise); border: 1px solid var(--xsi-outline); border-radius: 14px; box-shadow: var(--xsi-up); overflow: hidden; }
+[data-shape="xsi"] .card-t:hover { background: #c1bdbc; border-color: var(--xsi-outline); }
+[data-shape="xsi"] .card-t.focused { outline: 2px solid var(--link); outline-offset: 1px; border-color: var(--xsi-outline); }
+[data-shape="xsi"] .card-t::before { width: 6px; }
+[data-shape="xsi"] .card-t .meta, [data-shape="xsi"] .card-t .id { color: var(--dim); }
+[data-shape="xsi"] .chip { border-radius: 999px; background: var(--panel); border-color: var(--xsi-outline); color: var(--text); padding: 0 .5rem; }
+[data-shape="xsi"] .chip.prio { background: var(--primary); color: var(--text); }
+[data-shape="xsi"] .chip.prio.p1 { background: var(--raise); }
+[data-shape="xsi"] .chip.due.over { background: #b8685a; color: var(--text); border-color: var(--xsi-outline); }
+[data-shape="xsi"] .chip.due.soon { background: #d49b54; color: var(--text); border-color: var(--xsi-outline); }
+[data-shape="xsi"] .chip.due.inh { border-style: dashed; }
+[data-shape="xsi"] .st { border-radius: 999px; color: var(--text); padding: 0 .55rem; }
+
+/* panels and pop-ups */
+[data-shape="xsi"] dialog.dlg { background: var(--xsi-pop); border: 1px solid var(--xsi-outline); border-radius: 22px; box-shadow: var(--xsi-up); }
+[data-shape="xsi"] dialog.dlg::backdrop { background: color-mix(in srgb, #2e2e2e 45%, transparent); }
+[data-shape="xsi"] .handoff-bar { padding: .35rem .35rem .35rem 1rem; }
+[data-shape="xsi"] :is(.decision, .plan-bar, .del-bar, .add-decision, .setup-sec, .handoff-bar, .login form, .ginfo) { background: var(--panel); border: 1px solid var(--xsi-outline); border-radius: 20px; box-shadow: var(--xsi-up); }
+[data-shape="xsi"] .plan-bar, [data-shape="xsi"] .del-bar { border-left-width: 1px; }
+[data-shape="xsi"] .plan-bar.ok { background: color-mix(in srgb, #7ca86b 30%, var(--panel)); }
+[data-shape="xsi"] :is(.plan-bar.late, .del-bar) { background: color-mix(in srgb, #b8685a 30%, var(--panel)); }
+[data-shape="xsi"] .plan-bar :is(.pb-verdict, .pb-verdict.ok, .pb-verdict.late, .pb-crit, .pb-miss, .pb-missed) { color: var(--text); }
+[data-shape="xsi"] .toast { background: var(--xsi-pop); border: 1px solid var(--xsi-outline); border-radius: 999px; box-shadow: var(--xsi-up); padding: .5rem 1.1rem; }
+[data-shape="xsi"] .toast.bad { color: #573631; border-color: var(--xsi-outline); }
+[data-shape="xsi"] .due-info { color: #473d2a; }
+[data-shape="xsi"] .prose { background: var(--xsi-paper); border: 1px solid var(--xsi-outline); border-radius: 20px; box-shadow: var(--xsi-up); padding: 1.1rem 1.3rem; }
+[data-shape="xsi"] .prose :is(pre, code) { background: var(--xsi-well); color: var(--xsi-on-well); border-radius: 14px; }
+[data-shape="xsi"] .prose code { padding: 0 .35rem; border-radius: 999px; }
+[data-shape="xsi"] .prose pre code { padding: 0; border-radius: 0; }
+[data-shape="xsi"] .prose table { border-radius: 14px; }
+
+/* graph */
+[data-shape="xsi"] .gn { background: var(--raise); border-color: var(--xsi-outline); border-radius: 14px; box-shadow: var(--xsi-up); overflow: hidden; }
+[data-shape="xsi"] .gn.late { box-shadow: var(--xsi-up), 0 0 0 2px #b8685a; }
+[data-shape="xsi"] .gstage { border: 1px solid var(--xsi-outline); border-radius: 20px; box-shadow: var(--xsi-down); }
+[data-shape="xsi"] .gstage:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+[data-shape="xsi"] :is(.gn-st, .gn-u, .gn-await) { border-radius: 999px; }
+[data-shape="xsi"] .gn-await { border-color: var(--xsi-outline); background: #d49b54; color: var(--text); }
+[data-shape="xsi"] .gn.await { border-color: #d49b54; }
+[data-shape="xsi"] .gn.crit { box-shadow: var(--xsi-up), 0 0 0 2px #729ec0; }
+/* list table in a rounded panel; handoff */
+[data-shape="xsi"] table.tasks { background: var(--panel); border: 1px solid var(--xsi-outline); border-radius: 20px; box-shadow: var(--xsi-up); border-collapse: separate; border-spacing: 0; overflow: hidden; }
+[data-shape="xsi"] table.tasks th { color: var(--text); padding-top: .6rem; }
+[data-shape="xsi"] table.tasks tbody tr:last-child td { border-bottom: 0; }
+[data-shape="xsi"] table.tasks tbody tr:hover, [data-shape="xsi"] table.tasks tr.focused { background: var(--raise); }
+[data-shape="xsi"] table.tasks tr.focused td:first-child { box-shadow: inset 4px 0 #729ec0; }
+[data-shape="xsi"] .prose :is(h1, h2, h3, h4) { color: var(--text); }
+[data-shape="xsi"] .prose a { color: var(--link); }
+[data-shape="xsi"] .hist { border-left-color: var(--line); }
+[data-shape="xsi"] .hist h3 { color: var(--text); }
+[data-shape="xsi"] .hist button { color: var(--text); border: 0; box-shadow: none; background: transparent; border-radius: 14px; padding: .3rem .6rem; }
+[data-shape="xsi"] .hist button:hover { background: var(--xsi-hover); }
+[data-shape="xsi"] .hist button[aria-current="true"] { background: #729ec0; color: var(--text); border: 1px solid var(--xsi-outline); box-shadow: var(--xsi-down); }
+/* theme editor */
+[data-shape="xsi"] .th-contrast { color: #2e4a24; }
+[data-shape="xsi"] .th-contrast.warn { color: #573631; }
+[data-shape="xsi"] .th-import { background: var(--raise); border: 1px solid var(--xsi-outline); border-radius: 999px; box-shadow: var(--xsi-up); padding: .35rem .95rem; }
+[data-shape="xsi"] .th-import:hover { background: var(--xsi-hover); }
+[data-shape="xsi"] input[type="color"] { padding: 2px; border-radius: 999px; }

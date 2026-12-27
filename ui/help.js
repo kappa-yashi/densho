@@ -57,6 +57,8 @@ Projects can belong to a **group**, for example the Claude Project they live in.
 
 19 ready-made themes, and **edit theme** to make your own: start from any theme, change the 11 colours, and densho checks that the text stays readable (WCAG AA). Your themes are kept on the server, so every device has them. *export / import .json* uses the same file as the kappayashi.page theme editor.
 
+**Softimage XSI** brings its own shapes as well as colours: warm greys on a 24px grid, one pixel of relief, dark fields to type in, round corners. Its status colours are the same five, a little muted.
+
 ## Claude
 
 Claude reaches densho through **MCP**. In a chat or session, ask for what you want ("show me the open tasks in densho", "add a task…", "what is #107 waiting on?").
@@ -134,6 +136,8 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 ## Themes
 
 19 έτοιμα themes, και το **edit theme** για να φτιάξεις δικό σου: ξεκινάς από οποιοδήποτε, αλλάζεις τα 11 χρώματα, και το densho ελέγχει ότι το κείμενο διαβάζεται (WCAG AA). Τα δικά σου themes μένουν στον server, οπότε τα έχει κάθε συσκευή. Το *export / import .json* χρησιμοποιεί το ίδιο αρχείο με τον theme editor του kappayashi.page.
+
+Το **Softimage XSI** φέρνει και δικά του σχήματα, όχι μόνο χρώματα: ζεστά γκρι σε πλέγμα 24px, ένα pixel ανάγλυφο, σκούρα πεδία για γράψιμο, στρογγυλές γωνίες. Τα χρώματα κατάστασης είναι τα ίδια πέντε, λίγο πιο σβηστά.
 
 ## Claude
 

@@ -34,7 +34,7 @@ const THEMES = {
   "emerald": { name: "Emerald", bg: "#111111", bg2: "#0b0b0b", panel: "#0e0e0e", raise: "#2b2b2b", text: "#d3e1c1", dim: "#8b867b", line: "#35322d", primary: "#00a313", link: "#dd4646", warm: "#e18f4c", good: "#169a08", scheme: "dark" },
   "pine-forest": { name: "Pine Forest", bg: "#051f1c", bg2: "#040905", panel: "#051f1c", raise: "#0e3a34", text: "#ffffff", dim: "#00a5a8", line: "#1d9083", primary: "#008a7a", link: "#00f5d8", warm: "#179586", good: "#71bcb3", scheme: "dark" },
   "kachi": { name: "Kachi", bg: "#0b0d11", bg2: "#0b0d11", panel: "#0b0d11", raise: "#111419", text: "#ece6d6", dim: "#8f8a7e", line: "#1f2229", primary: "#d43125", link: "#ece6d6", warm: "#c9952e", good: "#4e9a73", scheme: "dark" },
-  "softimage": { name: "Softimage XSI", bg: "#aca8a7", bg2: "#b4b2b0", panel: "#bfbfbf", raise: "#729ec0", text: "#111111", dim: "#3e3e3e", line: "#617388", primary: "#335478", link: "#173a63", warm: "#27401e", good: "#1d4b15", scheme: "light" },
+  "softimage": { name: "Softimage XSI", bg: "#908e8d", bg2: "#989493", panel: "#aca8a7", raise: "#bab6b5", text: "#161515", dim: "#383534", line: "#787473", primary: "#729ec0", link: "#14335c", warm: "#473d2a", good: "#2e4a24", scheme: "light", shape: "xsi" },
 };
 
 const store = {
@@ -124,7 +124,9 @@ function applyTheme(name, preview) {
   const t = preview ?? THEMES[name] ?? THEMES.kappa;
   if (!preview) state.theme = THEMES[name] ? name : "kappa";
   const root = document.documentElement.style;
-  for (const [k, v] of Object.entries(t)) if (k !== "scheme" && k !== "name") root.setProperty(`--${k}`, v);
+  for (const [k, v] of Object.entries(t)) if (k !== "scheme" && k !== "name" && k !== "shape") root.setProperty(`--${k}`, v);
+  // a theme can bring its own shapes as well as colours (Softimage XSI: relief, round corners, dark wells, grid)
+  if (t.shape) document.documentElement.dataset.shape = t.shape; else delete document.documentElement.dataset.shape;
   root.setProperty("color-scheme", t.scheme);
   // text on primary-coloured buttons: black or white, whichever has more contrast (like the site's onPrimary)
   const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
@@ -152,7 +154,7 @@ function openThemer() {
   const base = $("#th-base");
   base.replaceChildren(...Object.entries(THEMES).map(([k, t]) => h("option", { value: k }, t.custom ? `${t.name} (yours)` : t.name)));
   base.value = state.theme;
-  const fromKey = (k) => { const t = THEMES[k] ?? THEMES.kappa; return { name: t.custom ? t.name : "", colors: Object.fromEntries(CKEYS.map((c) => [c, t[c]])) }; };
+  const fromKey = (k) => { const t = THEMES[k] ?? THEMES.kappa; return { name: t.custom ? t.name : "", colors: Object.fromEntries(CKEYS.map((c) => [c, t[c]])), shape: t.shape }; };
   th = fromKey(state.theme);
   $("#th-grid").replaceChildren(...CKEYS.map((k) => h("label", { class: "th-row" }, h("span", {}, CLABEL[k]),
     h("input", { type: "color", "data-k": k, "aria-label": CLABEL[k] }), h("code", { "data-h": k }, ""))));
@@ -165,7 +167,7 @@ const note = (m) => { $("#th-note").textContent = m; };
 function reflect() {
   for (const i of $$("#th-grid input")) { i.value = th.colors[i.dataset.k]; $(`#th-grid [data-h="${i.dataset.k}"]`).textContent = th.colors[i.dataset.k]; }
   $("#th-name").value = th.name;
-  applyTheme(null, { name: th.name || "preview", ...th.colors, scheme: lumOf(th.colors.bg) < 0.18 ? "dark" : "light" });
+  applyTheme(null, { name: th.name || "preview", ...th.colors, shape: th.shape, scheme: lumOf(th.colors.bg) < 0.18 ? "dark" : "light" });
   const bad = PAIRS.filter(([f, b, min]) => contrastOf(th.colors[f], th.colors[b]) < min).map(([f, b, min, where]) => `${where} ${contrastOf(th.colors[f], th.colors[b]).toFixed(1)}:1 (needs ${min})`);
   const el = $("#th-contrast");
   el.textContent = bad.length ? `Hard to read (below WCAG AA): ${bad.join(" · ")}` : "Contrast: every pair is readable (WCAG AA).";
@@ -192,7 +194,7 @@ $("#th-save").addEventListener("click", async () => {
     note(`saved "${t.name}" and switched to it`);
   } catch (e) { note(e.message); }
 });
-$("#th-revert").addEventListener("click", () => { const k = $("#th-base").value; const t = THEMES[k]; th = { name: t.custom ? t.name : th.name, colors: Object.fromEntries(CKEYS.map((c) => [c, t[c]])) }; reflect(); note("back to the start theme"); });
+$("#th-revert").addEventListener("click", () => { const k = $("#th-base").value; const t = THEMES[k]; th = { name: t.custom ? t.name : th.name, colors: Object.fromEntries(CKEYS.map((c) => [c, t[c]])), shape: t.shape }; reflect(); note("back to the start theme"); });
 $("#th-export").addEventListener("click", () => {
   const name = th.name.trim() || "my theme";
   // same file format as the kappayashi.page theme editor
