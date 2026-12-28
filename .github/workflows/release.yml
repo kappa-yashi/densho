@@ -98,7 +98,19 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run scripts/sidecar.ts ${{ matrix.triple }}
       - working-directory: desktop
-        run: npm ci && npx tauri build --target ${{ matrix.triple }}
+        shell: bash
+        # Mac: hdiutil sometimes can't eject the disk image it just made ("Resource busy"). Free it and try again; the compiled code is kept.
+        run: |
+          npm ci
+          tries=1; [ "$RUNNER_OS" = macOS ] && tries=3
+          for i in $(seq "$tries"); do
+            npx tauri build --target ${{ matrix.triple }} && exit 0
+            [ "$i" = "$tries" ] && exit 1
+            echo "::warning::tauri build failed (try $i of $tries), trying again"
+            for v in /Volumes/densho* /Volumes/dmg.*; do [ -d "$v" ] && hdiutil detach -force "$v" || true; done
+            rm -f src-tauri/target/${{ matrix.triple }}/release/bundle/macos/rw.*.dmg
+            sleep 20
+          done
       - name: collect installers
         shell: bash
         run: |
