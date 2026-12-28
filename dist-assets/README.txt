@@ -147,9 +147,10 @@ https://github.com/kappa-yashi/densho/issues
 
 ΚΑΝΟΝΕΣ (RULES)
 ---------------
-ΒΑΣΙΚΟΙ κανόνες (rules → «base rules»): πώς φέρεται ο Claude σε όλα
-τα projects. Το densho ξεκινάει με οκτώ, υπάρχουν και στα ελληνικά.
-Δεν τους παρακάμπτει τίποτα. Τους αλλάζεις μόνο εσύ, με το χέρι.
+BASE RULES: πώς φέρεται ο Claude. Κάθε project τους έχει και τους
+οκτώ ενεργούς από την αρχή. Κάθε κανόνας έχει διακόπτη και edit, για
+το κάθε project χωριστά, και τα χρησιμοποιείς μόνο εσύ, όχι ο Claude.
+Υπάρχουν και στα ελληνικά (κουμπί ΕΛ).
 
 Κάθε project έχει και δικούς του κανόνες: τι πρέπει να τηρεί πάντα εκεί
 ο Claude. Ο Claude μόνο προτείνει αλλαγές, με εξήγηση, υπέρ και κατά.
@@ -168,12 +169,12 @@ Claude, οπότε παλιώνουν. Βάζεις εκεί μία φορά έ�
   2. Στο densho → rules απάντησε στις προτάσεις και κοίτα ότι δεν
      λείπει τίποτα.
   3. Κράτα αντίγραφο από τα παλιά instructions. Μετά: rules →
-     «instructions for the Claude Project» → Copy, και το βάζεις στη
+     «Instructions for the Claude app» → Copy, και το βάζεις στη
      θέση τους.
   4. Σε νέο chat ρώτα «ποιοι είναι οι κανόνες του project;».
 
-Για όλα τα υπόλοιπα chat: rules → «base rules» → «instructions for
-the Claude app» → Copy, και το βάζεις στα Settings του Claude, στο
+Για όλα τα υπόλοιπα chat: rules → «Instructions for the Claude app»
+→ «all chats» → Copy, και το βάζεις στα Settings του Claude, στο
 πεδίο με τις οδηγίες σου. ΚΑΤΩ από ό,τι έχεις ήδη, όχι στη θέση του.
 
 ΕΝΗΜΕΡΩΣΗ ΣΕ ΝΕΑ ΕΚΔΟΣΗ
@@ -300,9 +301,9 @@ with a screenshot and a couple of words on what you did.
 
 RULES
 -----
-BASE rules (rules → "base rules"): how Claude behaves in every
-project. densho starts with eight. Nothing overrides them, and only
-you change them, by hand.
+BASE RULES: how Claude behaves. Every project has all eight on from
+the start. Each has a switch and an edit button, per project, and
+only you can use them, not Claude.
 
 Each project also has its own rules: what Claude must always follow there.
 Claude can only propose a change, with the reasons for and against;
@@ -320,12 +321,12 @@ Paste a short text there once, and it sends Claude to densho.
   2. In densho → rules, answer the proposals and check that nothing
      is missing.
   3. Keep a copy of the old instructions. Then: rules →
-     "instructions for the Claude Project" → Copy, and paste it in
+     "Instructions for the Claude app" → Copy, and paste it in
      their place.
   4. In a new chat ask "what are this project's rules?".
 
-For all your other chats: rules → "base rules" → "instructions for
-the Claude app" → Copy, and paste it in Claude's Settings, in the box
+For all your other chats: rules → "Instructions for the Claude app"
+→ "all chats" → Copy, and paste it in Claude's Settings, in the box
 with your instructions. BELOW what you already have, not in its place.
 
 UPDATING

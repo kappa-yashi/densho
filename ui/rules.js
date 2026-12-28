@@ -46,8 +46,8 @@ Never fill the gap from memory or old documents without telling me.
 
 When a rule is missing, wrong or outdated, call propose_rule_change and explain it to me here too: what it says now, what it would say, why, what is good and what is bad about it. Record decisions, tasks and the handoff in densho in the same session.`;
 
-export function renderRules({ data, project, own, scope, state, h, md, api, ago, srcName, toast, refresh, rerender }) {
-  const slug = project.slug, cur = data.rules, all = slug === "_base";
+export function renderRules({ data, project, state, h, md, api, ago, srcName, toast, refresh, rerender }) {
+  const slug = project.slug, cur = data.rules;
   const enc = encodeURIComponent(slug);
 
   const texts = (c) => {
@@ -124,7 +124,7 @@ export function renderRules({ data, project, own, scope, state, h, md, api, ago,
         old ? h("button", { type: "button", onclick: () => { state.rulesDraft = showing.body; state.rulesDraftBase = cur.version; state.rulesEdit = true; rerender(); } }, "Bring this back…") : null,
         h("button", { type: "button", title: "e", onclick: () => { state.rulesDraft = null; state.rulesEdit = true; state.rulesVersion = null; rerender(); } }, cur ? "Edit" : "Write")),
       showing?.body ? h("article", { class: "prose", html: md(showing.body) })
-        : h("p", { class: "rules-empty" }, all ? "No base rules yet. Use the ones densho suggests below, or write your own: they hold in every project." : "Rules are what Claude must always follow in this project: how to work, what never to touch, what to ask first. Write them here, or ask Claude: “read this project's instructions and documents and propose its rules in densho”. Claude proposes, you accept."),
+        : h("p", { class: "rules-empty" }, "What holds only in this project: how to work here, what never to touch, what to ask first. Write them here, or ask Claude: “read this project's instructions and documents and propose its rules in densho”. Claude proposes, you accept."),
     ];
   }
 
@@ -133,51 +133,78 @@ export function renderRules({ data, project, own, scope, state, h, md, api, ago,
     state.rulesVersion = v.version === cur?.version ? null : await api(`/rules/${enc}/${v.version}`); rerender();
   } }, `v${v.version} · ${srcName(v.source)} · ${ago(v.created_at)}`, v.title ? h("span", { class: "rv-title" }, v.title) : null)));
 
-  const tab = (is, label, n) => h("button", { type: "button", "aria-pressed": String(all === is), onclick: () => all !== is && !state.rulesEdit && scope(is) }, label, n ? h("span", { class: "rule-n" }, ` ? ${n}`) : null);
-  const tabs = h("div", { class: "rule-tabs", role: "group", "aria-label": "Which rules" }, tab(false, own.name, own.rule_changes_waiting), tab(true, "base rules"),
-    h("span", { class: "rc-meta" }, all ? "how Claude behaves in every project · nothing overrides them · only you change them, by hand" : "this project's own rules: they add to the base rules, never loosen them"));
-
-  // the base rules, readable from every project
-  const base = all ? null : h("details", { class: "rc-old" }, h("summary", {}, data.base?.body ? `base rules · hold here too (v${data.base.version})` : "base rules: none yet"),
-    data.base?.body ? h("article", { class: "prose", html: md(data.base.body) }) : h("p", { class: "ins-hint" }, "A few rules for how Claude behaves in every project, new ones too. Nothing overrides them."),
-    h("div", { class: "dlg-actions" }, h("button", { type: "button", onclick: () => scope(true) }, data.base?.body ? "Open" : "See the ones densho suggests")));
-
-  // the set densho suggests, in two languages; open while there are no base rules
-  const suggested = () => {
-    const lang = state.baseLang ?? (/^el\b/i.test(navigator.language) ? "el" : "en"), body = data.suggested[lang];
-    const use = async () => {
-      if (cur?.body && !confirm("This replaces the base rules in force. They stay in the versions list. Go on?")) return;
-      try { const r = await api("/rules/_base", { method: "PUT", body: { body, expected_version: cur?.version ?? 0 } }); toast(`base rules v${r.version} · they hold in every project from now on`); await refresh(); }
-      catch (e) { toast(e.message, true); }
+  // ---- 1. base rules: on in every project, a switch and an edit for the person only
+  const put = async (path, body, done) => { try { await api(path, { method: "PUT", body }); toast(done); await refresh(); return true; } catch (e) { toast(e.message, true); return false; } };
+  const on = data.base.rules.filter((r) => r.on).length;
+  const baseRow = (r) => {
+    const id = `br-${r.n}`;
+    const row = h("li", { class: `br${r.on ? "" : " off"}` });
+    const show = () => row.replaceChildren(
+      h("input", { type: "checkbox", role: "switch", class: "br-sw", id, checked: r.on, "aria-label": `Base rule ${r.n}`, onchange: async (e) => { if (!await put(`/base-rules/${enc}`, { n: r.n, on: e.target.checked }, `base rule ${r.n} ${e.target.checked ? "on" : "off"} in ${project.name}`)) e.target.checked = r.on; } }),
+      h("label", { class: "br-text", for: id }, h("span", { class: "br-n" }, `${r.n}. `), h("span", { html: md(r.text).replace(/^<p>|<\/p>\s*$/g, "") }), r.edited ? h("span", { class: "rc-meta" }, "  · changed by you") : null),
+      h("button", { type: "button", class: "ghost small", "aria-label": `Edit base rule ${r.n}`, onclick: edit }, "edit"));
+    const edit = () => {
+      const ta = h("textarea", { rows: "3", "aria-label": `Text of base rule ${r.n}` }); ta.value = r.text;
+      const save = async (text) => { row.classList.remove("br-edit"); if (!await put(`/base-rules/${enc}`, { n: r.n, text }, text ? `base rule ${r.n} saved for ${project.name}` : `base rule ${r.n}: densho's text again`)) edit(); };
+      row.classList.add("br-edit");
+      row.replaceChildren(h("div", { class: "br-form" }, ta, h("div", { class: "dlg-actions" },
+        h("button", { type: "button", class: "primary", onclick: () => save(ta.value) }, "Save"),
+        r.edited ? h("button", { type: "button", onclick: () => save("") }, "densho's text") : null,
+        h("button", { type: "button", class: "ghost", onclick: () => { row.classList.remove("br-edit"); show(); } }, "Cancel"))));
+      ta.focus();
     };
-    return h("details", { class: "rc-old starter", open: !cur?.body || state.baseLang ? true : null }, h("summary", {}, "the set densho suggests"),
-      h("p", { class: "ins-hint" }, "Eight short rules about behaviour. Use them as they are, or change them first. Keep them few: a short list is followed better than a long one."),
-      h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "primary", onclick: use }, "Use these"),
-        h("button", { type: "button", onclick: () => { state.rulesDraft = body; state.rulesDraftBase = cur?.version ?? 0; state.rulesEdit = true; state.rulesVersion = null; rerender(); } }, "Change them first…"),
-        ...["en", "el"].map((l) => h("button", { type: "button", class: "ghost", "aria-pressed": String(l === lang), onclick: () => { state.baseLang = l; rerender(); } }, l === "en" ? "EN" : "ΕΛ"))),
-      h("article", { class: "prose", html: md(body) }));
+    show();
+    return row;
   };
+  const lang = h("span", { class: "sec-lang", role: "group", "aria-label": "Language of the base rules" }, ["en", "el"].map((l) => h("button", { type: "button", class: "ghost small", "aria-pressed": String(l === data.base.lang),
+    onclick: () => l !== data.base.lang && put("/base-rules-lang", { lang: l }, l === "el" ? "βασικοί κανόνες στα ελληνικά" : "base rules in English") }, l === "en" ? "EN" : "ΕΛ")));
+  const head = (title, note, ...right) => h("header", { class: "sec-head" }, h("h2", {}, title), h("span", { class: "sec-note" }, note), ...right);
+  const baseSec = h("section", { class: "rsec", "aria-label": "Base Rules" },
+    head("Base Rules", `${on} of ${data.base.rules.length} on in this project`, lang),
+    h("p", { class: "ins-hint" }, "How Claude behaves. Every project starts with all of them on, and nothing in a chat overrides them. Only you can switch one off or change it, and only for this project. Claude can't."),
+    h("ol", { class: "br-list" }, data.base.rules.map(baseRow)));
 
-  const text = all ? APP_INSTRUCTIONS : instructionsFor(slug);
+  // ---- 2. the text that sends Claude here: densho's own, or the person's version of it
+  const forAll = state.insAll === true, own = forAll ? data.instructions.all : data.instructions.project, text = own || (forAll ? APP_INSTRUCTIONS : instructionsFor(slug));
   const pre = h("pre", { class: "ins-text", tabindex: "0" }, text);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); toast(all ? "copied · paste it in Claude: Settings, instructions for Claude" : "copied · paste it in the Claude Project's instructions"); }
+    try { await navigator.clipboard.writeText(text); toast(forAll ? "copied · paste it in Claude: Settings, your instructions for Claude" : "copied · paste it in the Claude Project's instructions"); }
     catch { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); toast("selected · press Ctrl+C to copy"); }
   };
-  return h("div", { class: "rules" }, tabs,
-    data.pending.length ? h("section", { class: "rc-list", "aria-label": "Waiting for your answer" }, data.pending.map(pending)) : null,
+  const slot = h("div", {});
+  const showIns = () => slot.replaceChildren(h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "primary", onclick: copy }, "Copy"), h("button", { type: "button", onclick: editIns }, "Edit"),
+    own ? h("span", { class: "rc-meta" }, "your version") : null), pre);
+  const editIns = () => {
+    const ta = h("textarea", { rows: "18", "aria-label": "Instructions" }); ta.value = text;
+    const save = async (t) => { slot.classList.remove("ins-edit"); if (!await put(`/instructions/${enc}`, { all: forAll, text: t }, t ? "saved · copy it again to Claude, it doesn't change there by itself" : "densho's text again")) { slot.classList.add("ins-edit"); } };
+    slot.classList.add("ins-edit");
+    slot.replaceChildren(ta, h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "primary", onclick: () => save(ta.value) }, "Save"),
+      own ? h("button", { type: "button", onclick: () => save("") }, "densho's text") : null,
+      h("button", { type: "button", class: "ghost", onclick: () => { slot.classList.remove("ins-edit"); showIns(); } }, "Cancel")));
+    ta.focus();
+  };
+  showIns();
+  const pick = (is, label) => h("button", { type: "button", "aria-pressed": String(forAll === is), onclick: () => { if (forAll !== is && !slot.classList.contains("ins-edit")) { state.insAll = is; rerender(); } } }, label);
+  const insSec = h("section", { class: "rsec", "aria-label": "Instructions for the Claude app" },
+    head("Instructions for the Claude app", own ? "your version" : "densho's text"),
+    h("div", { class: "rule-tabs" }, pick(false, "this project"), pick(true, "all chats")),
+    h("p", { class: "ins-hint" }, forAll
+      ? "For every chat, also outside a Claude Project. Paste it once in Claude: Settings → the box with your instructions for Claude. For Claude Code: the file ~/.claude/CLAUDE.md. Claude has one such box, so this text is one for all your projects."
+      : "Paste it once in this project's Claude Project, in its instructions (and in CLAUDE.md if the repo has one). It only sends Claude here, so it doesn't get old. Change it as you like, for this project only."),
+    forAll ? h("p", { class: "ins-warn" }, h("b", {}, "Do you already have text there? Add this below it, don't replace it. "), "What you have there is probably about how you like Claude to talk to you, and that still holds.")
+      : h("p", { class: "ins-warn" }, h("b", {}, "Does the Project already have instructions? Don't delete them yet. "), "First write in a chat there: “Read this project's instructions and propose its rules in densho.” Answer the proposals below, check that nothing is missing, keep a copy of the old text, and only then paste this in its place."),
+    slot);
+
+  // ---- 3. project rules: proposals to answer, the rules in force, versions, earlier answers
+  const n = data.pending.length;
+  const projSec = h("section", { class: "rsec", "aria-label": "Project Rules" },
+    head("Project Rules", n ? `${n} change${n === 1 ? "" : "s"} wait${n === 1 ? "s" : ""} for your answer` : "Claude proposes, you decide · or write them yourself"),
+    n ? h("div", { class: "rc-list" }, data.pending.map(pending)) : null,
     h("div", { class: "handoff" }, h("div", {}, main), hist),
-    all ? suggested() : base,
     data.answered.length ? h("details", { class: "rc-old" }, h("summary", {}, `earlier answers (${data.answered.length})`),
       data.answered.map((c) => h("details", { class: "rc-done" },
         h("summary", {}, h("span", { class: `rc-st ${c.status}` }, c.status === "accepted" ? `accepted · v${c.version}` : "refused"), ` ${c.title} `, h("span", { class: "rc-meta" }, ago(c.decided_at))),
-        texts(c), reasons(c), c.answer ? h("p", { class: "rc-asked" }, `You said: ${c.answer}`) : null))) : null,
-    all ? h("details", { class: "rc-old ins" }, h("summary", {}, "instructions for the Claude app (all chats)"),
-      h("p", { class: "ins-hint" }, "Paste this once in Claude: Settings → the box with your instructions for Claude. Every chat then knows about densho, also outside a Claude Project. For Claude Code the same text goes in the file ~/.claude/CLAUDE.md. A Claude Project works best with its own text too, because that one names the project: the other tab."),
-      h("p", { class: "ins-warn" }, h("b", {}, "Do you already have text there? Add this below it, don't replace it. "), "What you have there is probably about how you like Claude to talk to you, and that still holds."),
-      h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "primary", onclick: copy }, "Copy")), pre)
-    : h("details", { class: "rc-old ins" }, h("summary", {}, "instructions for the Claude Project"),
-      h("p", { class: "ins-hint" }, "Paste this once in the Claude Project's instructions (and in CLAUDE.md if the repo has one). It only points here, so it never gets old: the rules themselves live on this page."),
-      h("p", { class: "ins-warn" }, h("b", {}, "Does the Project already have instructions? Don't delete them yet. "), "First write in a chat there: “Read this project's instructions and propose its rules in densho.” Answer the proposals here, check that nothing is missing, keep a copy of the old text, and only then paste this in its place."),
-      h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "primary", onclick: copy }, "Copy")), pre));
+        texts(c), reasons(c), c.answer ? h("p", { class: "rc-asked" }, `You said: ${c.answer}`) : null))) : null);
+
+  return h("div", { class: "rules" }, baseSec, insSec, projSec);
 }

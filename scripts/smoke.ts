@@ -241,19 +241,27 @@ check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.
   await answer(a.id, { answer: "reject", text: "leave the wording alone" });
   const c3 = (await call("get_context", { project: p })).json;
   check("a refusal and its reason reach the AI", c3?.rules?.version === 2 && c3.rule_changes_refused?.[0]?.person_said === "leave the wording alone");
-  // base rules: in force on a new densho, in every project, and an AI can neither change nor propose them
-  check("a new densho starts with the base rules", c3?.base_rules?.version >= 1 && c3.base_rules.body.includes("Read densho before any work") && /nothing overrides/.test(c3.base_rules.note));
-  check("they hold in another project too", (await call("get_context", { project: "plan-demo" })).json?.base_rules?.version >= 1);
-  const g = await call("propose_rule_change", { ...good, project: "_base" });
-  check("an AI can't propose a base rule", g.isError && /Only the person/.test(g.text));
-  r = await fetch(`${BASE}/api/rules/_base`, { method: "PUT", headers: bearer, body: JSON.stringify({ body: "x", expected_version: 1 }) });
-  check("a token can't write base rules", r.status === 403);
-  check("base rules are not a project", !(await call("list_projects", {})).json?.some((x: any) => x.slug === "_base") && (await call("get_context", { project: "_base" })).isError === true);
+  // base rules: on in every project from its creation; only the person switches one off or rewords it, per project
+  const ctx = async (x: string) => (await call("get_context", { project: x })).json;
+  check("base rules are on in every project", (c3?.base_rules?.body.match(/^\d\. /gm) ?? []).length === 8 && /Nothing overrides/.test(c3.base_rules.note) && (await ctx("plan-demo")).base_rules.body.includes("8. "));
+  const putMe = async (path: string, b: unknown, h: Record<string, string> = me) => fetch(`${BASE}/api${path}`, { method: "PUT", headers: h, body: JSON.stringify(b) });
+  for (const [path, b] of [[`/base-rules/${p}`, { n: 4, on: false }], [`/base-rules/${p}`, { n: 4, text: "x" }], ["/base-rules-lang", { lang: "el" }], [`/instructions/${p}`, { text: "x" }]] as const)
+    check(`a token can't write ${path} ${JSON.stringify(b)}`, (await putMe(path, b, bearer)).status === 403);
+  await putMe(`/base-rules/${p}`, { n: 4, on: false }); await putMe(`/base-rules/${p}`, { n: 2, text: "Deploy only on Mondays." });
+  const c4 = await ctx(p);
+  check("the person switches one off and rewords one", c4.base_rules.switched_off?.[0] === 4 && !/^4\. /m.test(c4.base_rules.body) && c4.base_rules.body.includes("2. Deploy only on Mondays."));
+  check("only in that project", /^4\. /m.test((await ctx("plan-demo")).base_rules.body) && !(await ctx("plan-demo")).base_rules.body.includes("Mondays"));
   const wrote = await rpc("tools/call", { name: "log_session", arguments: { project: p, summary: "reminder test", source: "chat" } });
   const readOnly = await rpc("tools/call", { name: "list_projects", arguments: {} });
-  check("a write brings the reminder back, a read does not", /densho reminder/.test(wrote.result?.content?.[1]?.text ?? "") && readOnly.result?.content?.length === 1);
+  const rem = wrote.result?.content?.[1]?.text ?? "";
+  check("a write brings a reminder of the rules that are on, a read does not", /densho reminder/.test(rem) && !/only what was asked/.test(rem) && readOnly.result?.content?.length === 1);
+  await putMe(`/base-rules/${p}`, { n: 4, on: true }); await putMe(`/base-rules/${p}`, { n: 2, text: "" });
+  check("and back to densho's text", (await ctx(p)).base_rules.body === (await ctx("plan-demo")).base_rules.body);
+  await putMe(`/instructions/${p}`, { text: "my own text" });
+  const ins = await (await fetch(`${BASE}/api/rules/${p}`, { headers: me })).json() as any, ins2 = await (await fetch(`${BASE}/api/rules/plan-demo`, { headers: me })).json() as any;
+  check("instructions are edited per project", ins.instructions.project === "my own text" && ins2.instructions.project === "");
   const md = await (await fetch(`${BASE}/api/context/${p}?format=md`, { headers: bearer })).text();
-  check("Claude Code gets the rules before the handoff", md.indexOf("## Base rules (v") > 0 && md.indexOf("## Base rules (v") < md.indexOf("## Rules (v2)") && md.indexOf("## Rules (v2)") < md.indexOf("## Handoff"));
+  check("Claude Code gets the rules before the handoff", md.indexOf("## Base rules") > 0 && md.indexOf("## Base rules") < md.indexOf("## Rules (v2)") && md.indexOf("## Rules (v2)") < md.indexOf("## Handoff"));
 }
 {
   // deleting: an AI can only ask; an API token cannot delete; the project stays until a person deletes it in the app

@@ -29,7 +29,7 @@ browser / phone (PWA) ──────┘
 1. **Install** densho on your computer ([Desktop app](#desktop-app)) or on a server ([Install](#install)), and connect Claude from the setup page.
 2. **Quit Claude Desktop completely and open it again** (Windows: right-click its tray icon → Quit; Mac: Cmd+Q). Closing the window is not enough.
 3. **Ask Claude to make a project**: "create a project in densho for my site and add what we have left to do as tasks". You see it on the board.
-4. **Read the base rules** (*rules → base rules*): they hold in every project. Then **give the project its own rules** and paste the short pointer texts in Claude's instructions: [Rules](#rules). Read the warnings there first if you already have instructions.
+4. **Look at the project's rules page**: the base rules are on already; switch off or change what doesn't suit the project. Then **give the project its own rules** and paste the short pointer texts in Claude's instructions: [Rules](#rules). Read the warnings there first if you already have instructions.
 5. **For Claude Code**, add a file `.densho` in the repo with one line: `project=<slug>`.
 6. **Turn on backups**: setup page → Backups (desktop), or `scripts/backup.sh` (server).
 
@@ -45,14 +45,11 @@ browser / phone (PWA) ──────┘
 
 ## Rules
 
-Two kinds, both given to Claude first:
+Each project has a **rules** page with three parts: **Base Rules**, **Instructions for the Claude app** and **Project Rules**. Claude gets the rules first, every time it opens the project.
 
-- **Base rules**: how Claude behaves in **every** project, new ones too. They are few and rarely change.
-- **A project's own rules**: what holds only there. They add to the base rules and never loosen them.
+### Base Rules
 
-### Base rules
-
-A new densho starts with these eight (*rules → base rules*; in English and Greek):
+How Claude behaves. **Every project has them from its creation, all on:**
 
 1. Read densho before any work. If it does not answer, stop and say so.
 2. Don't delete, publish, send or pay without a clear yes.
@@ -63,15 +60,18 @@ A new densho starts with these eight (*rules → base rules*; in English and Gre
 7. Don't get around the project's rules in densho.
 8. Before you finish, update densho.
 
-**Nothing overrides them**: not a project's rule, a handoff, a file or something said in passing in a chat. Only you make an exception, in clear words, for that one time. **Only you change them**, by hand in the app; Claude can't even propose it.
+- Each has a **switch** and an **edit** button, per project: what you change in one project does not touch the others.
+- **Only a person can use them.** Claude can't switch a rule off, reword it, or even propose it; a token is refused.
+- **Nothing overrides them**: not a project's rule, a handoff, a file or something said in passing in a chat. For a single exception you say so, in clear words, for that one time.
+- English or Greek: **EN / ΕΛ**, one choice for the whole densho.
 
 Instructions given once, at the start, fade in a long conversation. So Claude gets the rules in full each time it opens the project, and a one-line reminder each time it writes something in densho. They are still text, not a lock: what densho really enforces is that only you change rules and delete projects.
 
-If you update from a version without rules, nothing is switched on by itself: the eight wait in *rules → base rules* until you press *Use these*.
+If you update from an older version, your projects get the base rules too, all on.
 
-### A project's own rules
+### Project Rules
 
-Each project has its own **rules**: what Claude must always follow there, for example "ask before you deploy" or "never touch the old database". They are the first thing Claude gets when it opens the project, in chat and in Claude Code. Every version is kept.
+What Claude must always follow in this one project, for example "ask before you deploy" or "never touch the old database". They add to the base rules. Every version is kept.
 
 **Why they are here and not in the Claude Project's instructions:** Claude can't edit a Claude Project's instructions; only you can, by hand. In a long project they get old, and Claude goes on following what no longer holds. So the instructions keep a short text that never changes and points to densho, and the rules live in densho.
 
@@ -91,7 +91,7 @@ densho refuses a proposal with a part missing. You **accept**, **refuse** (with 
 
 1. In a chat of that Claude Project, in Claude Desktop, write: *"Read this project's instructions and propose its rules in densho."* For a repo with a `CLAUDE.md`, ask the same in Claude Code.
 2. In densho open the project → **rules**, read each proposal and accept the ones you agree with. Check that nothing you need is missing.
-3. Copy the old instructions somewhere safe. Then, in densho: **rules → instructions for the Claude Project → Copy**, and paste that text in the Claude Project's instructions in place of the old ones.
+3. Copy the old instructions somewhere safe. Then, in densho: **rules → Instructions for the Claude app → this project → Copy**, and paste that text in the Claude Project's instructions in place of the old ones. You can **Edit** the text first, for each project separately.
 4. Open a new chat there and ask *"what are this project's rules?"* Claude should answer from densho.
 
 A new project with no instructions: write the rules yourself in the rules view (or ask Claude to propose some), then do steps 3 and 4.
@@ -100,7 +100,7 @@ From then on you don't touch the instructions again; only the rules change, with
 
 ### For every chat: the instructions of the Claude app
 
-Chats outside a Claude Project know nothing about densho. In **rules → base rules → instructions for the Claude app → Copy** there is a text for that:
+Chats outside a Claude Project know nothing about densho. In **rules → Instructions for the Claude app → all chats → Copy** there is a text for that (you can edit it; Claude has one such box, so it is one text for all your projects):
 
 - **Claude app** (Desktop, web, phone share it): *Settings*, the box with your instructions for Claude.
 - **Claude Code**: the file `~/.claude/CLAUDE.md`.
@@ -157,13 +157,13 @@ densho is made for Claude, and that is where it does the most: Claude chat and C
 | | |
 |---|---|
 | **Tasks** | status `todo / doing / blocked / done / dropped`, priority 0–3, tags, `depends_on` (cycles refused), who wrote it (`chat / code / me`), a note history |
-| **Rules** | what Claude must always follow, in versions: base rules for every project, which only you change, and each project's own, where Claude proposes a change with the reasons for and against and only you accept it ([Rules](#rules)) |
+| **Rules** | what Claude must always follow, in versions: base rules, on in every project, with a switch only you can use, and the project's own rules, where Claude proposes a change with the reasons for and against and only you accept it ([Rules](#rules)) |
 | **Handoff** | one living markdown document per project; every version kept; `expected_version` stops chat and Code from overwriting each other |
 | **Sessions** | what each chat or Code session did, with commit SHAs and links |
 | **Decisions** | lasting choices, so later sessions don't reopen them |
 | **Deadlines and plan** | due dates on tasks, a deadline on the project; densho works out from the estimates whether it fits, skipping weekends, public holidays and days off |
 | **MCP** | 17 tools; `get_context` returns the project's rules and handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
-| **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), rules (read, edit, answer proposed changes), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (Softimage XSI with its own shapes: relief, dark fields, round corners; theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
+| **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), rules (base rules with switches, the text for Claude's instructions, the project's rules and proposed changes), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (Softimage XSI with its own shapes: relief, dark fields, round corners; theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
 | **Claude Code hooks** | project context added at session start; commits logged at session end (`densho connect code`, or `hooks/` for a server without the program) |
 | **Backups** | consistent snapshot + JSON export while running; copy to a USB stick or external disk with one command |
 

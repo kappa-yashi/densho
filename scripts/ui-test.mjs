@@ -108,12 +108,18 @@ await page.fill(".handoff textarea", "Ask before deploying.\n\nKeep every page u
 await page.click(".handoff-bar .primary");
 await page.waitForSelector(".rules .prose");
 check("rules saved as v1", (await page.textContent(".handoff-bar")).includes("v1"));
-await page.click(".rule-tabs button:has-text('base rules')");
-await page.waitForSelector(".starter");
-check("base rules in force on a new densho", (await page.textContent(".handoff-bar")).includes("rules v1") && (await page.locator(".rules .handoff .prose li").count()) === 8);
-check("base rules: text for the Claude app", (await page.textContent(".ins-text")).includes("list_projects"));
-await page.click(".rule-tabs button:has-text('my site')");
-await page.waitForFunction(() => !document.querySelector(".starter") && document.querySelector(".handoff-bar"));
+check("base rules: all 8 on by default", (await page.locator(".br-sw:checked").count()) === 8);
+await page.click("#br-4"); await page.waitForSelector(".br.off");
+check("base rules: a switch turns one off", (await page.textContent(".sec-note")).includes("7 of 8"));
+await page.click("#br-4"); await page.waitForSelector(".br.off", { state: "detached" });
+await page.click(".sec-lang button:has-text('ΕΛ')"); await page.waitForSelector(".br-text:has-text('Μη μαντεύεις')");
+await page.click(".sec-lang button:has-text('EN')"); await page.waitForSelector(".br-text:has-text('guess')");
+await page.click("section[aria-label^=Instructions] button:has-text('Edit')");
+await page.fill(".ins-edit textarea", "My own text for my-site."); await page.click(".ins-edit .primary");
+await page.waitForSelector(".ins-text:has-text('My own text')");
+await page.click(".rule-tabs button:has-text('all chats')"); await page.waitForSelector(".ins-text:has-text('list_projects')");
+await page.click(".rule-tabs button:has-text('this project')"); await page.waitForSelector(".ins-text:has-text('My own text')");
+check("instructions: edited for this project, the all-chats text untouched", true);
 if (process.env.DENSHO_TEST_PROPOSE) {
   const { execSync } = await import("node:child_process");
   execSync(process.env.DENSHO_TEST_PROPOSE);

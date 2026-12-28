@@ -267,7 +267,7 @@ async function route() {
   const target = has(slug) ? slug : has(last) ? last : state.projects[0]?.slug;
   if (!target) { renderEmpty(); return; }
   if (target !== slug) history.replaceState(null, "", `#/${encodeURIComponent(target)}/${view}`);
-  if (target !== state.slug) { state.rulesAll = false; state.focus = { col: 0, row: 0 }; state.handoffVersion = null; }
+  if (target !== state.slug) { state.focus = { col: 0, row: 0 }; state.handoffVersion = null; }
   state.slug = target;
   state.view = view;
   state.editing = pendingEdit && view === "handoff";
@@ -295,7 +295,7 @@ async function load() {
       if (state.graphScope === "group" && !grp) state.graphScope = "project";
       state.graph = await api(state.graphScope === "all" ? "/graph" : state.graphScope === "group" ? `/graph?group=${encodeURIComponent(grp)}` : `/graph?project=${encodeURIComponent(state.slug)}`);
     }
-    if (state.view === "rules") state.rules = await api(`/rules/${encodeURIComponent(state.rulesAll ? "_base" : state.slug)}`);
+    if (state.view === "rules") state.rules = await api(`/rules/${encodeURIComponent(state.slug)}`);
     state.ctx = await api(`/context/${encodeURIComponent(state.slug)}`);
     render();
   } catch (e) { if (e.message !== "unauthorized") toast(e.message, true); }
@@ -332,10 +332,10 @@ function paintDelBar() {
 function paintRuleBar() {
   const bar = $("#rule-bar"); if (!bar) return;
   const n = state.projects.find((x) => x.slug === state.slug)?.rule_changes_waiting ?? 0;
-  bar.hidden = !n || state.view === "rules";
+  bar.hidden = !n;
   bar.replaceChildren(...(bar.hidden ? [] : [
     h("span", { class: "del-msg" }, `${n} rule change${n === 1 ? "" : "s"} for this project wait${n === 1 ? "s" : ""} for your answer`),
-    h("button", { type: "button", class: "primary", onclick: () => { state.rulesAll = false; go(state.slug, "rules"); } }, "Read and answer")]));
+    h("button", { type: "button", class: "primary", onclick: () => { state.rulesJump = true; state.view === "rules" ? render() : go(state.slug, "rules"); } }, "Read and answer")]));
 }
 // the project's deadline and the plan: fits / late / missing estimates (numbers come from the server)
 function paintPlanBar() {
@@ -426,9 +426,8 @@ function render() {
 
 function rulesView() {
   if (!state.rules) return h("p", { class: "dim" }, "loading…");
-  const own = state.projects.find((p) => p.slug === state.slug);
-  const scope = (all) => { state.rulesAll = all; state.rulesEdit = false; state.rulesDraft = null; state.rulesVersion = null; state.rules = null; render(); load(); };
-  return renderRules({ data: state.rules, own, scope, project: state.rulesAll ? { slug: "_base", name: "base rules" } : own, state, h, md, api, ago, srcName, toast, refresh, rerender: render });
+  setTimeout(() => { if (state.rulesJump) { state.rulesJump = false; $(".rc")?.scrollIntoView({ block: "start" }); } }, 0);
+  return renderRules({ data: state.rules, project: state.projects.find((p) => p.slug === state.slug), state, h, md, api, ago, srcName, toast, refresh, rerender: render });
 }
 
 function graphView() {
@@ -793,7 +792,6 @@ function baseCommands() {
     { label: "theme editor: make your own theme", k: "", run: openThemer },
     { label: "edit handoff", k: "e", run: editHandoff },
     { label: "rules: read, edit, answer changes", k: "", run: () => go(state.slug, "rules") },
-    { label: "base rules (every project)", k: "", run: () => { state.rulesAll = true; state.view === "rules" ? load() : go(state.slug, "rules"); } },
     { label: "refresh", k: "r", run: refresh },
     { label: "logout", k: "", run: () => $("#logout").click() },
   ];
@@ -946,7 +944,7 @@ document.addEventListener("click", (e) => { const s = $("#side"); if (s.classLis
 
 // live-ish: refresh when the tab comes back and every 45 s while visible (chat and Code write here too)
 // never while something is being written
-const idle = () => !document.hidden && !$("#app").hidden && !document.querySelector("dialog[open], .rc-reply") && !state.editing && !state.rulesEdit;
+const idle = () => !document.hidden && !$("#app").hidden && !document.querySelector("dialog[open], .rc-reply, .br-edit, .ins-edit") && !state.editing && !state.rulesEdit;
 document.addEventListener("visibilitychange", () => { if (idle()) refresh(); });
 setInterval(() => { if (idle()) refresh(); }, 45000);
 

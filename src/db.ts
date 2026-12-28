@@ -2,7 +2,6 @@ import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { config } from "./config";
-import { BASE } from "./base-rules";
 
 // ":memory:" (tests, builds) has no folder; Bun on Windows throws EEXIST for mkdir(".")
 if (config.dbPath !== ":memory:" && dirname(config.dbPath) !== ".") mkdirSync(dirname(config.dbPath), { recursive: true });
@@ -149,7 +148,7 @@ const migrations: string[] = [
     question TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, decided_at INTEGER, version INTEGER
   );
   CREATE INDEX rule_changes_project ON rule_changes(project, status);`,
-  // 10: the base rules, for every project, are kept under the name "_base", which is not a project: no foreign key
+  // 10: rules without a foreign key (they were once also kept for "all projects")
   `CREATE TABLE rules_new (
     id INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL, version INTEGER NOT NULL,
     body TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', source TEXT NOT NULL, created_at INTEGER NOT NULL, UNIQUE (project, version)
@@ -165,6 +164,9 @@ const migrations: string[] = [
   INSERT INTO rule_changes_new SELECT id, project, title, context, before, after, why, pros, cons, if_rejected, source, status, question, answer, created_at, decided_at, version FROM rule_changes;
   DROP TABLE rule_changes; ALTER TABLE rule_changes_new RENAME TO rule_changes;
   CREATE INDEX rule_changes_project ON rule_changes(project, status);`,
+  // 11: per project: base rules switched off or reworded ({"off":[3],"text":{"4":"…"}}; {} = all on, as densho has them), and
+  //     the person's own version of the text for the Claude Project ('' = densho's)
+  `ALTER TABLE projects ADD COLUMN base_rules TEXT NOT NULL DEFAULT '{}'; ALTER TABLE projects ADD COLUMN instructions TEXT NOT NULL DEFAULT '';`,
 ];
 
 db.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at INTEGER NOT NULL)");
@@ -185,8 +187,5 @@ for (let i = applied; i < migrations.length; i++) {
     if (fkOff) db.exec("PRAGMA foreign_keys = ON");
   }
 }
-
-// A new densho starts with the base rules in force. One that was already in use only gets them offered in the app.
-if (applied === 0) db.query("INSERT INTO rules (project, version, body, title, source, created_at) VALUES ('_base', 1, ?, 'the base rules densho suggests', 'densho', ?)").run(BASE.en, Math.floor(Date.now() / 1000));
 
 export const now = () => Math.floor(Date.now() / 1000);

@@ -202,6 +202,9 @@ const personOnly = (c: Context<Vars>) => (c.get("via") === "cookie" ? null : c.j
 api.get("/rules/:p", (c) => wrap(c, () => R.rulesPage(c.req.param("p"))));
 api.get("/rules/:p/:v", (c) => wrap(c, () => R.rulesVersion(c.req.param("p"), intParam(c.req.param("v")))));
 api.put("/rules/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.writeRules(c.req.param("p"), b.body, b.expected_version)); });
+api.put("/base-rules/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.setBaseRule(c.req.param("p"), b.n, b.on, b.text)); });
+api.put("/base-rules-lang", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.setBaseLang(b.lang)); });
+api.put("/instructions/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.setInstructions(c.req.param("p"), b.all === true, b.text)); });
 api.post("/rule-changes/:id", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.answerRule(intParam(c.req.param("id")), b.answer, String(b.text ?? ""))); });
 
 api.post("/sessions", async (c) => { const b = await body(c); return send(c, callTool("log_session", { ...b, source: src(c, b) })); });

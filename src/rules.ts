@@ -2,12 +2,8 @@
 // Claude can only PROPOSE a change, one rule at a time, with everything the person needs to judge it (what it says now,
 // what it will say, why, for, against, what happens on a no). Only the person, signed in to the app, can accept it.
 import { db, now } from "./db";
-import { BASE, BASE_NOTE } from "./base-rules";
-import { UserError, requireProject as requireRealProject, type Source } from "./store";
-
-/** The base rules, for every project, are kept under this name (not a possible slug). */
-export const BASE_ID = "_base";
-const requireProject = (p: string) => { if (p !== BASE_ID) requireRealProject(p); };
+import { BASE_NOTE, BASE_SHORT, baseList } from "./base-rules";
+import { UserError, requireProject, type Source } from "./store";
 
 const iso = (t: number | null) => (t ? new Date(t * 1000).toISOString() : null);
 export const MAX_RULES = 60_000;
@@ -17,6 +13,55 @@ type Row = {
   if_rejected: string; source: string; status: "pending" | "accepted" | "rejected" | "withdrawn"; question: string; answer: string;
   created_at: number; decided_at: number | null; version: number | null;
 };
+
+// ---- base rules and the text for Claude's instructions: read by everyone, written only by the person ----
+type Kept = { off: number[]; text: Record<string, string> };
+const kept = (project: string): Kept => { const k = JSON.parse((db.query("SELECT base_rules AS b FROM projects WHERE slug = ?").get(project) as { b: string } | null)?.b || "{}"); return { off: k.off ?? [], text: k.text ?? {} }; };
+const setting = (key: string) => { const r = db.query("SELECT value FROM settings WHERE key = ?").get(key) as { value: string } | null; return r ? JSON.parse(r.value) : null; };
+const keep = (key: string, value: unknown) => db.query("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").run(key, JSON.stringify(value), now());
+
+export function baseRules(project: string) {
+  const lang: "en" | "el" = setting("base-rules-lang") === "el" ? "el" : "en", k = kept(project);
+  return { lang, rules: baseList(lang).map((own, i) => ({ n: i + 1, on: !k.off.includes(i + 1), text: k.text[i + 1] ?? own, edited: i + 1 in k.text })) };
+}
+export function setBaseRule(project: string, n: unknown, on: unknown, text: unknown) {
+  requireProject(project);
+  if (!Number.isInteger(n) || (n as number) < 1 || (n as number) > BASE_SHORT.length) throw new UserError(`base rule: 1 to ${BASE_SHORT.length}`);
+  const i = n as number, k = kept(project);
+  if (on !== undefined) {
+    if (typeof on !== "boolean") throw new UserError("on: true or false");
+    k.off = on ? k.off.filter((x) => x !== i) : [...new Set([...k.off, i])].sort((a, b) => a - b);
+  }
+  if (text !== undefined) {
+    if (typeof text !== "string") throw new UserError("text: the rule");
+    const t = text.trim().replace(/\s*\n\s*/g, " "); // one rule, one line
+    if (t.length > 1000) throw new UserError("A base rule: at most 1000 characters. Longer ones belong in the project's rules.");
+    if (!t || t === baseList("en")[i - 1] || t === baseList("el")[i - 1]) delete k.text[i]; else k.text[i] = t; // empty = densho's own text again
+  }
+  db.query("UPDATE projects SET base_rules = ? WHERE slug = ?").run(JSON.stringify(k), project);
+  return baseRules(project);
+}
+export function setBaseLang(lang: unknown) {
+  if (lang !== "en" && lang !== "el") throw new UserError("lang: en or el");
+  keep("base-rules-lang", lang);
+  return { lang };
+}
+/** The one-line reminder for a project: only the rules that are on there. "" when all are off. */
+export function reminder(project?: string | null) {
+  const off = project ? kept(project).off : [], on = BASE_SHORT.filter((_, i) => !off.includes(i + 1));
+  return on.length ? `densho reminder: the base rules${project ? ` and the rules of ${project}` : " and the project's rules"} still hold (get_context has them): ${on.join("; ")}.` : "";
+}
+/** The person's own versions; "" = densho's text (the app has it). all: one text for every chat, project: for this Claude Project. */
+export function getInstructions(project: string) {
+  return { project: (db.query("SELECT instructions AS t FROM projects WHERE slug = ?").get(project) as { t: string }).t, all: (setting("app-instructions") ?? "") as string };
+}
+export function setInstructions(project: string, forAll: unknown, text: unknown) {
+  requireProject(project);
+  if (typeof text !== "string" || text.length > 20_000) throw new UserError("text: at most 20000 characters");
+  if (forAll) keep("app-instructions", text.trim());
+  else db.query("UPDATE projects SET instructions = ? WHERE slug = ?").run(text.trim(), project);
+  return getInstructions(project);
+}
 
 export function getRules(project: string) {
   const r = db.query("SELECT version, body, title, source, created_at FROM rules WHERE project = ? ORDER BY version DESC LIMIT 1").get(project) as any;
@@ -58,7 +103,7 @@ export function rulesPage(project: string) {
     rules: getRules(project),
     pending: pendingRows(project).map((r) => ({ ...shape(r), outdated: !fits(project, r) })),
     answered: (db.query("SELECT * FROM rule_changes WHERE project = ? AND status IN ('accepted','rejected') ORDER BY decided_at DESC, id DESC LIMIT 30").all(project) as Row[]).map(shape),
-    ...(project === BASE_ID ? { suggested: BASE } : { base: getRules(BASE_ID) }),
+    base: baseRules(project), instructions: getInstructions(project),
     versions: db.query("SELECT version, title, source, created_at FROM rules WHERE project = ? ORDER BY version DESC").all(project).map((r: any) => ({ ...r, created_at: iso(r.created_at) })),
   };
 }
@@ -71,10 +116,11 @@ export function rulesVersion(project: string, version: number) {
 
 /** For get_context: base rules, the project's own, then what is still open, then what the person refused lately. */
 export function rulesForContext(project: string) {
-  const base = getRules(BASE_ID), rules = getRules(project);
+  const base = baseRules(project).rules, on = base.filter((r) => r.on), off = base.filter((r) => !r.on).map((r) => r.n), rules = getRules(project);
   const open = pendingRows(project), said_no = db.query("SELECT * FROM rule_changes WHERE project = ? AND status = 'rejected' ORDER BY decided_at DESC, id DESC LIMIT 5").all(project) as Row[];
   return {
-    base_rules: base?.body ? { version: base.version, body: base.body, note: BASE_NOTE } : { version: base?.version ?? 0, body: "", note: "No base rules. The person can set them in the densho app (rules → base rules)." },
+    base_rules: { body: on.map((r) => `${r.n}. ${r.text}`).join("\n"), ...(off.length ? { switched_off: off } : {}),
+      note: on.length ? BASE_NOTE + (off.length ? ` The person switched off ${off.map((n) => `rule ${n}`).join(", ")} in this project.` : "") : "The person switched off all base rules in this project." },
     rules: rules ?? { version: 0, body: "", note: "This project has no rules of its own yet. When a lasting one comes up, suggest it with propose_rule_change." },
     ...(open.length ? { rule_changes_waiting: open.map((r) => ({ id: r.id, title: r.title, before: r.before, after: r.after, by: r.source,
       ...(r.question ? { person_asks: r.question, note: "The person asked this before deciding. Answer them, and send the change again with propose_rule_change (replaces: this id), with the answer in it." } : { note: "Not in force: the rules above hold until the person accepts it in the densho app." }) })) } : {}),
@@ -83,7 +129,6 @@ export function rulesForContext(project: string) {
 }
 
 export function proposeRule(a: { project: string; title: string; context: string; before: string; after: string; why: string; pros: string[]; cons: string[]; if_rejected: string; source: Source; replaces?: number }) {
-  if (a.project === BASE_ID) throw new UserError("The base rules can't be changed or proposed by an AI. Only the person changes them, by hand in the densho app. A rule for one project can add to them, not loosen them.");
   requireProject(a.project);
   const t = (k: "title" | "context" | "why" | "if_rejected", min: number, max: number) => {
     const v = a[k].trim();

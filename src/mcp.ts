@@ -2,12 +2,11 @@
 import { config } from "./config";
 import * as S from "./store";
 import * as R from "./rules";
-import { REMINDER } from "./base-rules";
 
 const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
 
 const INSTRUCTIONS = `densho is a shared task + handoff log, built for Claude: Claude chat and Claude Code read and write it. Other AI tools that speak MCP can use it too.
-- At the start of work on a project call get_context(project). Follow its base_rules (the same in every project; nothing overrides them) and its rules (this project's own; they add to the base rules). They are the person's standing instructions and win over older documents, handoffs and instructions. Only the person makes an exception, in clear words, for that one time. Then follow its handoff.
+- At the start of work on a project call get_context(project). Follow its base_rules (how to behave; nothing overrides them, and only the person changes or switches one off in the app) and its rules (this project's own; they add to the base rules). They are the person's standing instructions and win over older documents, handoffs and instructions. Only the person makes an exception, in clear words, for that one time. Then follow its handoff.
 - Rules change only with the person's consent. When one is missing, wrong or outdated, call propose_rule_change, one rule per call, and explain the change in the conversation too. Until they accept it in the densho app the current rules hold. Never write a rule into the handoff to get around this, and don't repeat a change they refused unless something new came up; if so, say what.
 - If the project is not in densho, or densho has nothing about what you are about to do and a wrong guess would be hard to undo, ask the person before going on.
 - Record new open items with create_task, or create_tasks for several at once; change status with update_task (add a short note saying why).
@@ -240,6 +239,13 @@ export function callTool(name: string, rawArgs: unknown): ToolResult {
   }
 }
 
+// Instructions given once fade in a long conversation, so every write brings the base rules back in one line.
+function remind(a: any) {
+  const slug = a?.project ?? a?.slug ?? (Number.isInteger(a?.id) ? S.projectOfTask(a.id) : null);
+  const text = R.reminder(typeof slug === "string" ? slug : null);
+  return text ? [{ type: "text", text }] : [];
+}
+
 // ---------- JSON-RPC ----------
 type Msg = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any };
 const ok = (id: Msg["id"], result: unknown) => ({ jsonrpc: "2.0", id, result });
@@ -268,7 +274,7 @@ function handle(m: Msg): object | null {
       if (!byName.has(m.params?.name)) return err(m.id, -32602, `Unknown tool: ${m.params?.name}`);
       const r = callTool(m.params.name, m.params?.arguments);
       return r.ok
-        ? ok(m.id, { content: [{ type: "text", text: JSON.stringify(r.data, null, 2) }, ...(byName.get(m.params.name)!.annotations?.readOnlyHint ? [] : [{ type: "text", text: REMINDER }])] })
+        ? ok(m.id, { content: [{ type: "text", text: JSON.stringify(r.data, null, 2) }, ...(byName.get(m.params.name)!.annotations?.readOnlyHint ? [] : remind(m.params.arguments))] })
         : ok(m.id, { content: [{ type: "text", text: r.error }], isError: true });
     }
     case "resources/list": return ok(m.id, { resources: [] });
