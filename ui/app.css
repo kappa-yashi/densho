@@ -564,6 +564,11 @@ body { overflow-wrap: break-word; }
 .decision, .card, .feed, #task-notes, .tasks td, .gn, .del-bar, .plan-bar, .due-info, #search-list, .prose { overflow-wrap: anywhere; }
 .card, .card-t, .gn, .gn-t, .decision .t, .decision .b { min-width: 0; }
 
+/* whose rules: this project or all */
+.rule-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.rule-tabs button[aria-pressed="true"], .starter button[aria-pressed="true"] { border-color: var(--primary); color: var(--text); }
+.rule-n { color: var(--s-waiting); }
+.rc-old .prose { margin-top: .8rem; }
 /* rules: the changes that wait for an answer, the rules, earlier answers, the text for the Claude Project */
 .rule-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: .6rem 1rem 0; padding: .6rem 1rem; border: 1px solid var(--s-waiting); border-left-width: 4px; font-size: var(--t-rule-bar); }
 .rule-bar .del-msg { flex: 1 1 18rem; }
@@ -722,3 +727,5 @@ body { overflow-wrap: break-word; }
 [data-shape="xsi"] .rc-old, [data-shape="xsi"] .rules-empty { background: var(--panel); border: 1px solid var(--xsi-outline); border-radius: 20px; box-shadow: var(--xsi-up); padding: .8rem 1.1rem; }
 [data-shape="xsi"] .ins-text { background: var(--xsi-well); color: var(--xsi-on-well); border-color: var(--xsi-outline); border-radius: 14px; box-shadow: var(--xsi-down); }
 [data-shape="xsi"] .ins-warn { background: #d2a064; border: 1px solid var(--xsi-outline); border-radius: 14px; box-shadow: var(--xsi-up); }
+[data-shape="xsi"] .rule-tabs { width: fit-content; max-width: 100%; background: var(--panel); border: 1px solid var(--xsi-outline); border-radius: 22px; box-shadow: var(--xsi-up); padding: .35rem 1rem .35rem .4rem; }
+[data-shape="xsi"] .rule-n { color: #473d2a; }

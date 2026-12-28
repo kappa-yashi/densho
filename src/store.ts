@@ -775,7 +775,8 @@ export function contextMarkdown(project: string) {
   const c = getContext(project, 3);
   const out: string[] = [`# densho context: ${project}`, ""];
   // rules first: Claude Code may cut a long session-start text, and these must survive
-  out.push(c.rules.version ? `## Rules (v${c.rules.version}) — follow these\n\n${c.rules.body.trim()}` : `## Rules\n\n${c.rules.note}`, "");
+  out.push(c.base_rules.body ? `## Base rules (v${c.base_rules.version})\n\n${c.base_rules.body.trim()}\n\n${c.base_rules.note}` : `## Base rules\n\n${c.base_rules.note}`, "");
+  out.push(c.rules.version ? `## Rules (v${c.rules.version}) — this project's own; they add to the base rules, never loosen them\n\n${c.rules.body.trim()}` : `## Rules\n\n${c.rules.note}`, "");
   if (c.rule_changes_waiting) out.push("## Rule changes waiting for the person (not in force)", ...c.rule_changes_waiting.map((r: any) => `- [${r.id}] ${r.title}${r.person_asks ? `\n  The person asks: ${r.person_asks} → answer, then propose_rule_change with replaces ${r.id}` : ""}`), "");
   if (c.rule_changes_refused) out.push("## Rule changes the person refused (don't propose them again)", ...c.rule_changes_refused.map((r: any) => `- ${r.title}${r.person_said ? `: ${r.person_said}` : ""}`), "");
   out.push(c.handoff ? `## Handoff (v${c.handoff.version}, ${c.handoff.created_at})\n\n${c.handoff.body.trim()}` : "## Handoff\n\n(none yet)");

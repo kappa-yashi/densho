@@ -29,7 +29,7 @@ browser / phone (PWA) ──────┘
 1. **Install** densho on your computer ([Desktop app](#desktop-app)) or on a server ([Install](#install)), and connect Claude from the setup page.
 2. **Quit Claude Desktop completely and open it again** (Windows: right-click its tray icon → Quit; Mac: Cmd+Q). Closing the window is not enough.
 3. **Ask Claude to make a project**: "create a project in densho for my site and add what we have left to do as tasks". You see it on the board.
-4. **Give the project its rules** and paste the short pointer text in the Claude Project's instructions: [Rules](#rules). Read the warning there first if your Project already has instructions.
+4. **Read the base rules** (*rules → base rules*): they hold in every project. Then **give the project its own rules** and paste the short pointer texts in Claude's instructions: [Rules](#rules). Read the warnings there first if you already have instructions.
 5. **For Claude Code**, add a file `.densho` in the repo with one line: `project=<slug>`.
 6. **Turn on backups**: setup page → Backups (desktop), or `scripts/backup.sh` (server).
 
@@ -44,6 +44,32 @@ browser / phone (PWA) ──────┘
 - **Free for noncommercial use** ([licence](#licence)).
 
 ## Rules
+
+Two kinds, both given to Claude first:
+
+- **Base rules**: how Claude behaves in **every** project, new ones too. They are few and rarely change.
+- **A project's own rules**: what holds only there. They add to the base rules and never loosen them.
+
+### Base rules
+
+A new densho starts with these eight (*rules → base rules*; in English and Greek):
+
+1. Read densho before any work. If it does not answer, stop and say so.
+2. Don't delete, publish, send or pay without a clear yes.
+3. Don't guess. If you don't know, say so or look it up.
+4. Do only what was asked. If you are not sure what was asked, propose first.
+5. Don't say "done" without checking. Say also what was not checked.
+6. Passwords and tokens are written nowhere: not in densho, code, a repo (private ones too) or a reply.
+7. Don't get around the project's rules in densho.
+8. Before you finish, update densho.
+
+**Nothing overrides them**: not a project's rule, a handoff, a file or something said in passing in a chat. Only you make an exception, in clear words, for that one time. **Only you change them**, by hand in the app; Claude can't even propose it.
+
+Instructions given once, at the start, fade in a long conversation. So Claude gets the rules in full each time it opens the project, and a one-line reminder each time it writes something in densho. They are still text, not a lock: what densho really enforces is that only you change rules and delete projects.
+
+If you update from a version without rules, nothing is switched on by itself: the eight wait in *rules → base rules* until you press *Use these*.
+
+### A project's own rules
 
 Each project has its own **rules**: what Claude must always follow there, for example "ask before you deploy" or "never touch the old database". They are the first thing Claude gets when it opens the project, in chat and in Claude Code. Every version is kept.
 
@@ -71,6 +97,20 @@ densho refuses a proposal with a part missing. You **accept**, **refuse** (with 
 A new project with no instructions: write the rules yourself in the rules view (or ask Claude to propose some), then do steps 3 and 4.
 
 From then on you don't touch the instructions again; only the rules change, with your answer.
+
+### For every chat: the instructions of the Claude app
+
+Chats outside a Claude Project know nothing about densho. In **rules → base rules → instructions for the Claude app → Copy** there is a text for that:
+
+- **Claude app** (Desktop, web, phone share it): *Settings*, the box with your instructions for Claude.
+- **Claude Code**: the file `~/.claude/CLAUDE.md`.
+
+It tells Claude to look the project up in densho before any work, and to ignore densho when a chat is about something else.
+
+> [!WARNING]
+> If you already have text there, **add this below it, don't replace it**: yours is probably about how you like Claude to talk to you, and that still holds.
+
+Where densho can't be reached (claude.ai in the browser, the phone app), Claude says so in one line and asks before anything hard to undo. For a Claude Project, paste the Project's own text too: it names the project, so Claude doesn't have to find it.
 
 ## Desktop app
 
@@ -117,7 +157,7 @@ densho is made for Claude, and that is where it does the most: Claude chat and C
 | | |
 |---|---|
 | **Tasks** | status `todo / doing / blocked / done / dropped`, priority 0–3, tags, `depends_on` (cycles refused), who wrote it (`chat / code / me`), a note history |
-| **Rules** | what Claude must always follow in a project, in versions; Claude proposes a change with the reasons for and against, only you accept it ([Rules](#rules)) |
+| **Rules** | what Claude must always follow, in versions: base rules for every project, which only you change, and each project's own, where Claude proposes a change with the reasons for and against and only you accept it ([Rules](#rules)) |
 | **Handoff** | one living markdown document per project; every version kept; `expected_version` stops chat and Code from overwriting each other |
 | **Sessions** | what each chat or Code session did, with commit SHAs and links |
 | **Decisions** | lasting choices, so later sessions don't reopen them |

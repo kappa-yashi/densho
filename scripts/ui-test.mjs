@@ -108,6 +108,12 @@ await page.fill(".handoff textarea", "Ask before deploying.\n\nKeep every page u
 await page.click(".handoff-bar .primary");
 await page.waitForSelector(".rules .prose");
 check("rules saved as v1", (await page.textContent(".handoff-bar")).includes("v1"));
+await page.click(".rule-tabs button:has-text('base rules')");
+await page.waitForSelector(".starter");
+check("base rules in force on a new densho", (await page.textContent(".handoff-bar")).includes("rules v1") && (await page.locator(".rules .handoff .prose li").count()) === 8);
+check("base rules: text for the Claude app", (await page.textContent(".ins-text")).includes("list_projects"));
+await page.click(".rule-tabs button:has-text('my site')");
+await page.waitForFunction(() => !document.querySelector(".starter") && document.querySelector(".handoff-bar"));
 if (process.env.DENSHO_TEST_PROPOSE) {
   const { execSync } = await import("node:child_process");
   execSync(process.env.DENSHO_TEST_PROPOSE);

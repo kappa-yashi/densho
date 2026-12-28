@@ -2,7 +2,12 @@
 // Claude can only PROPOSE a change, one rule at a time, with everything the person needs to judge it (what it says now,
 // what it will say, why, for, against, what happens on a no). Only the person, signed in to the app, can accept it.
 import { db, now } from "./db";
-import { UserError, requireProject, type Source } from "./store";
+import { BASE, BASE_NOTE } from "./base-rules";
+import { UserError, requireProject as requireRealProject, type Source } from "./store";
+
+/** The base rules, for every project, are kept under this name (not a possible slug). */
+export const BASE_ID = "_base";
+const requireProject = (p: string) => { if (p !== BASE_ID) requireRealProject(p); };
 
 const iso = (t: number | null) => (t ? new Date(t * 1000).toISOString() : null);
 export const MAX_RULES = 60_000;
@@ -53,6 +58,7 @@ export function rulesPage(project: string) {
     rules: getRules(project),
     pending: pendingRows(project).map((r) => ({ ...shape(r), outdated: !fits(project, r) })),
     answered: (db.query("SELECT * FROM rule_changes WHERE project = ? AND status IN ('accepted','rejected') ORDER BY decided_at DESC, id DESC LIMIT 30").all(project) as Row[]).map(shape),
+    ...(project === BASE_ID ? { suggested: BASE } : { base: getRules(BASE_ID) }),
     versions: db.query("SELECT version, title, source, created_at FROM rules WHERE project = ? ORDER BY version DESC").all(project).map((r: any) => ({ ...r, created_at: iso(r.created_at) })),
   };
 }
@@ -63,12 +69,13 @@ export function rulesVersion(project: string, version: number) {
   return { ...r, created_at: iso(r.created_at) };
 }
 
-/** For get_context: rules first, then what is still open, then what the person refused lately (so it is not asked again). */
+/** For get_context: base rules, the project's own, then what is still open, then what the person refused lately. */
 export function rulesForContext(project: string) {
-  const rules = getRules(project);
+  const base = getRules(BASE_ID), rules = getRules(project);
   const open = pendingRows(project), said_no = db.query("SELECT * FROM rule_changes WHERE project = ? AND status = 'rejected' ORDER BY decided_at DESC, id DESC LIMIT 5").all(project) as Row[];
   return {
-    rules: rules ?? { version: 0, body: "", note: "This project has no rules yet. If a wrong guess would be hard to undo, ask the person. When a lasting rule comes up, suggest it with propose_rule_change." },
+    base_rules: base?.body ? { version: base.version, body: base.body, note: BASE_NOTE } : { version: base?.version ?? 0, body: "", note: "No base rules. The person can set them in the densho app (rules → base rules)." },
+    rules: rules ?? { version: 0, body: "", note: "This project has no rules of its own yet. When a lasting one comes up, suggest it with propose_rule_change." },
     ...(open.length ? { rule_changes_waiting: open.map((r) => ({ id: r.id, title: r.title, before: r.before, after: r.after, by: r.source,
       ...(r.question ? { person_asks: r.question, note: "The person asked this before deciding. Answer them, and send the change again with propose_rule_change (replaces: this id), with the answer in it." } : { note: "Not in force: the rules above hold until the person accepts it in the densho app." }) })) } : {}),
     ...(said_no.length ? { rule_changes_refused: said_no.map((r) => ({ title: r.title, after: r.after, ...(r.answer ? { person_said: r.answer } : {}), at: iso(r.decided_at) })) } : {}),
@@ -76,6 +83,7 @@ export function rulesForContext(project: string) {
 }
 
 export function proposeRule(a: { project: string; title: string; context: string; before: string; after: string; why: string; pros: string[]; cons: string[]; if_rejected: string; source: Source; replaces?: number }) {
+  if (a.project === BASE_ID) throw new UserError("The base rules can't be changed or proposed by an AI. Only the person changes them, by hand in the densho app. A rule for one project can add to them, not loosen them.");
   requireProject(a.project);
   const t = (k: "title" | "context" | "why" | "if_rejected", min: number, max: number) => {
     const v = a[k].trim();

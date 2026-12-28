@@ -22,9 +22,13 @@ Each project keeps:
 
 ## Rules
 
+**Base rules** (*rules → base rules*) are how Claude behaves in every project, new ones too. densho suggests eight, in English and Greek. **Nothing overrides them**: not a project's rule, a file, or something said in passing in a chat. Only you make an exception, in clear words, for that one time, and only you change them, by hand: Claude can't even propose it. It gets them in full each time it opens a project, and a one-line reminder each time it writes in densho, because in a long chat instructions fade.
+
+**A project's own rules** hold only there. They add to the base rules and never loosen them.
+
 Each project has its own **rules**: what Claude must always follow there. It reads them first, every time it opens the project, in chat and in Claude Code. You write them in the **rules** view, or Claude proposes them.
 
-**Claude can't change a rule.** It proposes one change at a time, and the project shows a bar until you answer. The proposal says which project it is and where you were, what the rule says **now** and what it **will say** (the changed words are marked), **why**, what gets better, what gets worse, and what happens if you say no. You can **accept**, **refuse** (with a reason, so it isn't asked again) or **ask first**: Claude sees your question the next time it opens the project, and comes back with the answer. Until you accept, the old rule holds. There is no hurry: a change waits as long as you like.
+**Claude can't change a project's rule either.** It proposes one change at a time, and the project shows a bar until you answer. The proposal says which project it is and where you were, what the rule says **now** and what it **will say** (the changed words are marked), **why**, what gets better, what gets worse, and what happens if you say no. You can **accept**, **refuse** (with a reason, so it isn't asked again) or **ask first**: Claude sees your question the next time it opens the project, and comes back with the answer. Until you accept, the old rule holds. There is no hurry: a change waits as long as you like.
 
 Every version is kept, and *Bring this back* returns to an older one.
 
@@ -35,6 +39,8 @@ Every version is kept, and *Bring this back* returns to an older one.
 2. Answer the proposals in the rules view, and check that nothing you need is missing.
 3. Keep a copy of the old instructions, then paste the *Copy* text in their place.
 4. In a new chat ask "what are this project's rules?": Claude should answer from densho.
+
+**Instructions for the Claude app** (*rules → base rules*, at the bottom): one text for every chat, also outside a Claude Project. Paste it in Claude's *Settings*, in the box with your instructions, **below** what you already have, not in its place. For Claude Code it goes in \`~/.claude/CLAUDE.md\`.
 
 ## Statuses and colours
 
@@ -119,9 +125,13 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 ## Κανόνες
 
+Οι **βασικοί κανόνες** (*rules → base rules*) λένε πώς φέρεται ο Claude σε κάθε project, και στα καινούρια. Το densho προτείνει οκτώ, στα αγγλικά και στα ελληνικά. **Δεν τους παρακάμπτει τίποτα**: ούτε κανόνας ενός project, ούτε αρχείο, ούτε κάτι που ειπώθηκε στα γρήγορα σε ένα chat. Εξαίρεση δίνεις μόνο εσύ, με καθαρά λόγια, για εκείνη τη φορά, και τους αλλάζεις μόνο εσύ, με το χέρι: ο Claude δεν μπορεί ούτε να το προτείνει. Τους παίρνει ολόκληρους κάθε φορά που ανοίγει ένα project, και μια υπενθύμιση μίας γραμμής κάθε φορά που γράφει στο densho, γιατί σε μεγάλο chat οι οδηγίες ξεθωριάζουν.
+
+Οι **κανόνες ενός project** ισχύουν μόνο εκεί. Προσθέτουν στους βασικούς και δεν τους χαλαρώνουν ποτέ.
+
 Κάθε project έχει τους δικούς του **κανόνες** (rules): τι πρέπει να τηρεί πάντα εκεί ο Claude. Τους διαβάζει πρώτους, κάθε φορά που ανοίγει το project, στο chat και στο Claude Code. Τους γράφεις εσύ στην προβολή **rules** ή τους προτείνει ο Claude.
 
-**Ο Claude δεν μπορεί να αλλάξει κανόνα.** Προτείνει μία αλλαγή τη φορά, και το project δείχνει μια μπάρα μέχρι να απαντήσεις. Η πρόταση λέει ποιο project είναι και πού είχατε μείνει, τι λέει ο κανόνας **τώρα** και τι **θα λέει** (με σημαδεμένες τις λέξεις που αλλάζουν), **γιατί**, τι καλυτερεύει, τι χειροτερεύει και τι γίνεται αν πεις όχι. Μπορείς να **δεχτείς**, να **αρνηθείς** (με λόγο, για να μη σε ξαναρωτήσει) ή να **ρωτήσεις πρώτα**: ο Claude βλέπει την ερώτησή σου την επόμενη φορά που ανοίγει το project και επιστρέφει με την απάντηση. Μέχρι να δεχτείς ισχύει ο παλιός κανόνας. Δεν υπάρχει βιασύνη: η πρόταση περιμένει όσο θέλεις.
+**Ούτε κανόνα ενός project μπορεί να αλλάξει ο Claude.** Προτείνει μία αλλαγή τη φορά, και το project δείχνει μια μπάρα μέχρι να απαντήσεις. Η πρόταση λέει ποιο project είναι και πού είχατε μείνει, τι λέει ο κανόνας **τώρα** και τι **θα λέει** (με σημαδεμένες τις λέξεις που αλλάζουν), **γιατί**, τι καλυτερεύει, τι χειροτερεύει και τι γίνεται αν πεις όχι. Μπορείς να **δεχτείς**, να **αρνηθείς** (με λόγο, για να μη σε ξαναρωτήσει) ή να **ρωτήσεις πρώτα**: ο Claude βλέπει την ερώτησή σου την επόμενη φορά που ανοίγει το project και επιστρέφει με την απάντηση. Μέχρι να δεχτείς ισχύει ο παλιός κανόνας. Δεν υπάρχει βιασύνη: η πρόταση περιμένει όσο θέλεις.
 
 Κρατιούνται όλες οι εκδόσεις, και το *Bring this back* γυρίζει σε παλιότερη.
 
@@ -132,6 +142,8 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 2. Απάντησε στις προτάσεις στο rules και κοίτα ότι δεν λείπει κάτι που χρειάζεσαι.
 3. Κράτα ένα αντίγραφο από τα παλιά instructions και μετά βάλε στη θέση τους το κείμενο του *Copy*.
 4. Σε νέο chat ρώτα «ποιοι είναι οι κανόνες του project;»: ο Claude πρέπει να απαντήσει από το densho.
+
+**Οδηγίες για το Claude app** (*rules → base rules*, κάτω κάτω): ένα κείμενο για όλα τα chat, και έξω από Claude Project. Το βάζεις στα *Settings* του Claude, στο πεδίο με τις οδηγίες σου, **κάτω** από ό,τι έχεις ήδη, όχι στη θέση του. Για το Claude Code μπαίνει στο \`~/.claude/CLAUDE.md\`.
 
 ## Καταστάσεις και χρώματα
 

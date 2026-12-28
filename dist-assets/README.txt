@@ -147,7 +147,11 @@ https://github.com/kappa-yashi/densho/issues
 
 ΚΑΝΟΝΕΣ (RULES)
 ---------------
-Κάθε project έχει δικούς του κανόνες: τι πρέπει να τηρεί πάντα εκεί
+ΒΑΣΙΚΟΙ κανόνες (rules → «base rules»): πώς φέρεται ο Claude σε όλα
+τα projects. Το densho ξεκινάει με οκτώ, υπάρχουν και στα ελληνικά.
+Δεν τους παρακάμπτει τίποτα. Τους αλλάζεις μόνο εσύ, με το χέρι.
+
+Κάθε project έχει και δικούς του κανόνες: τι πρέπει να τηρεί πάντα εκεί
 ο Claude. Ο Claude μόνο προτείνει αλλαγές, με εξήγηση, υπέρ και κατά.
 Τις δέχεσαι ή τις αρνείσαι εσύ, στην προβολή «rules» του densho.
 
@@ -167,6 +171,10 @@ Claude, οπότε παλιώνουν. Βάζεις εκεί μία φορά έ�
      «instructions for the Claude Project» → Copy, και το βάζεις στη
      θέση τους.
   4. Σε νέο chat ρώτα «ποιοι είναι οι κανόνες του project;».
+
+Για όλα τα υπόλοιπα chat: rules → «base rules» → «instructions for
+the Claude app» → Copy, και το βάζεις στα Settings του Claude, στο
+πεδίο με τις οδηγίες σου. ΚΑΤΩ από ό,τι έχεις ήδη, όχι στη θέση του.
 
 ΕΝΗΜΕΡΩΣΗ ΣΕ ΝΕΑ ΕΚΔΟΣΗ
 -----------------------
@@ -292,7 +300,11 @@ with a screenshot and a couple of words on what you did.
 
 RULES
 -----
-Each project has its own rules: what Claude must always follow there.
+BASE rules (rules → "base rules"): how Claude behaves in every
+project. densho starts with eight. Nothing overrides them, and only
+you change them, by hand.
+
+Each project also has its own rules: what Claude must always follow there.
 Claude can only propose a change, with the reasons for and against;
 you accept or refuse it in densho's "rules" view.
 
@@ -311,6 +323,10 @@ Paste a short text there once, and it sends Claude to densho.
      "instructions for the Claude Project" → Copy, and paste it in
      their place.
   4. In a new chat ask "what are this project's rules?".
+
+For all your other chats: rules → "base rules" → "instructions for
+the Claude app" → Copy, and paste it in Claude's Settings, in the box
+with your instructions. BELOW what you already have, not in its place.
 
 UPDATING
 --------
