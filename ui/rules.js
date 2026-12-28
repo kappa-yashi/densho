@@ -135,5 +135,6 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
         texts(c), reasons(c), c.answer ? h("p", { class: "rc-asked" }, `You said: ${c.answer}`) : null))) : null,
     h("details", { class: "rc-old ins" }, h("summary", {}, "instructions for the Claude Project"),
       h("p", { class: "ins-hint" }, "Paste this once in the Claude Project's instructions (and in CLAUDE.md if the repo has one). It only points here, so it never gets old: the rules themselves live on this page."),
+      h("p", { class: "ins-warn" }, h("b", {}, "Does the Project already have instructions? Don't delete them yet. "), "First write in a chat there: “Read this project's instructions and propose its rules in densho.” Answer the proposals here, check that nothing is missing, keep a copy of the old text, and only then paste this in its place."),
       h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "primary", onclick: copy }, "Copy")), pre));
 }

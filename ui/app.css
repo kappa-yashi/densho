@@ -598,6 +598,7 @@ body { overflow-wrap: break-word; }
 .rc-done { margin: .7rem 0 0 1rem; } .rc-done[open] { margin-bottom: 1.2rem; } .rc-done > :not(summary) { margin-top: .8rem; }
 .rc-st { font-size: var(--t-rule-meta); color: var(--s-blocked); } .rc-st.accepted { color: var(--s-closed); }
 .rules .ins-hint { font-size: var(--t-rule-old); line-height: 1.6; margin: .6rem 0; max-width: 48rem; }
+.rules .ins-warn { font-size: var(--t-rule-old); line-height: 1.6; margin: .6rem 0; max-width: 60rem; border: 1px solid var(--s-waiting); border-left-width: 4px; padding: .6rem .9rem; }
 .ins-text { white-space: pre-wrap; border: 1px solid var(--line); background: var(--panel); padding: .8rem 1rem; font-size: var(--t-rule-ins); line-height: 1.55; font-family: var(--font); max-width: 60rem; }
 @media (max-width: 700px) { .rc-sides { grid-template-columns: minmax(0, 1fr); } .rc { padding: .9rem; } .rc-acts button { flex: 1 1 100%; min-height: 44px; } }
 
@@ -720,3 +721,4 @@ body { overflow-wrap: break-word; }
 [data-shape="xsi"] .rc-part li::marker { color: var(--text); }
 [data-shape="xsi"] .rc-old, [data-shape="xsi"] .rules-empty { background: var(--panel); border: 1px solid var(--xsi-outline); border-radius: 20px; box-shadow: var(--xsi-up); padding: .8rem 1.1rem; }
 [data-shape="xsi"] .ins-text { background: var(--xsi-well); color: var(--xsi-on-well); border-color: var(--xsi-outline); border-radius: 14px; box-shadow: var(--xsi-down); }
+[data-shape="xsi"] .ins-warn { background: #d2a064; border: 1px solid var(--xsi-outline); border-radius: 14px; box-shadow: var(--xsi-up); }

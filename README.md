@@ -9,7 +9,7 @@
 
 **A shared task list and handoff log for Claude chat, Claude Code and you, on your own computer or your own server.**
 
-Every new Claude session starts from zero. densho is the scroll that gets handed on: a living handoff document per project, open tasks with dependencies, a log of what each session did, and the decisions you don't want to argue again. Claude Desktop and Claude Code read and write it over MCP, Claude Code also gets it at the start of every session, and you see it all on a small board in the browser or on your phone.
+Every new Claude session starts from zero. densho is the scroll that gets handed on: the rules of each project, a living handoff document, open tasks with dependencies, a log of what each session did, and the decisions you don't want to argue again. Claude Desktop and Claude Code read and write it over MCP, Claude Code also gets it at the start of every session, and you see it all on a small board in the browser or on your phone.
 
 Two ways to run it, from the same code:
 
@@ -24,6 +24,54 @@ Claude Code ────────────────┼─ tailnet ─�
 browser / phone (PWA) ──────┘
 ```
 
+## Start here
+
+1. **Install** densho on your computer ([Desktop app](#desktop-app)) or on a server ([Install](#install)), and connect Claude from the setup page.
+2. **Quit Claude Desktop completely and open it again** (Windows: right-click its tray icon → Quit; Mac: Cmd+Q). Closing the window is not enough.
+3. **Ask Claude to make a project**: "create a project in densho for my site and add what we have left to do as tasks". You see it on the board.
+4. **Give the project its rules** and paste the short pointer text in the Claude Project's instructions: [Rules](#rules). Read the warning there first if your Project already has instructions.
+5. **For Claude Code**, add a file `.densho` in the repo with one line: `project=<slug>`.
+6. **Turn on backups**: setup page → Backups (desktop), or `scripts/backup.sh` (server).
+
+### Good to know before you use it
+
+- **Where it works:** Claude Desktop and Claude Code. Chats on claude.ai in the browser and in the Claude phone app can't reach a densho on your computer or your Tailscale network. On the phone you use densho's own page.
+- **What Claude reads, Claude sees.** Your data lives in one file on your computer or server, and densho sends nothing anywhere by itself. But when Claude opens a project, its tasks, handoff and rules become part of that conversation, like anything else you give it. Don't keep passwords, tokens or card numbers in densho.
+- **What only you can do:** accept a change to the rules, and delete a project. Claude can only ask.
+- **densho informs Claude; it does not lock it.** Rules and handoff are instructions. Claude will nearly always follow them, but keep the usual protections (branches, backups, permissions) for what must never go wrong.
+- **If densho is off**, Claude has no context. In Claude Code the session says so at the start. In a chat, the pointer text tells Claude to stop and ask you.
+- **It is young** (version 0.x) and the downloads are not signed yet, so Windows and macOS warn the first time ([what to press](#desktop-app)).
+- **Free for noncommercial use** ([licence](#licence)).
+
+## Rules
+
+Each project has its own **rules**: what Claude must always follow there, for example "ask before you deploy" or "never touch the old database". They are the first thing Claude gets when it opens the project, in chat and in Claude Code. Every version is kept.
+
+**Why they are here and not in the Claude Project's instructions:** Claude can't edit a Claude Project's instructions; only you can, by hand. In a long project they get old, and Claude goes on following what no longer holds. So the instructions keep a short text that never changes and points to densho, and the rules live in densho.
+
+**Only you change a rule.** Claude proposes one change at a time, and the project shows a bar until you answer in the **rules** view. Each proposal has to say:
+
+- which project this is and where you were
+- what the rule says **now** and what it **will say**, side by side, with the changed words marked
+- **why**, what gets **better**, what gets **worse**
+- what happens if you say **no**
+
+densho refuses a proposal with a part missing. You **accept**, **refuse** (with a reason, so it isn't asked again) or **ask first** (Claude sees your question the next time it opens the project and proposes again with the answer). Until you accept, the old rule holds, and there is no time limit. A "yes" in the chat is not enough: the answer is given in the app, by a person signed in, never with a token.
+
+### Set it up, once per project
+
+> [!WARNING]
+> **If the Claude Project already has instructions, don't delete them yet.** They may hold rules that exist nowhere else. Do steps 1 and 2 first.
+
+1. In a chat of that Claude Project, in Claude Desktop, write: *"Read this project's instructions and propose its rules in densho."* For a repo with a `CLAUDE.md`, ask the same in Claude Code.
+2. In densho open the project → **rules**, read each proposal and accept the ones you agree with. Check that nothing you need is missing.
+3. Copy the old instructions somewhere safe. Then, in densho: **rules → instructions for the Claude Project → Copy**, and paste that text in the Claude Project's instructions in place of the old ones.
+4. Open a new chat there and ask *"what are this project's rules?"* Claude should answer from densho.
+
+A new project with no instructions: write the rules yourself in the rules view (or ask Claude to propose some), then do steps 3 and 4.
+
+From then on you don't touch the instructions again; only the rules change, with your answer.
+
 ## Desktop app
 
 **Easiest: the installer.** From the [Releases](https://github.com/kappa-yashi/densho/releases) page: `densho_…_x64-setup.exe` or `.msi` (Windows), `densho_…_aarch64.dmg` / `_x64.dmg` (macOS), `densho_…_amd64.deb` or `.AppImage` (Linux). It installs densho with a window and a tray icon (close the window and it keeps running in the tray; *Quit densho* in the tray stops it; *Start with the computer* is a tick there). The first time it opens a **setup page**: connect Claude Code and Claude Desktop with one button each, pick a folder for daily backups (the last 14 days are kept), add two example projects. The setup page is in the `/` palette later (*setup*), and in the tray (*Connect Claude, backups…*).
@@ -37,13 +85,15 @@ browser / phone (PWA) ──────┘
 | Linux (x64 / arm64) | `densho-linux-x64` / `densho-linux-arm64` | `densho-linux-x64.mcpb` (Claude Desktop for Linux is in beta) |
 
 1. Put the program somewhere it can stay (for example `C:\Tools\densho.exe`, `~/Applications/densho`, `~/.local/bin/densho`) and rename it to `densho` (`densho.exe` on Windows). On macOS and Linux make it runnable: `chmod +x densho`.
-2. **Run it.** densho starts and opens in your browser, already signed in. Keep its window open while you use it (a tray app comes later).
+2. **Run it.** densho starts and opens in your browser, already signed in. Keep its window open while you use it (the installers above run in the tray instead).
 3. **Connect Claude:** the setup page that opens the first time, or in a terminal `densho connect`. It adds densho to Claude Code (MCP server + the session hooks) and to Claude Desktop, then tells you to restart Claude Desktop. Or install the `.mcpb` file in Claude Desktop: double-click it, or *Settings → Extensions → Advanced settings → Install Extension…*.
 4. In each repo that belongs to a project, add a file `.densho` with one line, `project=<slug>`, so Claude Code knows which project it is in.
 
 Your data stays in one folder on your computer (`densho where` shows it: `%APPDATA%\densho`, `~/Library/Application Support/densho` or `~/.local/share/densho`). densho listens on `127.0.0.1` only. Claude reaches it through `densho mcp`, a program Claude starts itself: no network, no token. The browser signs in with a one-time link that densho opens for you (`densho open` makes a new one); `densho set-password` adds a password if you want one.
 
-**Unsigned downloads.** Until the downloads are signed, Windows may show *Windows protected your PC*: click *More info → Run anyway*. On macOS, if it says the program can't be opened: *System Settings → Privacy & Security → Open Anyway*, or run `xattr -d com.apple.quarantine densho` once.
+**Unsigned downloads.** Until the downloads are signed, Windows may show *Windows protected your PC*: click *More info → Run anyway*. On macOS, if it says the program can't be opened: *System Settings → Privacy & Security → Open Anyway*, or run `xattr -d com.apple.quarantine densho` once. If it says the app *is damaged*: `xattr -cr /Applications/densho.app`, then open it again.
+
+**Updating.** Quit densho from the tray, install the new version over the old one, and start it. Your data stays (it is in its own folder) and is upgraded by itself. Then quit Claude Desktop completely and open it again, so it sees the new tools. If you installed the `.mcpb` extension, install the new one too. A backup before an update never hurts: `densho backup before-update.db`.
 
 **Your other devices.** On its own, this densho is for this computer only. To use it from your other computers and your phone too, turn on *Your other devices* on the setup page (needs [Tailscale](https://tailscale.com/download) on every device): densho asks for a password for the sign-in page, runs `tailscale serve` for you, and shows a token once, with what to paste on the other computers. Nothing becomes public; *stop sharing* turns it off. That computer has to be on for the others to reach it; if you want something that is always on, run densho on a server (below). Chats on claude.ai in the browser or the Claude phone app can't reach a Tailscale network, so they see neither.
 
@@ -67,11 +117,13 @@ densho is made for Claude, and that is where it does the most: Claude chat and C
 | | |
 |---|---|
 | **Tasks** | status `todo / doing / blocked / done / dropped`, priority 0–3, tags, `depends_on` (cycles refused), who wrote it (`chat / code / me`), a note history |
+| **Rules** | what Claude must always follow in a project, in versions; Claude proposes a change with the reasons for and against, only you accept it ([Rules](#rules)) |
 | **Handoff** | one living markdown document per project; every version kept; `expected_version` stops chat and Code from overwriting each other |
 | **Sessions** | what each chat or Code session did, with commit SHAs and links |
 | **Decisions** | lasting choices, so later sessions don't reopen them |
+| **Deadlines and plan** | due dates on tasks, a deadline on the project; densho works out from the estimates whether it fits, skipping weekends, public holidays and days off |
 | **MCP** | 17 tools; `get_context` returns the project's rules and handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
-| **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (Softimage XSI with its own shapes: relief, dark fields, round corners; theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
+| **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), rules (read, edit, answer proposed changes), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (Softimage XSI with its own shapes: relief, dark fields, round corners; theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
 | **Claude Code hooks** | project context added at session start; commits logged at session end (`densho connect code`, or `hooks/` for a server without the program) |
 | **Backups** | consistent snapshot + JSON export while running; copy to a USB stick or external disk with one command |
 
@@ -168,11 +220,6 @@ git clone https://github.com/kappa-yashi/densho.git densho-anna && cd densho-ann
 ```
 Give it another local port (e.g. `8081`) and another tailnet HTTPS port (e.g. `8443`) when the installer asks; its URL becomes `https://<server>.<tailnet>.ts.net:8443`.
 
-## Rules
-Each project has its own rules: the standing instructions Claude follows there, in versions. `get_context` and the Claude Code hook give them first. Claude cannot change them: `propose_rule_change` sends one change at a time, with what the rule says now, what it would say, why, what gets better, what gets worse and what happens on a no. The project shows a bar until you accept, refuse or ask back in the **rules** view. Only a person signed in to the app can answer, never an API token.
-
-A Claude Project's own instructions can't be edited by Claude, so they get old. The rules view has a short text to paste there once (*instructions for the Claude Project → Copy*) that sends Claude to densho. If densho does not answer at the start of a Claude Code session, the hook says so instead of staying silent.
-
 ## Deadlines
 Tasks can have a `due_date` (YYYY-MM-DD, a day only). `get_context` starts with `today`, the time zone and `deadlines`: overdue, the next 7 days, and conflicts (a task due before something it waits on). A task that another open task waits on inherits the earlier date (`needed_by`). Writes that create a conflict return `warnings`. Date changes go into the task's history. On a server set `TZ` in `.env` (e.g. `Europe/Athens`) so "today" is your day, not UTC's.
 
@@ -185,9 +232,11 @@ In the app: *edit project → Delete project…*, confirm twice (the second time
 
 ## Everyday
 ```bash
-git pull && docker compose up -d --build      # update
+bash scripts/backup.sh && git pull && docker compose up -d --build   # backup, then update
 docker compose logs -f densho                  # logs
 ```
+After an update quit Claude Desktop completely and open it again, so it sees any new tools; in the browser reload the page once.
+
 New Claude token (the old one stops working): `docker compose run --rm densho bun run cli gen-token`, put the new `DENSHO_API_TOKEN_SHA256` in `.env`, `docker compose up -d`, then update the token on each computer.
 
 ## Develop / test

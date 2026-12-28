@@ -30,6 +30,12 @@ Every version is kept, and *Bring this back* returns to an older one.
 
 **Instructions for the Claude Project** (bottom of the rules view): Claude can't edit a Claude Project's instructions, so they get old. *Copy* gives you a short text to paste there once; it only sends Claude to densho. It is an instruction, not a lock: Claude will nearly always follow it.
 
+**Set it up, once per project. If the Claude Project already has instructions, don't delete them yet**: they may hold rules that exist nowhere else.
+1. In a chat of that Project write: "Read this project's instructions and propose its rules in densho." (For a repo's CLAUDE.md, the same in Claude Code.)
+2. Answer the proposals in the rules view, and check that nothing you need is missing.
+3. Keep a copy of the old instructions, then paste the *Copy* text in their place.
+4. In a new chat ask "what are this project's rules?": Claude should answer from densho.
+
 ## Statuses and colours
 
 The colours are the same in every theme, so they always mean the same thing.
@@ -89,7 +95,7 @@ densho is made for Claude. Other tools that speak MCP can use it too, under thei
 
 ## Your data
 
-Everything is in one SQLite file on your computer or your server: \`densho where\` shows the folder. \`densho backup <file.db>\` makes a copy at any time; \`densho restore <file.db>\` puts one back (quit densho first). No accounts, no tracking, no cloud.`,
+Everything is in one SQLite file on your computer or your server: \`densho where\` shows the folder. \`densho backup <file.db>\` makes a copy at any time; \`densho restore <file.db>\` puts one back (quit densho first). No accounts, no tracking, no cloud. What Claude reads from densho does become part of that conversation, so don't keep passwords or tokens here.`,
 
   el: `## Τι είναι το densho
 
@@ -120,6 +126,12 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 Κρατιούνται όλες οι εκδόσεις, και το *Bring this back* γυρίζει σε παλιότερη.
 
 **Οδηγίες για το Claude Project** (κάτω κάτω στο rules): ο Claude δεν μπορεί να αλλάξει τα instructions ενός Claude Project, οπότε παλιώνουν. Το *Copy* σου δίνει ένα μικρό κείμενο που το βάζεις εκεί μία φορά και στέλνει τον Claude στο densho. Είναι οδηγία, όχι κλειδαριά: ο Claude θα την ακολουθεί σχεδόν πάντα.
+
+**Στήσιμο, μία φορά ανά project. Αν το Claude Project έχει ήδη instructions, μην τα σβήσεις ακόμα**: μπορεί να έχουν κανόνες που δεν υπάρχουν πουθενά αλλού.
+1. Σε ένα chat εκείνου του Project γράψε: «διάβασε τα instructions του project και πρότεινε τα rules του στο densho». (Για το CLAUDE.md ενός repo, το ίδιο στο Claude Code.)
+2. Απάντησε στις προτάσεις στο rules και κοίτα ότι δεν λείπει κάτι που χρειάζεσαι.
+3. Κράτα ένα αντίγραφο από τα παλιά instructions και μετά βάλε στη θέση τους το κείμενο του *Copy*.
+4. Σε νέο chat ρώτα «ποιοι είναι οι κανόνες του project;»: ο Claude πρέπει να απαντήσει από το densho.
 
 ## Καταστάσεις και χρώματα
 
@@ -180,7 +192,7 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 ## Τα δεδομένα σου
 
-Όλα είναι σε ένα αρχείο SQLite στον υπολογιστή ή στον server σου: το \`densho where\` δείχνει τον φάκελο. Το \`densho backup <file.db>\` κάνει αντίγραφο οποιαδήποτε στιγμή· το \`densho restore <file.db>\` το επαναφέρει (κλείσε πρώτα το densho). Χωρίς λογαριασμούς, χωρίς tracking, χωρίς cloud.`,
+Όλα είναι σε ένα αρχείο SQLite στον υπολογιστή ή στον server σου: το \`densho where\` δείχνει τον φάκελο. Το \`densho backup <file.db>\` κάνει αντίγραφο οποιαδήποτε στιγμή· το \`densho restore <file.db>\` το επαναφέρει (κλείσε πρώτα το densho). Χωρίς λογαριασμούς, χωρίς tracking, χωρίς cloud. Ό,τι διαβάζει όμως ο Claude από το densho μπαίνει σε εκείνη τη συνομιλία, οπότε μη βάζεις εδώ κωδικούς ή tokens.`,
 };
 
 export const ABOUT = {

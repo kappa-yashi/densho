@@ -63,7 +63,9 @@ Claude ξεκινάει από το μηδέν. Το densho είναι το ρο
 
 Ο Claude (Claude Desktop και Claude Code) το διαβάζει και γράφει σε
 αυτό μόνος του. Εσύ το βλέπεις σε ένα board στο παράθυρο του app.
-Όλα μένουν στον υπολογιστή σου. Δεν στέλνεται τίποτα πουθενά.
+Τα δεδομένα σου είναι σε ένα αρχείο στον υπολογιστή σου και το densho
+δεν στέλνει τίποτα πουθενά. Ό,τι διαβάζει όμως ο Claude από αυτό
+μπαίνει στη συνομιλία σας: μη γράφεις εκεί κωδικούς ή tokens.
 
 ΤΙ ΕΙΝΑΙ ΤΟ ΚΑΘΕ ΑΡΧΕΙΟ
 ------------------------
@@ -143,8 +145,42 @@ Apple Silicon. Αν λέει «Processor … Intel» είναι Intel.
 https://github.com/kappa-yashi/densho/issues
 με ένα screenshot και δύο λέξεις για το τι έκανες.
 
+ΚΑΝΟΝΕΣ (RULES)
+---------------
+Κάθε project έχει δικούς του κανόνες: τι πρέπει να τηρεί πάντα εκεί
+ο Claude. Ο Claude μόνο προτείνει αλλαγές, με εξήγηση, υπέρ και κατά.
+Τις δέχεσαι ή τις αρνείσαι εσύ, στην προβολή «rules» του densho.
+
+Τα instructions ενός Claude Project δεν μπορεί να τα αλλάξει ο
+Claude, οπότε παλιώνουν. Βάζεις εκεί μία φορά ένα μικρό κείμενο που
+τον στέλνει στο densho.
+
+  !! ΠΡΟΣΟΧΗ: αν το Project έχει ήδη instructions, ΜΗΝ τα σβήσεις
+  !! ακόμα. Μπορεί να έχουν κανόνες που δεν υπάρχουν πουθενά αλλού.
+
+  1. Σε ένα chat εκείνου του Project γράψε:
+     «διάβασε τα instructions του project και πρότεινε τα rules του
+     στο densho»
+  2. Στο densho → rules απάντησε στις προτάσεις και κοίτα ότι δεν
+     λείπει τίποτα.
+  3. Κράτα αντίγραφο από τα παλιά instructions. Μετά: rules →
+     «instructions for the Claude Project» → Copy, και το βάζεις στη
+     θέση τους.
+  4. Σε νέο chat ρώτα «ποιοι είναι οι κανόνες του project;».
+
+ΕΝΗΜΕΡΩΣΗ ΣΕ ΝΕΑ ΕΚΔΟΣΗ
+-----------------------
+  Κλείσε το densho από το tray (Quit densho), βάλε τη νέα έκδοση πάνω
+  από την παλιά και άνοιξέ το. Τα δεδομένα σου μένουν. Μετά κλείσε
+  τελείως το Claude Desktop και άνοιξέ το ξανά, για να δει τα νέα
+  εργαλεία. Αν είχες βάλει το .mcpb, βάλε και το καινούριο.
+
 ΚΑΛΟ ΝΑ ΞΕΡΕΙΣ
 --------------
+  · Δουλεύει με Claude Desktop και Claude Code. Το claude.ai στον
+    browser και το app του Claude στο κινητό δεν το βλέπουν.
+  · Οι κανόνες είναι οδηγίες, όχι κλειδαριά: ο Claude τους ακολουθεί
+    σχεδόν πάντα, όχι πάντα.
   · Backups: στο setup, στο Backups, διάλεξε φάκελο και το densho
     κρατάει ένα backup κάθε μέρα (τις τελευταίες 14).
   · Τα δεδομένα σου είναι εδώ:
@@ -181,8 +217,10 @@ which task waits on which, and the decisions you don't want to argue
 again.
 
 Claude (Claude Desktop and Claude Code) reads and writes it by itself.
-You see it all on a board in the app window. Everything stays on your
-computer; nothing is sent anywhere.
+You see it all on a board in the app window. Your data is one file on
+your computer, and densho sends nothing anywhere. But what Claude
+reads from it becomes part of your conversation: don't keep
+passwords or tokens in it.
 
 WHAT EACH FILE IS
 -----------------
@@ -252,8 +290,41 @@ Something not working? Tell us at
 https://github.com/kappa-yashi/densho/issues
 with a screenshot and a couple of words on what you did.
 
+RULES
+-----
+Each project has its own rules: what Claude must always follow there.
+Claude can only propose a change, with the reasons for and against;
+you accept or refuse it in densho's "rules" view.
+
+Claude can't edit a Claude Project's instructions, so they get old.
+Paste a short text there once, and it sends Claude to densho.
+
+  !! WARNING: if the Project already has instructions, DON'T delete
+  !! them yet. They may hold rules that exist nowhere else.
+
+  1. In a chat of that Project write:
+     "Read this project's instructions and propose its rules in
+     densho."
+  2. In densho → rules, answer the proposals and check that nothing
+     is missing.
+  3. Keep a copy of the old instructions. Then: rules →
+     "instructions for the Claude Project" → Copy, and paste it in
+     their place.
+  4. In a new chat ask "what are this project's rules?".
+
+UPDATING
+--------
+  Quit densho from the tray, install the new version over the old one
+  and start it. Your data stays. Then quit Claude Desktop completely
+  and open it again, so it sees the new tools. If you installed the
+  .mcpb, install the new one too.
+
 GOOD TO KNOW
 ------------
+  · It works with Claude Desktop and Claude Code. claude.ai in the
+    browser and the Claude phone app can't reach it.
+  · Rules are instructions, not a lock: Claude follows them nearly
+    always, not always.
   · Backups: setup → Backups → pick a folder, and densho keeps a
     daily backup there (the last 14).
   · Your data:
