@@ -783,12 +783,13 @@ function paintPalette() {
 }
 function filterPalette() {
   const q = palInput.value.trim().toLowerCase();
-  const base = baseCommands().filter((c) => !q || c.label.toLowerCase().includes(q));
+  const base = baseCommands().filter((c) => (!palOnly || palOnly(c)) && (!q || c.label.toLowerCase().includes(q)));
   palItems = base.slice(0, 30);
   palSel = 0;
+  if (palOnly && !q) { const cur = palItems.findIndex((c) => c.label === `theme: ${THEMES[state.theme]?.name}`); if (cur >= 0) palSel = cur; }
   paintPalette();
   clearTimeout(palTimer);
-  if (q.length >= 2) palTimer = setTimeout(async () => {
+  if (q.length >= 2 && !palOnly) palTimer = setTimeout(async () => {
     try {
       const r = await api(`/search?q=${encodeURIComponent(q)}`);
       const hits = r.tasks.map((t) => ({ label: `#${t.id} ${t.title}`, k: `${t.project} · ${statusName(shown(t))}`, run: async () => { if (t.project !== state.slug) go(t.project); openTask(t.id); } }));
@@ -796,7 +797,12 @@ function filterPalette() {
     } catch { /* ignore */ }
   }, 180);
 }
-function openPalette() { palInput.value = ""; filterPalette(); pal.showModal(); palInput.focus(); }
+// only: show just the commands it accepts and search no tasks (the theme button lists themes only)
+let palOnly = null;
+function openPalette(only = null, placeholder = "go to, new task, theme, search…") {
+  palOnly = only; palInput.placeholder = placeholder; palInput.value = ""; filterPalette(); pal.showModal(); palInput.focus();
+  palList.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+}
 function runPal(i) { const it = palItems[i]; pal.close(); it?.run(); }
 palInput.addEventListener("input", filterPalette);
 palInput.addEventListener("keydown", (e) => {
@@ -879,7 +885,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- misc chrome ----------
-$("#theme-btn").addEventListener("click", () => { openPalette(); palInput.value = "theme"; filterPalette(); });
+$("#theme-btn").addEventListener("click", () => openPalette((c) => c.label.startsWith("theme"), "pick a theme…"));
 $("#help-btn").addEventListener("click", () => openHelp("guide"));
 $("#setup-btn").addEventListener("click", () => openSetup());
 
