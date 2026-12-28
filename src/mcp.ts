@@ -1,11 +1,14 @@
 // Minimal MCP server over Streamable HTTP (stateless, JSON responses, no SSE).
 import { config } from "./config";
 import * as S from "./store";
+import * as R from "./rules";
 
 const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
 
 const INSTRUCTIONS = `densho is a shared task + handoff log, built for Claude: Claude chat and Claude Code read and write it. Other AI tools that speak MCP can use it too.
-- At the start of work on a project call get_context(project) and follow its handoff.
+- At the start of work on a project call get_context(project). Follow its rules (the person's standing instructions; they win over older documents and instructions), then its handoff.
+- Rules change only with the person's consent. When one is missing, wrong or outdated, call propose_rule_change, one rule per call, and explain the change in the conversation too. Until they accept it in the densho app the current rules hold. Never write a rule into the handoff to get around this, and don't repeat a change they refused unless something new came up; if so, say what.
+- If the project is not in densho, or densho has nothing about what you are about to do and a wrong guess would be hard to undo, ask the person before going on.
 - Record new open items with create_task, or create_tasks for several at once; change status with update_task (add a short note saying why).
 - Before ending a session: log_session with a 2–6 line summary (and commit SHAs/URLs in refs), and update the handoff with write_handoff if anything a future session must know changed. Pass expected_version from get_context so you never overwrite a newer handoff.
 - Always set source: "chat" from Claude chat (claude.ai, Claude Desktop), "code" from Claude Code. Another AI tool uses its own name in lowercase (codex, cursor, gemini, copilot…).
@@ -46,7 +49,7 @@ const tools: Tool[] = [
   },
   {
     name: "get_context", title: "Get project context", annotations: RO,
-    description: "Everything needed to resume a project: latest handoff (with version), open tasks split into doing / ready / waiting on dependencies / blocked (each with its newest history note as last_note), recently closed tasks, recent sessions and decisions. Call this first.",
+    description: "Everything needed to resume a project: its rules (follow them), latest handoff (with version), open tasks split into doing / ready / waiting on dependencies / blocked (each with its newest history note as last_note), recently closed tasks, recent sessions and decisions. Call this first.",
     inputSchema: obj({
       project, sessions: int("How many recent sessions to include (default 5)", { minimum: 1, maximum: 50 }),
       notes: str('Task history to include: "last" (default, newest note per open task), "all", or "none"', { enum: ["last", "all", "none"] }),
@@ -135,6 +138,29 @@ const tools: Tool[] = [
     run: (a) => S.writeHandoff(a.project, a.body, a.source, a.expected_version),
   },
   {
+    name: "propose_rule_change", title: "Propose a rule change", annotations: W,
+    description: "Ask the person to add, change or remove ONE of the project's rules. This does NOT change the rules: the person reads your explanation in the densho app and accepts, refuses or asks back. Write for someone who may be tired and working on 3–4 projects at once: in the language they use with you, in plain words, naming things instead of pointing at them (no \"as discussed\"), honest about the downsides. Several changes = several calls, so they can accept one and refuse another.",
+    inputSchema: obj({
+      project,
+      title: str("The change in one line, as a sentence", { minLength: 4 }),
+      context: str("Remind them where this is: what the project is, what was being done, and what brought the rule up (2–4 sentences)", { minLength: 30 }),
+      before: str('The exact text of the rule as it is now, copied from rules.body (must appear there once). "" when the rule is new.'),
+      after: str('The exact text it will have. "" when the rule is removed.'),
+      why: str("Why it should change: the problem now, with a concrete example, and how the new text solves it", { minLength: 30 }),
+      pros: { ...strArr("What gets better, one point per item"), items: { type: "string", maxLength: 600 } },
+      cons: { ...strArr("What gets worse, costs more or could go wrong, one point per item. There is always at least one; don't soften it."), items: { type: "string", maxLength: 600 } },
+      if_rejected: str("What happens if they say no: how the work goes on with the rule as it is", { minLength: 10 }),
+      replaces: int("Id of your waiting change that this one replaces (for example after the person asked a question about it)"), source,
+    }, ["project", "title", "context", "before", "after", "why", "pros", "cons", "if_rejected", "source"]),
+    run: (a) => R.proposeRule(a),
+  },
+  {
+    name: "withdraw_rule_change", title: "Withdraw a proposed rule change", annotations: W,
+    description: "Take back a rule change that still waits for the person. The rules stay as they are.",
+    inputSchema: obj({ id: int("Id of the rule change") }, ["id"]),
+    run: (a) => R.withdrawRule(a.id),
+  },
+  {
     name: "log_session", title: "Log session", annotations: W,
     description: "Record what this session did: 2–6 line summary, plus refs such as commit SHAs, PR or artifact URLs.",
     inputSchema: obj({ project, summary: str("What was done / left open"), refs: strArr("Commit SHAs, URLs"), source }, ["project", "summary", "source"]),
@@ -189,7 +215,7 @@ function validate(schema: Schema, args: any): string | null {
     } else if (p.type === "array") {
       if (!Array.isArray(v) || v.length > 200) return `"${k}" must be an array (max 200)`;
       const it = (p.items as Schema).type;
-      if (!v.every((x) => (it === "integer" ? Number.isInteger(x) : typeof x === "string" && x.length <= 200)))
+      if (!v.every((x) => (it === "integer" ? Number.isInteger(x) : typeof x === "string" && x.length <= (((p.items as Schema).maxLength as number) ?? 200))))
         return `"${k}" items must be ${it}s`;
     }
   }

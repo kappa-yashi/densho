@@ -6,6 +6,7 @@ import { db, now } from "./db";
 import { callTool, type ToolResult } from "./mcp";
 import * as oauth from "./oauth";
 import * as S from "./store";
+import * as R from "./rules";
 import * as T from "./themes";
 
 const COOKIE = "densho_s";
@@ -195,6 +196,13 @@ api.put("/handoff/:p", async (c) => {
   const b = await body(c);
   return send(c, callTool("write_handoff", { ...b, project: c.req.param("p"), source: src(c, b) }));
 });
+
+// Rules: anyone signed in or with a token can read them; only the person in the app writes them or answers a proposed change.
+const personOnly = (c: Context<Vars>) => (c.get("via") === "cookie" ? null : c.json({ error: "only a person signed in to the densho app can change a project's rules" }, 403));
+api.get("/rules/:p", (c) => wrap(c, () => R.rulesPage(c.req.param("p"))));
+api.get("/rules/:p/:v", (c) => wrap(c, () => R.rulesVersion(c.req.param("p"), intParam(c.req.param("v")))));
+api.put("/rules/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.writeRules(c.req.param("p"), b.body, b.expected_version)); });
+api.post("/rule-changes/:id", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.answerRule(intParam(c.req.param("id")), b.answer, String(b.text ?? ""))); });
 
 api.post("/sessions", async (c) => { const b = await body(c); return send(c, callTool("log_session", { ...b, source: src(c, b) })); });
 api.post("/decisions", async (c) => { const b = await body(c); return send(c, callTool("add_decision", { ...b, source: src(c, b) })); });

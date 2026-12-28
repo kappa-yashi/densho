@@ -5,6 +5,7 @@ export const GUIDE = {
 densho (伝書, "written transmission") is a shared notebook for your projects that you and Claude both read and write: Claude chat, Claude Code, and you in this app. A new chat or Claude Code session asks densho where things stand and goes on from there, so you don't explain it all again.
 
 Each project keeps:
+- **rules**: what Claude must always follow there; only you change them;
 - **tasks**, with what each one waits on (dependencies);
 - a **handoff**: one text, "where we are", in versions, so no chat overwrites another's;
 - **decisions**: what was chosen and why;
@@ -18,6 +19,16 @@ Each project keeps:
 - **handoff**: the "where we are" text, with its versions.
 - **activity**: everything that changed, newest first.
 - **decisions**: the project's decisions.
+
+## Rules
+
+Each project has its own **rules**: what Claude must always follow there. It reads them first, every time it opens the project, in chat and in Claude Code. You write them in the **rules** view, or Claude proposes them.
+
+**Claude can't change a rule.** It proposes one change at a time, and the project shows a bar until you answer. The proposal says which project it is and where you were, what the rule says **now** and what it **will say** (the changed words are marked), **why**, what gets better, what gets worse, and what happens if you say no. You can **accept**, **refuse** (with a reason, so it isn't asked again) or **ask first**: Claude sees your question the next time it opens the project, and comes back with the answer. Until you accept, the old rule holds. There is no hurry: a change waits as long as you like.
+
+Every version is kept, and *Bring this back* returns to an older one.
+
+**Instructions for the Claude Project** (bottom of the rules view): Claude can't edit a Claude Project's instructions, so they get old. *Copy* gives you a short text to paste there once; it only sends Claude to densho. It is an instruction, not a lock: Claude will nearly always follow it.
 
 ## Statuses and colours
 
@@ -85,6 +96,7 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 Το densho (伝書, «γραπτή παράδοση») είναι ένα κοινό σημειωματάριο για τα projects σου, που το διαβάζετε και το γράφετε εσύ και ο Claude: τα chat του Claude, το Claude Code κι εσύ σε αυτό το app. Ένα νέο chat ή session του Claude Code ρωτάει το densho πού βρίσκονται τα πράγματα και συνεχίζει από εκεί, χωρίς να τα εξηγείς ξανά.
 
 Κάθε project κρατάει:
+- **κανόνες**: τι πρέπει να τηρεί πάντα εκεί ο Claude· τους αλλάζεις μόνο εσύ·
 - **tasks**, με το τι περιμένει το καθένα (εξαρτήσεις)·
 - ένα **handoff**: ένα κείμενο «πού είμαστε», σε εκδόσεις, ώστε κανένα chat να μη σβήνει ό,τι έγραψε άλλο·
 - **αποφάσεις**: τι διαλέξαμε και γιατί·
@@ -98,6 +110,16 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 - **handoff**: το κείμενο «πού είμαστε», με τις εκδόσεις του.
 - **activity**: ό,τι άλλαξε, το νεότερο πρώτο.
 - **decisions**: οι αποφάσεις του project.
+
+## Κανόνες
+
+Κάθε project έχει τους δικούς του **κανόνες** (rules): τι πρέπει να τηρεί πάντα εκεί ο Claude. Τους διαβάζει πρώτους, κάθε φορά που ανοίγει το project, στο chat και στο Claude Code. Τους γράφεις εσύ στην προβολή **rules** ή τους προτείνει ο Claude.
+
+**Ο Claude δεν μπορεί να αλλάξει κανόνα.** Προτείνει μία αλλαγή τη φορά, και το project δείχνει μια μπάρα μέχρι να απαντήσεις. Η πρόταση λέει ποιο project είναι και πού είχατε μείνει, τι λέει ο κανόνας **τώρα** και τι **θα λέει** (με σημαδεμένες τις λέξεις που αλλάζουν), **γιατί**, τι καλυτερεύει, τι χειροτερεύει και τι γίνεται αν πεις όχι. Μπορείς να **δεχτείς**, να **αρνηθείς** (με λόγο, για να μη σε ξαναρωτήσει) ή να **ρωτήσεις πρώτα**: ο Claude βλέπει την ερώτησή σου την επόμενη φορά που ανοίγει το project και επιστρέφει με την απάντηση. Μέχρι να δεχτείς ισχύει ο παλιός κανόνας. Δεν υπάρχει βιασύνη: η πρόταση περιμένει όσο θέλεις.
+
+Κρατιούνται όλες οι εκδόσεις, και το *Bring this back* γυρίζει σε παλιότερη.
+
+**Οδηγίες για το Claude Project** (κάτω κάτω στο rules): ο Claude δεν μπορεί να αλλάξει τα instructions ενός Claude Project, οπότε παλιώνουν. Το *Copy* σου δίνει ένα μικρό κείμενο που το βάζεις εκεί μία φορά και στέλνει τον Claude στο densho. Είναι οδηγία, όχι κλειδαριά: ο Claude θα την ακολουθεί σχεδόν πάντα.
 
 ## Καταστάσεις και χρώματα
 

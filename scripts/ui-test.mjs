@@ -100,6 +100,30 @@ await page.keyboard.press("t");
 check("theme switch via CSSOM", (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim())) === "#c83637");
 await page.keyboard.press("t"); await page.keyboard.press("t"); await page.keyboard.press("t"); await page.keyboard.press("t");
 
+// rules: write them, then answer a proposed change
+await page.goto(BASE + "/#/my-site/rules");
+await page.waitForSelector(".rules-empty");
+await page.click(".handoff-bar button");
+await page.fill(".handoff textarea", "Ask before deploying.\n\nKeep every page under 200 KB.");
+await page.click(".handoff-bar .primary");
+await page.waitForSelector(".rules .prose");
+check("rules saved as v1", (await page.textContent(".handoff-bar")).includes("v1"));
+if (process.env.DENSHO_TEST_PROPOSE) {
+  const { execSync } = await import("node:child_process");
+  execSync(process.env.DENSHO_TEST_PROPOSE);
+  await page.goto(BASE + "/#/my-site/board");
+  await page.reload(); await page.waitForSelector("#rule-bar:not([hidden])");
+  check("board: bar says a rule change waits", (await page.textContent("#rule-bar")).includes("1 rule change"));
+  await page.screenshot({ path: `${out}/13-rule-bar.png` });
+  await page.click("#rule-bar button");
+  await page.waitForSelector(".rc");
+  check("rule change: the changed words are marked", (await page.locator(".rc ins").count()) >= 1);
+  await page.screenshot({ path: `${out}/14-rule-change.png`, fullPage: true });
+  await page.click(".rc-acts .primary");
+  await page.waitForSelector(".rc", { state: "detached" });
+  check("rule change accepted → v2", (await page.textContent(".handoff-bar")).includes("v2"));
+}
+
 // decisions
 await page.goto(BASE + "/#/my-site/decisions");
 await page.waitForSelector(".decision");

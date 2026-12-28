@@ -1,3 +1,4 @@
+import { rulesForContext } from "./rules";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db, now } from "./db";
@@ -35,6 +36,7 @@ export function listProjects() {
   return db.query(`
     SELECT p.slug, p.name, p.description, p.grp AS "group", p.due_date, p.holidays, p.days_off,
       (SELECT COUNT(*) FROM tasks t WHERE t.project = p.slug AND t.status IN ('todo','doing','blocked')) AS open_tasks,
+      (SELECT COUNT(*) FROM rule_changes c WHERE c.project = p.slug AND c.status = 'pending') AS rule_changes_waiting,
       (SELECT MAX(created_at) FROM sessions s WHERE s.project = p.slug) AS last_session
     FROM projects p ORDER BY p.grp = '', lower(p.grp), p.slug`).all().map((r: any) => ({ ...r, days_off: JSON.parse(r.days_off || "[]"), holidays_in_use: r.holidays || autoHolidays(), last_session: iso(r.last_session), delete_request: reqs[r.slug] ?? null }));
 }
@@ -91,6 +93,7 @@ export function projectContents(slug: string) {
     decisions: n("SELECT COUNT(*) AS n FROM decisions WHERE project = ?"),
     handoff_versions: n("SELECT COUNT(*) AS n FROM handoffs WHERE project = ?"),
     sessions: n("SELECT COUNT(*) AS n FROM sessions WHERE project = ?"),
+    rules_versions: n("SELECT COUNT(*) AS n FROM rules WHERE project = ?"),
   };
 }
 
@@ -133,6 +136,7 @@ export function deleteProject(slug: string, confirm: string, folder: string) {
     projects: one("SELECT * FROM projects WHERE slug = ?"), tasks, task_notes: notes,
     handoffs: one("SELECT * FROM handoffs WHERE project = ?"), sessions: one("SELECT * FROM sessions WHERE project = ?"),
     decisions: one("SELECT * FROM decisions WHERE project = ?"),
+    rules: one("SELECT * FROM rules WHERE project = ?"), rule_changes: one("SELECT * FROM rule_changes WHERE project = ?"),
   };
   mkdirSync(folder, { recursive: true });
   const file = join(folder, `${slug}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
@@ -140,7 +144,7 @@ export function deleteProject(slug: string, confirm: string, folder: string) {
   const contents = projectContents(slug);
   db.transaction(() => {
     if (ids.length) db.query(`DELETE FROM task_notes WHERE task_id IN (${ids.map(() => "?").join(",")})`).run(...ids);
-    for (const t of ["tasks", "handoffs", "sessions", "decisions"]) db.query(`DELETE FROM ${t} WHERE project = ?`).run(slug);
+    for (const t of ["tasks", "handoffs", "sessions", "decisions", "rules", "rule_changes"]) db.query(`DELETE FROM ${t} WHERE project = ?`).run(slug);
     db.query("DELETE FROM projects WHERE slug = ?").run(slug);
     db.query("DELETE FROM settings WHERE key = ?").run(delKey(slug));
   })();
@@ -159,8 +163,10 @@ export function restoreProject(saved: any) {
     handoffs: ["id", "project", "version", "body", "source", "created_at"],
     sessions: ["id", "project", "source", "summary", "refs", "created_at"],
     decisions: ["id", "project", "title", "body", "source", "created_at"],
+    rules: ["id", "project", "version", "body", "title", "source", "created_at"],
+    rule_changes: ["id", "project", "title", "context", "before", "after", "why", "pros", "cons", "if_rejected", "source", "status", "question", "answer", "created_at", "decided_at", "version"],
   };
-  const count = { projects: 0, tasks: 0, task_notes: 0, handoffs: 0, sessions: 0, decisions: 0 } as Record<keyof typeof COLS & string, number> & { tasks: number; decisions: number; handoffs: number; sessions: number };
+  const count = { projects: 0, tasks: 0, task_notes: 0, handoffs: 0, sessions: 0, decisions: 0, rules: 0, rule_changes: 0 } as Record<keyof typeof COLS & string, number> & { tasks: number; decisions: number; handoffs: number; sessions: number };
   db.transaction(() => {
     for (const [t, cols] of Object.entries(COLS)) {
       const rows = Array.isArray(saved[t]) ? saved[t] : [];
@@ -648,6 +654,7 @@ export function getContext(project: string, sessions = 5, notes: NotesMode = "la
   const conflicts = deadlines(project).conflicts;
   const pl = plan(project);
   return {
+    ...rulesForContext(project),
     today: t0, time_zone: timeZone(),
     ...(pl ? { plan: pl.summary } : {}),
     deadlines: {
@@ -739,7 +746,7 @@ export function handoffVersion(project: string, version: number) {
 export function feed(project?: string, limit = 60) {
   if (project) requireProject(project);
   const pf = project ? "WHERE project = ?" : "";
-  const args = project ? [project, project, project, project, project, limit] : [limit];
+  const args = project ? [project, project, project, project, project, project, project, limit] : [limit];
   const sql = `
     SELECT * FROM (
       SELECT 'note' AS kind, t.project, n.created_at AS at, n.source, t.id AS ref, t.title AS title, n.body AS text
@@ -752,6 +759,10 @@ export function feed(project?: string, limit = 60) {
       SELECT 'handoff', project, created_at, source, version, '', '' FROM handoffs ${pf}
       UNION ALL
       SELECT 'decision', project, created_at, source, id, title, body FROM decisions ${pf}
+      UNION ALL
+      SELECT 'rules', project, created_at, source, version, title, '' FROM rules ${pf}
+      UNION ALL
+      SELECT 'rule asked', project, created_at, source, id, title, why FROM rule_changes ${pf}
     ) ORDER BY at DESC LIMIT ?`;
   const a = project ? args : [limit];
   return db.query(sql).all(...a).map((r: any) => ({ ...r, at: iso(r.at) }));
@@ -763,6 +774,10 @@ const line = (t: { id: number; title: string; priority: number; tags: string[] }
 export function contextMarkdown(project: string) {
   const c = getContext(project, 3);
   const out: string[] = [`# densho context: ${project}`, ""];
+  // rules first: Claude Code may cut a long session-start text, and these must survive
+  out.push(c.rules.version ? `## Rules (v${c.rules.version}) — follow these\n\n${c.rules.body.trim()}` : `## Rules\n\n${c.rules.note}`, "");
+  if (c.rule_changes_waiting) out.push("## Rule changes waiting for the person (not in force)", ...c.rule_changes_waiting.map((r: any) => `- [${r.id}] ${r.title}${r.person_asks ? `\n  The person asks: ${r.person_asks} → answer, then propose_rule_change with replaces ${r.id}` : ""}`), "");
+  if (c.rule_changes_refused) out.push("## Rule changes the person refused (don't propose them again)", ...c.rule_changes_refused.map((r: any) => `- ${r.title}${r.person_said ? `: ${r.person_said}` : ""}`), "");
   out.push(c.handoff ? `## Handoff (v${c.handoff.version}, ${c.handoff.created_at})\n\n${c.handoff.body.trim()}` : "## Handoff\n\n(none yet)");
   const sec = (name: string, list: any[], extra = (_: any) => "") => {
     if (!list.length) return;

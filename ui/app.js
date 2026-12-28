@@ -2,10 +2,11 @@
 import { md } from "/ui/md.js";
 import { renderGraph } from "/ui/graph.js";
 import { GUIDE, ABOUT } from "/ui/help.js";
+import { renderRules } from "/ui/rules.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const VIEWS = ["board", "list", "graph", "handoff", "activity", "decisions"];
+const VIEWS = ["board", "list", "graph", "rules", "handoff", "activity", "decisions"];
 const STATUSES = ["todo", "doing", "blocked", "done", "dropped"];
 // "todo" is how a task is stored; on screen it is "to do" or "waiting" (open dependencies), like the board columns.
 function shown(t) {
@@ -270,6 +271,7 @@ async function route() {
   state.slug = target;
   state.view = view;
   state.editing = pendingEdit && view === "handoff";
+  state.rulesEdit = false; state.rulesVersion = null;
   pendingEdit = false;
   store.set("densho:last", target);
   $("#side").classList.remove("open");
@@ -293,6 +295,7 @@ async function load() {
       if (state.graphScope === "group" && !grp) state.graphScope = "project";
       state.graph = await api(state.graphScope === "all" ? "/graph" : state.graphScope === "group" ? `/graph?group=${encodeURIComponent(grp)}` : `/graph?project=${encodeURIComponent(state.slug)}`);
     }
+    if (state.view === "rules") state.rules = await api(`/rules/${encodeURIComponent(state.slug)}`);
     state.ctx = await api(`/context/${encodeURIComponent(state.slug)}`);
     render();
   } catch (e) { if (e.message !== "unauthorized") toast(e.message, true); }
@@ -309,9 +312,9 @@ function renderProjects() {
     many ? h("div", { class: "pgroup" }, g || "no group") : null,
     ...state.projects.filter((p) => (p.group ?? "") === g).map((p) =>
       h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, title: p.description || p.name },
-        h("span", {}, p.name), p.delete_request ? h("span", { class: "del-mark", title: "Asked to delete" }, "✕") : null, h("span", { class: "n" }, p.open_tasks))),
+        h("span", {}, p.name), p.delete_request ? h("span", { class: "del-mark", title: "Asked to delete" }, "✕") : null, p.rule_changes_waiting ? h("span", { class: "rule-mark", title: "Rule changes wait for your answer" }, `? ${p.rule_changes_waiting}`) : null, h("span", { class: "n" }, p.open_tasks))),
   ].filter(Boolean)));
-  paintDelBar(); paintPlanBar();
+  paintDelBar(); paintRuleBar(); paintPlanBar();
 }
 // red bar on a project an AI asked to delete: only the person can delete it (twice), or keep it
 function paintDelBar() {
@@ -324,6 +327,15 @@ function paintDelBar() {
     h("span", { class: "del-msg" }, `${srcName(r.by)} asked to delete this project`, r.reason ? h("span", { class: "del-why" }, ` — ${r.reason}`) : null),
     h("button", { type: "button", class: "danger", onclick: () => openDelete(p.slug) }, "Delete…"),
     h("button", { type: "button", class: "ghost", onclick: async () => { try { await api(`/projects/${encodeURIComponent(p.slug)}/keep`, { method: "POST" }); await loadProjects(); toast("kept · request removed"); } catch (e) { toast(e.message, true); } } }, "Keep it"));
+}
+// a rule change waits for an answer: shown over every view of the project except the rules themselves
+function paintRuleBar() {
+  const bar = $("#rule-bar"); if (!bar) return;
+  const n = state.projects.find((x) => x.slug === state.slug)?.rule_changes_waiting ?? 0;
+  bar.hidden = !n || state.view === "rules";
+  bar.replaceChildren(...(bar.hidden ? [] : [
+    h("span", { class: "del-msg" }, `${n} rule change${n === 1 ? "" : "s"} for this project wait${n === 1 ? "s" : ""} for your answer`),
+    h("button", { type: "button", class: "primary", onclick: () => go(state.slug, "rules") }, "Read and answer")]));
 }
 // the project's deadline and the plan: fits / late / missing estimates (numbers come from the server)
 function paintPlanBar() {
@@ -383,6 +395,7 @@ async function openDelete(slug) {
     h("ul", { class: "del-list" },
       h("li", {}, `${n("tasks", "task", "tasks")} (${c.open_tasks} open)`),
       h("li", {}, n("decisions", "decision", "decisions")),
+      h("li", {}, `the rules (${n("rules_versions", "version", "versions")})`),
       h("li", {}, `the handoff (${n("handoff_versions", "version", "versions")})`),
       h("li", {}, n("sessions", "session in the activity log", "sessions in the activity log"))),
     h("p", { class: "dim" }, "densho first saves a copy of the project as a JSON file in the “deleted” folder next to its data; densho restore-project <file> brings it back."),
@@ -406,9 +419,14 @@ function renderEmpty() {
 function render() {
   paintPlanBar();
   const v = $("#view");
-  const fn = { board: renderBoard, list: renderList, graph: graphView, handoff: renderHandoff, activity: renderActivity, decisions: renderDecisions }[state.view];
+  const fn = { board: renderBoard, list: renderList, graph: graphView, rules: rulesView, handoff: renderHandoff, activity: renderActivity, decisions: renderDecisions }[state.view];
   v.replaceChildren(fn());
   if (state.view === "board" || state.view === "list") paintFocus();
+}
+
+function rulesView() {
+  if (!state.rules) return h("p", { class: "dim" }, "loading…");
+  return renderRules({ data: state.rules, project: state.projects.find((p) => p.slug === state.slug), state, h, md, api, ago, srcName, toast, refresh, rerender: render });
 }
 
 function graphView() {
@@ -556,9 +574,11 @@ function renderActivity() {
         task: () => [h("a", { href: "#", onclick: (e) => { e.preventDefault(); openTask(it.ref); } }, `#${it.ref} ${it.title}`), h("div", { class: "text" }, "created")],
         session: () => [h("div", { class: "text" }, it.text)],
         handoff: () => [h("span", {}, `handoff v${it.ref}`)],
+        rules: () => [h("a", { href: `#/${encodeURIComponent(it.project)}/rules` }, `rules v${it.ref}`), it.title ? h("div", { class: "text" }, it.title) : null],
+        "rule asked": () => [h("a", { href: `#/${encodeURIComponent(it.project)}/rules` }, it.title), h("div", { class: "text" }, it.text)],
         decision: () => [h("span", {}, it.title), it.text ? h("div", { class: "text" }, it.text) : null],
       }[it.kind]();
-      return h("li", {}, h("span", { class: "when", title: it.at }, `${ago(it.at)} · ${srcName(it.source)}`), h("span", { class: `kind ${it.kind}` }, it.kind), h("div", {}, ...what));
+      return h("li", {}, h("span", { class: "when", title: it.at }, `${ago(it.at)} · ${srcName(it.source)}`), h("span", { class: `kind ${it.kind.replace(" ", "-")}` }, it.kind), h("div", {}, ...what));
     }));
     if (!items.length) list.replaceChildren(h("li", { class: "dim" }, "nothing yet"));
   }).catch((e) => toast(e.message, true));
@@ -770,6 +790,7 @@ function baseCommands() {
     ...Object.keys(THEMES).map((t) => ({ label: `theme: ${THEMES[t].name}${THEMES[t].custom ? " (yours)" : ""}`, k: t === state.theme ? "current" : "t", run: () => applyTheme(t) })),
     { label: "theme editor: make your own theme", k: "", run: openThemer },
     { label: "edit handoff", k: "e", run: editHandoff },
+    { label: "rules: read, edit, answer changes", k: "", run: () => go(state.slug, "rules") },
     { label: "refresh", k: "r", run: refresh },
     { label: "logout", k: "", run: () => $("#logout").click() },
   ];
@@ -876,7 +897,7 @@ document.addEventListener("keydown", (e) => {
     h: () => moveFocus(-1, 0), l: () => moveFocus(1, 0), j: () => moveFocus(0, 1), k: () => moveFocus(0, -1),
     ArrowLeft: () => moveFocus(-1, 0), ArrowRight: () => moveFocus(1, 0), ArrowDown: () => moveFocus(0, 1), ArrowUp: () => moveFocus(0, -1),
     Enter: () => focusedId() && openTask(focusedId()),
-    e: () => state.view === "handoff" && editHandoff(),
+    e: () => { if (state.view === "handoff") editHandoff(); else if (state.view === "rules") { state.rulesEdit = true; state.rulesVersion = null; render(); } },
   };
   if (/^[1-5]$/.test(k) && focusedId() && (state.view === "board" || state.view === "list")) { e.preventDefault(); setStatus(focusedId(), STATUSES[+k - 1]); return; }
   if (state.view !== "board" && state.view !== "list" && /^(h|j|k|l|Arrow\w+|Enter)$/.test(k)) return;
@@ -921,8 +942,10 @@ matchMedia("(max-width: 900px)").addEventListener("change", syncMenu);
 document.addEventListener("click", (e) => { const s = $("#side"); if (s.classList.contains("open") && !s.contains(e.target) && e.target !== $("#menu-btn")) s.classList.remove("open"); });
 
 // live-ish: refresh when the tab comes back and every 45 s while visible (chat and Code write here too)
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#app").hidden && !document.querySelector("dialog[open]") && !state.editing) refresh(); });
-setInterval(() => { if (!document.hidden && !$("#app").hidden && !document.querySelector("dialog[open]") && !state.editing) refresh(); }, 45000);
+// never while something is being written
+const idle = () => !document.hidden && !$("#app").hidden && !document.querySelector("dialog[open], .rc-reply") && !state.editing && !state.rulesEdit;
+document.addEventListener("visibilitychange", () => { if (idle()) refresh(); });
+setInterval(() => { if (idle()) refresh(); }, 45000);
 
 // ---------- boot ----------
 async function boot() {

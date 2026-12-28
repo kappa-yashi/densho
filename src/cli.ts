@@ -70,7 +70,7 @@ switch (cmd) {
     const out = {
       densho_export: 1, exported_at: new Date().toISOString(),
       projects: all("projects"), tasks: all("tasks"), task_notes: all("task_notes"),
-      handoffs: all("handoffs"), sessions: all("sessions"), decisions: all("decisions"),
+      handoffs: all("handoffs"), sessions: all("sessions"), decisions: all("decisions"), rules: all("rules"), rule_changes: all("rule_changes"),
     };
     await Bun.write(file, JSON.stringify(out, null, 1));
     console.log(`export written: ${file} (${out.tasks.length} tasks, ${out.projects.length} projects)`);

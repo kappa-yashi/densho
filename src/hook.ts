@@ -4,7 +4,7 @@
 //   end   → logs the session with the commits made during it (only if there were any)
 // Which densho: if ~/.densho has DENSHO_URL and DENSHO_TOKEN, that server (e.g. a densho on a tailnet);
 // otherwise the densho on this computer. Which project: a `.densho` file in the repo root, `project=<slug>`.
-// Never fails the session: every error ends quietly with exit 0.
+// Never fails the session (always exit 0), but a start without densho's context says so, to Claude and so to the person.
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,6 +21,12 @@ async function git(cwd: string, ...a: string[]): Promise<string> {
     return (await p.exited) === 0 ? t.trim() : "";
   } catch { return ""; }
 }
+
+const noContext = (project: string, problem: string) => `# densho: NOT LOADED for project ${project}
+
+${problem}.
+You do NOT have this project's rules, handoff or tasks. Before any work, tell the person exactly this, and ask whether to wait or go on without them. Do not fill the gap from memory or old documents.
+`;
 
 export async function runHook(mode: string) {
   try { await hook(mode); } catch { /* never break the session */ }
@@ -45,11 +51,18 @@ async function hook(mode: string) {
     const head = await git(cwd, "rev-parse", "HEAD");
     if (head) writeFileSync(state, head);
     if (url && token) {
-      const r = await http(`/api/context/${encodeURIComponent(project)}?format=md`);
-      if (r.ok) process.stdout.write(await r.text());
+      let problem = "";
+      try {
+        const r = await http(`/api/context/${encodeURIComponent(project)}?format=md`);
+        if (r.ok) { process.stdout.write(await r.text()); return; }
+        problem = r.status === 401 ? "the token in ~/.densho was refused" : r.status === 404 ? `densho has no project "${project}" (see the .densho file in this repo)` : `densho answered with error ${r.status}`;
+      } catch { problem = "densho did not answer (is the server on, and is this computer on its network?)"; }
+      process.stdout.write(noContext(project, problem));
     } else {
-      const S = await import("./store");
-      process.stdout.write(S.contextMarkdown(project));
+      try {
+        const S = await import("./store");
+        process.stdout.write(S.contextMarkdown(project));
+      } catch (e: any) { process.stdout.write(noContext(project, e?.message ?? "densho's data could not be read")); }
     }
     return;
   }

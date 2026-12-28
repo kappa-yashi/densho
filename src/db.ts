@@ -136,6 +136,18 @@ const migrations: string[] = [
   `ALTER TABLE projects ADD COLUMN due_date TEXT; ALTER TABLE tasks ADD COLUMN estimate_days REAL;`,
   // 8: which public holidays the plan skips ('' = from the time zone, 'GR', 'none') and the project's own days off
   `ALTER TABLE projects ADD COLUMN holidays TEXT NOT NULL DEFAULT ''; ALTER TABLE projects ADD COLUMN days_off TEXT NOT NULL DEFAULT '[]';`,
+  // 9: a project's rules (versions) and the changes Claude proposes to them; only the person accepts one
+  `CREATE TABLE rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL REFERENCES projects(slug) ON UPDATE CASCADE, version INTEGER NOT NULL,
+    body TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', source TEXT NOT NULL, created_at INTEGER NOT NULL, UNIQUE (project, version)
+  );
+  CREATE TABLE rule_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL REFERENCES projects(slug) ON UPDATE CASCADE,
+    title TEXT NOT NULL, context TEXT NOT NULL, before TEXT NOT NULL, after TEXT NOT NULL, why TEXT NOT NULL, pros TEXT NOT NULL, cons TEXT NOT NULL,
+    if_rejected TEXT NOT NULL, source TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('pending','accepted','rejected','withdrawn')),
+    question TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, decided_at INTEGER, version INTEGER
+  );
+  CREATE INDEX rule_changes_project ON rule_changes(project, status);`,
 ];
 
 db.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at INTEGER NOT NULL)");

@@ -87,7 +87,7 @@ r = await fetch(`${BASE}/mcp`, { method: "POST", headers: { "content-type": "app
   body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) });
 check("notification -> 202", r.status === 202);
 const list = await rpc("tools/list");
-check("15 tools listed", list.result?.tools?.length === 15, list.result?.tools?.map((t: any) => t.name));
+check("17 tools listed", list.result?.tools?.length === 17, list.result?.tools?.map((t: any) => t.name));
 
 check("unknown project gives helpful error", (await call("create_task", { project: "nope", title: "x", source: "chat" })).isError);
 check("bad enum rejected", (await call("create_task", { project: "x", title: "x", source: "chat", status: "maybe" })).text.includes("must be one of"));
@@ -206,6 +206,43 @@ check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.
   check("holidays and days off take work days away", pl2?.work_days_left < w0 - 5);
   check("days off ahead are listed", pl2?.days_off_ahead?.some((d: string) => /Christmas|Epiphany|Easter|New Year/.test(d)));
   check("a backwards range is refused", (await call("update_project", { slug: "plan-demo", days_off: ["2099-02-10..2099-02-01"] })).isError === true);
+}
+{
+  // rules: an AI proposes with a full explanation; a token can't accept or write; the current rules hold until a person answers
+  const p = "demo-site", bearer = { "content-type": "application/json", authorization: `Bearer ${tok.access_token}` };
+  const good = { project: p, title: "Ask before deploying", context: "This is the demo site. We were about to publish it and no rule says who decides.", before: "", after: "Always ask before deploying.", why: "A deploy is public and hard to take back, for example a half-finished price list.", pros: ["Nothing goes public by surprise"], cons: ["One more question before each deploy"], if_rejected: "Claude keeps deciding case by case.", source: "chat" };
+  check("no rules yet is said", (await call("get_context", { project: p })).json?.rules?.version === 0);
+  check("a proposal without downsides is refused", (await call("propose_rule_change", { ...good, cons: [] })).isError === true);
+  check("a proposal with a thin why is refused", (await call("propose_rule_change", { ...good, why: "better" })).isError === true);
+  check("a change of text that is not there is refused", (await call("propose_rule_change", { ...good, before: "no such rule" })).isError === true);
+  const pr = (await call("propose_rule_change", good)).json;
+  check("AI can propose a rule", pr?.id > 0 && /cannot accept/.test(pr.note));
+  check("the same proposal twice is refused", (await call("propose_rule_change", good)).isError === true);
+  const c1 = (await call("get_context", { project: p })).json;
+  check("a proposed rule is not in force", c1?.rules?.version === 0 && c1?.rule_changes_waiting?.length === 1);
+  r = await fetch(`${BASE}/api/rule-changes/${pr.id}`, { method: "POST", headers: bearer, body: JSON.stringify({ answer: "accept" }) });
+  check("a token cannot accept a rule", r.status === 403);
+  r = await fetch(`${BASE}/api/rules/${p}`, { method: "PUT", headers: bearer, body: JSON.stringify({ body: "x", expected_version: 0 }) });
+  check("a token cannot write rules", r.status === 403);
+
+  const lg = await fetch(`${BASE}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: PW }) });
+  const me = { "content-type": "application/json", "x-densho": "1", cookie: (lg.headers.get("set-cookie") ?? "").split(";")[0]! };
+  const answer = async (id: number, b: unknown) => (await fetch(`${BASE}/api/rule-changes/${id}`, { method: "POST", headers: me, body: JSON.stringify(b) })).json() as any;
+  await answer(pr.id, { answer: "ask", text: "Also for previews?" });
+  check("the person's question reaches the AI", (await call("get_context", { project: p })).json?.rule_changes_waiting?.[0]?.person_asks === "Also for previews?");
+  const pr2 = (await call("propose_rule_change", { ...good, after: "Always ask before deploying to the public site; previews are free. $& stays.", replaces: pr.id })).json;
+  check("the person accepts", (await answer(pr2.id, { answer: "accept" })).version === 1);
+  const c2 = (await call("get_context", { project: p })).json;
+  check("the accepted rule is in force, text untouched", c2?.rules?.version === 1 && c2.rules.body.endsWith("$& stays.") && !c2.rule_changes_waiting);
+  const a = (await call("propose_rule_change", { ...good, title: "Shorter wording", before: "previews are free", after: "previews are free $1" })).json;
+  const b = (await call("propose_rule_change", { ...good, title: "Drop the previews part", before: "; previews are free", after: ";" })).json;
+  await answer(b.id, { answer: "accept" });
+  check("a proposal that no longer fits can't be accepted", /no longer fits/.test((await answer(a.id, { answer: "accept" })).error ?? ""));
+  await answer(a.id, { answer: "reject", text: "leave the wording alone" });
+  const c3 = (await call("get_context", { project: p })).json;
+  check("a refusal and its reason reach the AI", c3?.rules?.version === 2 && c3.rule_changes_refused?.[0]?.person_said === "leave the wording alone");
+  const md = await (await fetch(`${BASE}/api/context/${p}?format=md`, { headers: bearer })).text();
+  check("Claude Code gets the rules before the handoff", md.indexOf("## Rules (v2)") > 0 && md.indexOf("## Rules (v2)") < md.indexOf("## Handoff"));
 }
 {
   // deleting: an AI can only ask; an API token cannot delete; the project stays until a person deletes it in the app

@@ -98,6 +98,15 @@
   --t-del-step: max(12px, calc(10.6875px + 0.05127vw)); /* Σβήσιμο: «Step 1 of 2» στο παράθυρο επιβεβαίωσης */
   --t-due-info: max(14px, calc(12.4688px + 0.05981vw)); /* Λήξη: γραμμή κάτω από την ημερομηνία στο task (αργεί / χρειάζεται για #N / προειδοποίηση) */
   --t-plan-bar: max(14px, calc(12.4688px + 0.05981vw)); /* Πλάνο: η μπάρα με προθεσμία project / προλαβαίνεις ή αργείς / critical path */
+  --t-rule-bar: max(15px, calc(13.3594px + 0.06409vw)); /* Κανόνες: η μπάρα «περιμένει την απάντησή σου» πάνω από το project */
+  --t-rule-project: max(17px, calc(15.1406px + 0.07263vw)); /* Κανόνες: όνομα project στην κορυφή κάθε πρότασης, για να ξέρεις πού είσαι */
+  --t-rule-title: max(20px, calc(17.8125px + 0.08545vw)); /* Κανόνες: τίτλος της πρότασης */
+  --t-rule-head: max(13px, calc(11.5781px + 0.05554vw)); /* Κανόνες: μικροί τίτλοι — Now it says / It will say / Why … */
+  --t-rule-text: max(16px, calc(14.2500px + 0.06836vw)); /* Κανόνες: κείμενο της πρότασης — παλιό, νέο, γιατί, υπέρ, κατά */
+  --t-rule-meta: max(13px, calc(11.5781px + 0.05554vw)); /* Κανόνες: ποιος και πότε, αποδεκτό / όχι */
+  --t-rule-old: max(15px, calc(13.3594px + 0.06409vw)); /* Κανόνες: παλιές απαντήσεις και οδηγίες για το Claude Project */
+  --t-rule-version: max(13px, calc(11.5781px + 0.05554vw)); /* Κανόνες: τι άλλαξε σε κάθε έκδοση, δεξιά στη λίστα */
+  --t-rule-ins: max(15px, calc(13.3594px + 0.06409vw)); /* Κανόνες: το κείμενο που αντιγράφεις στα instructions */
   --t-help-tab: max(14px, calc(12.4688px + 0.05981vw)); /* Help: καρτέλες guide / keys / about και EN / ΕΛ */
   --t-help-h2: max(18px, calc(16.0313px + 0.07690vw)); /* Help: τίτλος ενότητας στον οδηγό και στο about */
   --t-help-text: max(15px, calc(13.3594px + 0.06409vw)); /* Help: κείμενο του οδηγού και του about */
@@ -283,7 +292,7 @@ table.tasks tr.focused td:first-child { box-shadow: inset 2px 0 var(--primary); 
 .feed li { display: grid; grid-template-columns: 7.5rem 5.5rem 1fr; gap: .7rem; padding: .45rem 0; border-bottom: 1px solid var(--line); font-size: var(--t-body); }
 .feed .when { color: var(--dim); font-size: var(--t-feed-when); }
 .feed .kind { font-size: var(--t-feed-kind); text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
-.feed .kind.session { color: var(--good); } .feed .kind.handoff { color: var(--link); } .feed .kind.decision { color: var(--warm); }
+.feed .kind.session { color: var(--good); } .feed .kind.handoff { color: var(--link); } .feed .kind.decision { color: var(--warm); } .feed .kind:is(.rules, .rule-asked) { color: var(--primary); }
 .feed .text { white-space: pre-wrap; color: var(--dim); margin-top: .15rem; }
 .feed a { color: var(--text); text-decoration: none; }
 .feed a:hover { color: var(--primary); }
@@ -555,6 +564,43 @@ body { overflow-wrap: break-word; }
 .decision, .card, .feed, #task-notes, .tasks td, .gn, .del-bar, .plan-bar, .due-info, #search-list, .prose { overflow-wrap: anywhere; }
 .card, .card-t, .gn, .gn-t, .decision .t, .decision .b { min-width: 0; }
 
+/* rules: the changes that wait for an answer, the rules, earlier answers, the text for the Claude Project */
+.rule-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: .6rem 1rem 0; padding: .6rem 1rem; border: 1px solid var(--s-waiting); border-left-width: 4px; font-size: var(--t-rule-bar); }
+.rule-bar .del-msg { flex: 1 1 18rem; }
+.rule-mark { color: var(--s-waiting); margin-left: auto; margin-right: .5rem; white-space: nowrap; }
+.rules { max-width: 72rem; overflow-wrap: anywhere; }
+.rules :is(.rc, .rc-done) :is(h3, h4, p) { margin: 0; } .rc .err:empty, .rc > div:empty { display: none; }
+.rc { border: 1px solid var(--s-waiting); border-left-width: 4px; padding: 1rem 1.2rem 1.1rem; margin-bottom: 1.4rem; display: grid; gap: 1rem; }
+.rc-top { display: flex; flex-wrap: wrap; gap: .2rem 1rem; align-items: baseline; }
+.rc-project { font-size: var(--t-rule-project); color: var(--primary); }
+.rc-meta { font-size: var(--t-rule-meta); color: var(--dim); }
+.rules .rc-title { font-size: var(--t-rule-title); line-height: 1.35; margin-top: -.5rem; }
+.rules .rc h4, .rules .rc-done h4 { font-size: var(--t-rule-head); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin-bottom: .3rem; }
+.rc-part p, .rc-part li, .rc-text, .rc-asked { font-size: var(--t-rule-text); line-height: 1.6; }
+.rc-part p { max-width: 60rem; white-space: pre-line; }
+.rc-part ul { margin: 0; padding-left: 1.8rem; display: grid; gap: .35rem; }
+.rc-part.pro li::marker { content: "+  "; color: var(--s-closed); }
+.rc-part.con li::marker { content: "−  "; color: var(--s-blocked); }
+.rc-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.rc-side { border: 1px solid var(--line); border-top: 3px solid var(--s-blocked); padding: .7rem .9rem; background: var(--panel); }
+.rc-side.then { border-top-color: var(--s-closed); }
+.rc-text { white-space: pre-wrap; }
+.rc-text.none { color: var(--dim); }
+.rc-text del { text-decoration: line-through; text-decoration-color: var(--s-blocked); background: color-mix(in srgb, var(--s-blocked) 24%, transparent); }
+.rc-text ins { text-decoration: none; background: color-mix(in srgb, var(--s-closed) 26%, transparent); }
+.rc-asked { border-left: 3px solid var(--s-waiting); padding-left: .8rem; }
+.rc-acts { display: flex; flex-wrap: wrap; gap: .6rem; }
+.rc-reply textarea { width: 100%; font-size: var(--t-editor); }
+.rules-empty { max-width: 48rem; line-height: 1.6; }
+.rules .hist .rv-title { display: block; font-size: var(--t-rule-version); color: var(--dim); }
+.rc-old { margin-top: 1.4rem; border-top: 1px solid var(--line); padding-top: .8rem; max-width: 72rem; }
+.rc-old summary { cursor: pointer; font-size: var(--t-rule-old); }
+.rc-done { margin: .7rem 0 0 1rem; } .rc-done[open] { margin-bottom: 1.2rem; } .rc-done > :not(summary) { margin-top: .8rem; }
+.rc-st { font-size: var(--t-rule-meta); color: var(--s-blocked); } .rc-st.accepted { color: var(--s-closed); }
+.rules .ins-hint { font-size: var(--t-rule-old); line-height: 1.6; margin: .6rem 0; max-width: 48rem; }
+.ins-text { white-space: pre-wrap; border: 1px solid var(--line); background: var(--panel); padding: .8rem 1rem; font-size: var(--t-rule-ins); line-height: 1.55; font-family: var(--font); max-width: 60rem; }
+@media (max-width: 700px) { .rc-sides { grid-template-columns: minmax(0, 1fr); } .rc { padding: .9rem; } .rc-acts button { flex: 1 1 100%; min-height: 44px; } }
+
 /* ================= Softimage|XSI shapes (theme "Softimage XSI"; colours come from the theme) =================
    Three greys of depth, one hard pixel of relief (light top-left, dark bottom-right, never blurred),
    a dark outline round things, dark wells for every input, the render tree's 24px grid, full round corners. */
@@ -665,3 +711,12 @@ body { overflow-wrap: break-word; }
 [data-shape="xsi"] .th-import { background: var(--raise); border: 1px solid var(--xsi-outline); border-radius: 999px; box-shadow: var(--xsi-up); padding: .35rem .95rem; }
 [data-shape="xsi"] .th-import:hover { background: var(--xsi-hover); }
 [data-shape="xsi"] input[type="color"] { padding: 2px; border-radius: 999px; }
+/* rules */
+[data-shape="xsi"] .rules .hist .rv-title { color: var(--text); }
+[data-shape="xsi"] :is(.rc, .rule-bar) { background: var(--panel); border: 1px solid var(--xsi-outline); border-radius: 20px; box-shadow: var(--xsi-up); }
+[data-shape="xsi"] .rc-side { background: var(--xsi-paper); border: 1px solid var(--xsi-outline); border-radius: 14px; box-shadow: var(--xsi-up); }
+[data-shape="xsi"] .rc-text del { background: #c98d83; text-decoration-color: var(--text); } [data-shape="xsi"] .rc-text ins { background: #a3bf96; }
+[data-shape="xsi"] :is(.rc-project, .rule-mark) { color: #473d2a; } [data-shape="xsi"] .rc-st { color: #573631; } [data-shape="xsi"] .rc-st.accepted { color: #2e4a24; }
+[data-shape="xsi"] .rc-part li::marker { color: var(--text); }
+[data-shape="xsi"] .rc-old, [data-shape="xsi"] .rules-empty { background: var(--panel); border: 1px solid var(--xsi-outline); border-radius: 20px; box-shadow: var(--xsi-up); padding: .8rem 1.1rem; }
+[data-shape="xsi"] .ins-text { background: var(--xsi-well); color: var(--xsi-on-well); border-color: var(--xsi-outline); border-radius: 14px; box-shadow: var(--xsi-down); }

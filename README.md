@@ -70,7 +70,7 @@ densho is made for Claude, and that is where it does the most: Claude chat and C
 | **Handoff** | one living markdown document per project; every version kept; `expected_version` stops chat and Code from overwriting each other |
 | **Sessions** | what each chat or Code session did, with commit SHAs and links |
 | **Decisions** | lasting choices, so later sessions don't reopen them |
-| **MCP** | 13 tools; `get_context` returns the handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
+| **MCP** | 17 tools; `get_context` returns the project's rules and handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
 | **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (Softimage XSI with its own shapes: relief, dark fields, round corners; theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
 | **Claude Code hooks** | project context added at session start; commits logged at session end (`densho connect code`, or `hooks/` for a server without the program) |
 | **Backups** | consistent snapshot + JSON export while running; copy to a USB stick or external disk with one command |
@@ -150,7 +150,7 @@ Importing again only adds what is missing. `seed/seed.json` and `seed/handoffs/`
 bash scripts/backup.sh                  # data/backup.db + data/export.json, safe while densho runs
 bash scripts/backup.sh /media/usb       # the same, plus dated copies on a USB stick / external disk
 ```
-- `backup.db` is a consistent SQLite copy (`VACUUM INTO`); `export.json` holds every project, task, note, handoff version, session and decision as plain JSON (no passwords or tokens).
+- `backup.db` is a consistent SQLite copy (`VACUUM INTO`); `export.json` holds every project, task, note, handoff version, session, decision and rule as plain JSON (no passwords or tokens).
 - For nightly backups to a second disk, run `scripts/backup.sh` first in your backup job and back up `data/backup.db`, never the live `data/densho.db`.
 
 Restore:
@@ -167,6 +167,11 @@ densho has one password and one set of projects. For two people, run two instanc
 git clone https://github.com/kappa-yashi/densho.git densho-anna && cd densho-anna && bash install.sh
 ```
 Give it another local port (e.g. `8081`) and another tailnet HTTPS port (e.g. `8443`) when the installer asks; its URL becomes `https://<server>.<tailnet>.ts.net:8443`.
+
+## Rules
+Each project has its own rules: the standing instructions Claude follows there, in versions. `get_context` and the Claude Code hook give them first. Claude cannot change them: `propose_rule_change` sends one change at a time, with what the rule says now, what it would say, why, what gets better, what gets worse and what happens on a no. The project shows a bar until you accept, refuse or ask back in the **rules** view. Only a person signed in to the app can answer, never an API token.
+
+A Claude Project's own instructions can't be edited by Claude, so they get old. The rules view has a short text to paste there once (*instructions for the Claude Project → Copy*) that sends Claude to densho. If densho does not answer at the start of a Claude Code session, the hook says so instead of staying silent.
 
 ## Deadlines
 Tasks can have a `due_date` (YYYY-MM-DD, a day only). `get_context` starts with `today`, the time zone and `deadlines`: overdue, the next 7 days, and conflicts (a task due before something it waits on). A task that another open task waits on inherits the earlier date (`needed_by`). Writes that create a conflict return `warnings`. Date changes go into the task's history. On a server set `TZ` in `.env` (e.g. `Europe/Athens`) so "today" is your day, not UTC's.

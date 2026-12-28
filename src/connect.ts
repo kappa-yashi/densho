@@ -121,7 +121,8 @@ function connectOther(t: OtherTool, run: string[], replace: boolean) {
 export const agentsSnippet = (project = "<slug>") => `## densho
 
 This repo's tasks, decisions and handoff live in densho (MCP server "densho"), shared with Claude chat and Claude Code.
-- At the start of a session call \`get_context\` with project \`${project}\` and follow its handoff.
+- At the start of a session call \`get_context\` with project \`${project}\` and follow its rules and handoff.
+- The rules change only through \`propose_rule_change\`; the person accepts it in the densho app. If densho does not answer, say so and ask before you go on.
 - Record new work with \`create_task\`, change status with \`update_task\` (with a short note), and before you stop call \`log_session\` (2–6 lines, commit SHAs in refs).
 - Always pass \`source\` as the name of this tool in lowercase (for example \`codex\`, \`cursor\`, \`gemini\`, \`copilot\`).
 `;
