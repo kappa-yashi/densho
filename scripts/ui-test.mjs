@@ -178,6 +178,24 @@ await page.waitForTimeout(500);
 check("graph: cloud layout", (await page.locator(".gn").count()) >= 1);
 await page.screenshot({ path: `${out}/12-graph.png` });
 
+// a project with a deadline where every open task has an estimate: the plan bar has nothing more to say
+await page.evaluate(async () => {
+  const call = (path, method, body) => fetch(`/api${path}`, { method, headers: { "X-Densho": "1", "Content-Type": "application/json" }, body: body && JSON.stringify(body) }).then((r) => r.json());
+  const d = new Date(); d.setDate(d.getDate() + 120);
+  await call("/projects/my-site", "PATCH", { due_date: d.toISOString().slice(0, 10) });
+  const c = await call("/context/my-site", "GET");
+  for (const t of Object.values(c.tasks).flat()) if (t?.id) await call(`/tasks/${t.id}`, "PATCH", { estimate_days: 1 });
+});
+check("the person may add the same task twice", await page.evaluate(async () => {
+  const add = () => fetch("/api/tasks", { method: "POST", headers: { "X-Densho": "1", "Content-Type": "application/json" }, body: JSON.stringify({ project: "my-site", title: "buy paper", estimate_days: 1 }) }).then((r) => r.json());
+  const a = await add(), b = await add(); return !!a.id && !!b.id && a.id !== b.id;
+}));
+for (const v of ["board", "list", "graph", "rules", "handoff", "activity", "decisions"]) {
+  await page.goto(BASE + `/#/my-site/${v}`); await page.reload(); await page.waitForTimeout(600);
+  const words = await page.locator(".main").innerText();
+  check(`${v}: no "null" or "undefined" on the page, plan bar shown`, !/null|undefined/.test(words) && /deadline/.test(words), words.slice(0, 300));
+}
+
 check("no console / CSP errors", consoleErr.length === 0, consoleErr.join(" | "));
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED:\n- ${fails.join("\n- ")}` : "\nall passed");

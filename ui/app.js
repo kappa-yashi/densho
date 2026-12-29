@@ -354,12 +354,12 @@ function paintPlanBar() {
     pl.fits === false ? `late by ${pl.spare_work_days * -1} work day${pl.spare_work_days === -1 ? "" : "s"} · earliest finish ${dayLabel(pl.forecast_finish)}` :
     pl.fits === true ? `on track · done by ${dayLabel(pl.forecast_finish)} · ${pl.spare_work_days} work day${pl.spare_work_days === 1 ? "" : "s"} to spare` :
     `with these estimates: done by ${dayLabel(pl.forecast_finish)}`;
-  bar.replaceChildren(
+  bar.replaceChildren(...[
     h("span", { class: "pb-head", title: [calNote, p?.days_off?.length ? `days off: ${p.days_off.join(", ")}` : ""].filter(Boolean).join(" · ") || null }, head),
     h("span", { class: `pb-verdict${pl?.fits === true ? " ok" : pl?.fits === false ? " late" : ""}` }, verdict),
     pl?.critical_path?.length ? h("span", { class: "pb-crit", title: "critical path: no slack" }, `critical: ${pl.critical_path.map((x) => x.split(" ")[0]).join(" → ")}`) : null,
     missed ? h("span", { class: "pb-missed", title: pl.task_dates_missed.join("\n") }, `${missed} task date${missed === 1 ? "" : "s"} can't be met`) : null,
-    pl?.missing_estimates?.length ? h("span", { class: "pb-miss" }, `${pl.missing_estimates.length} task${pl.missing_estimates.length === 1 ? "" : "s"} without an estimate`) : null);
+    pl?.missing_estimates?.length ? h("span", { class: "pb-miss" }, `${pl.missing_estimates.length} task${pl.missing_estimates.length === 1 ? "" : "s"} without an estimate`) : null].filter(Boolean)); // a bare null would be written out as the word "null"
 }
 // two steps: see what goes, then type the project's id
 async function openDelete(slug) {
