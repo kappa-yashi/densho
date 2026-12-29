@@ -136,7 +136,8 @@ Apple Silicon. Αν λέει «Processor … Intel» είναι Intel.
   · Πες στον Claude να φτιάξει ένα project και 2-3 tasks. Εμφανίζονται
     στο board;
   · Άλλαξε την κατάσταση ενός task (to do → doing → closed), από τον
-    Claude ή από το board.
+    Claude ή σέρνοντας την κάρτα στο board (σε οθόνη αφής κράτα την
+    πρώτα πατημένη).
   · Κλείσε το παράθυρο: το densho πρέπει να μείνει στο tray. Άνοιξέ
     το ξανά από το εικονίδιο.
   · Κάνε επανεκκίνηση: πρέπει να ξεκινήσει μόνο του, στο tray.
@@ -293,7 +294,8 @@ FIRST STEPS
 -----------
   · Ask Claude to create a project and 2-3 tasks. Do they appear on
     the board?
-  · Move a task (to do → doing → closed), from Claude or the board.
+  · Move a task (to do → doing → closed), from Claude or by
+    dragging its card on the board (on a touch screen, hold it first).
   · Close the window: densho should stay in the tray.
   · Restart the computer: it should start by itself, in the tray.
   · "? help" in the side panel: guide, keys, about (EN / ΕΛ).

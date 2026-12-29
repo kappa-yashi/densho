@@ -28,7 +28,7 @@ browser / phone (PWA) ──────┘
 
 1. **Install** densho on your computer ([Desktop app](#desktop-app)) or on a server ([Install](#install)), and connect Claude from the setup page.
 2. **Quit Claude Desktop completely and open it again** (Windows: right-click its tray icon → Quit; Mac: Cmd+Q). Closing the window is not enough.
-3. **Ask Claude to make a project**: "create a project in densho for my site and add what we have left to do as tasks". You see it on the board.
+3. **Ask Claude to make a project**: "create a project in densho for my site and add what we have left to do as tasks". You see it on the board, and you can drag a card to another column to change its status.
 4. **Look at the project's rules page**: the base rules are on already; switch off or change what doesn't suit the project. Then **give the project its own rules** and paste the short pointer texts in Claude's instructions: [Rules](#rules). Read the warnings there first if you already have instructions.
 5. **For Claude Code**, add a file `.densho` in the repo with one line: `project=<slug>`.
 6. **Turn on backups**: setup page → Backups (desktop), or `scripts/backup.sh` (server).
@@ -163,7 +163,7 @@ densho is made for Claude, and that is where it does the most: Claude chat and C
 | **Decisions** | lasting choices, so later sessions don't reopen them |
 | **Deadlines and plan** | due dates on tasks, a deadline on the project; densho works out from the estimates whether it fits, skipping weekends, public holidays and days off |
 | **MCP** | 17 tools; `get_context` returns the project's rules and handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
-| **Web UI** | board, list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), rules (base rules with switches, the text for Claude's instructions, the project's rules and proposed changes), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (Softimage XSI with its own shapes: relief, dark fields, round corners; theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
+| **Web UI** | board (drag a card to another column to change its status, on a touch screen hold it first; *Undo* takes it back; *waiting* fills by itself from the dependencies), list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), rules (base rules with switches, the text for Claude's instructions, the project's rules and proposed changes), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (Softimage XSI with its own shapes: relief, dark fields, round corners; theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
 | **Claude Code hooks** | project context added at session start; commits logged at session end (`densho connect code`, or `hooks/` for a server without the program) |
 | **Backups** | consistent snapshot + JSON export while running; copy to a USB stick or external disk with one command |
 
