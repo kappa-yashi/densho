@@ -1,0 +1,19 @@
+name: site
+# The page on kappayashi.page reads the latest version from GitHub only when the site is built.
+# So when a release is published, ask Cloudflare Pages to build it again.
+# Secret SITE_DEPLOY_HOOK: the address of a Pages deploy hook. Without it (a fork, for example) nothing happens.
+on:
+  release:
+    types: [published]
+  workflow_dispatch: # by hand, to try it: Actions → site → Run workflow
+permissions: {}
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::notice::SITE_DEPLOY_HOOK is not set: the site is not rebuilt"; exit 0; fi
+          curl -fsS -o /dev/null --retry 3 --max-time 30 -X POST "$HOOK" && echo "site build started"
