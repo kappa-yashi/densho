@@ -64,7 +64,9 @@ Claude ξεκινάει από το μηδέν. Το densho είναι το ρο
 Ο Claude (Claude Desktop και Claude Code) το διαβάζει και γράφει σε
 αυτό μόνος του. Εσύ το βλέπεις σε ένα board στο παράθυρο του app.
 Τα δεδομένα σου είναι σε ένα αρχείο στον υπολογιστή σου και το densho
-δεν στέλνει τίποτα πουθενά. Ό,τι διαβάζει όμως ο Claude από αυτό
+δεν στέλνει πουθενά τίποτα για σένα. Μόνο ρωτάει το GitHub, μία φορά
+τη μέρα, ποια είναι η τελευταία έκδοση, για να σου πει όταν βγει νέα
+(κλείνει στο Help → about). Ό,τι διαβάζει όμως ο Claude από αυτό
 μπαίνει στη συνομιλία σας: μη γράφεις εκεί κωδικούς ή tokens.
 
 ΤΙ ΕΙΝΑΙ ΤΟ ΚΑΘΕ ΑΡΧΕΙΟ
@@ -227,8 +229,10 @@ again.
 
 Claude (Claude Desktop and Claude Code) reads and writes it by itself.
 You see it all on a board in the app window. Your data is one file on
-your computer, and densho sends nothing anywhere. But what Claude
-reads from it becomes part of your conversation: don't keep
+your computer, and densho sends nothing about you anywhere. It only
+asks GitHub, once a day, for the number of the latest version, so it
+can tell you when a new one is out (switch: Help → about). But what
+Claude reads from it becomes part of your conversation: don't keep
 passwords or tokens in it.
 
 WHAT EACH FILE IS

@@ -274,6 +274,39 @@ check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.
   check("AI can withdraw the request", (await call("cancel_project_deletion", { project: "demo-site" })).json?.cancelled === true);
 }
 
+// the same write sent again because its answer got lost: written once
+{
+  const P = "demo-site";
+  const task = { project: P, title: "sent twice", body: "same text", source: "chat" };
+  const a = (await call("create_task", task)).json, b = (await call("create_task", task)).json;
+  check("repeated create_task: one task, says so", a.id === b.id && !a.repeated && !!b.repeated, JSON.stringify(b));
+  check("same title, other text: a new task", (await call("create_task", { ...task, body: "other text" })).json.id !== a.id);
+  const u = { id: a.id, status: "doing", note: "started", source: "chat" };
+  await call("update_task", u); const u2 = (await call("update_task", u)).json;
+  check("repeated update_task: one note", !!u2.repeated && (await call("get_task", { id: a.id })).json.notes.length === 1);
+  await call("update_task", { ...u, status: "todo" });
+  check("the same note with another status is a new note", (await call("get_task", { id: a.id })).json.notes.length === 2);
+  await call("update_task", { id: a.id, status: "done", source: "chat" });
+  const c = (await call("create_task", task)).json;
+  check("after it is done, the same task again is a new one", c.id !== a.id && !c.repeated);
+  const batch = { project: P, source: "chat", tasks: [{ key: "x", title: "twin" }, { key: "y", title: "twin" }, { key: "z", title: "third", depends_on_keys: ["x"] }] };
+  const b1 = (await call("create_tasks", batch)).json, b2 = (await call("create_tasks", batch)).json;
+  check("repeated create_tasks: same ids, twins kept apart", b1.created === 3 && b2.created === 0 && JSON.stringify(b1.tasks.map((t: any) => t.id)) === JSON.stringify(b2.tasks.map((t: any) => t.id)), JSON.stringify(b2));
+  const d = { project: P, title: "one decision", body: "why", source: "chat" }, l = { project: P, summary: "one session", refs: ["r1"], source: "chat" };
+  check("repeated add_decision", (await call("add_decision", d)).json.id === (await call("add_decision", d)).json.id);
+  check("repeated log_session", (await call("log_session", l)).json.id === (await call("log_session", l)).json.id);
+  const v = (await call("get_context", { project: P })).json.handoff.version;
+  const w = { project: P, body: "# sent twice", expected_version: v, source: "chat" };
+  const w1 = (await call("write_handoff", w)).json, w2 = await call("write_handoff", w);
+  check("repeated write_handoff: same version, no conflict", !w2.isError && w1.version === v + 1 && w2.json.version === w1.version);
+  check("a different handoff on an old version is still refused", (await call("write_handoff", { ...w, body: "# other" })).isError === true);
+}
+
+for (const [m, path] of [["PUT", "update"], ["POST", "update/check"]] as const) {
+  r = await fetch(`${BASE}/api/${path}`, { method: m, headers: { "content-type": "application/json", authorization: `Bearer ${tok.access_token}` }, body: JSON.stringify({ on: false }) });
+  check(`a token cannot ${m} /api/${path}`, r.status === 403);
+}
+
 r = await fetch(`${BASE}/mcp`, { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example", authorization: `Bearer ${tok.access_token}` }, body: "{}" });
 check("foreign Origin rejected", r.status === 403);
 

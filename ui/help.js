@@ -103,9 +103,16 @@ densho is made for Claude. Other tools that speak MCP can use it too, under thei
 - **Your other devices**: optional. Shares this densho over your Tailscale network with a password and a token, so your other computers and your phone's browser can use it. Nothing becomes public.
 - Chats on claude.ai in the browser and in the Claude phone app can't reach a densho on your computer or your Tailscale network.
 
+## New version
+
+When a new version is out, a bar at the top of the app says so, with a link to what changed. densho never installs it by itself. *Later* hides the bar until the next version. The switch is in *Help → about*.
+
+- **Desktop app**: make a backup, quit densho from the tray, install the new version over the old one, start it. Your data stays. Then quit Claude Desktop completely and open it again.
+- **Your own server**: in densho's folder, \`scripts/backup.sh\`, then \`git pull\`, then \`docker compose up -d --build\`.
+
 ## Your data
 
-Everything is in one SQLite file on your computer or your server: \`densho where\` shows the folder. \`densho backup <file.db>\` makes a copy at any time; \`densho restore <file.db>\` puts one back (quit densho first). No accounts, no tracking, no cloud. What Claude reads from densho does become part of that conversation, so don't keep passwords or tokens here.`,
+Everything is in one SQLite file on your computer or your server: \`densho where\` shows the folder. \`densho backup <file.db>\` makes a copy at any time; \`densho restore <file.db>\` puts one back (quit densho first). No accounts, no tracking, no cloud. The only thing densho asks the internet by itself is the number of the latest version, once a day; it sends nothing about you, and you can switch it off. What Claude reads from densho does become part of that conversation, so don't keep passwords or tokens here.`,
 
   el: `## Τι είναι το densho
 
@@ -210,9 +217,16 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 - **Your other devices**: προαιρετικό. Μοιράζεται αυτό το densho στο δίκτυο Tailscale σου με κωδικό και token, ώστε οι άλλοι υπολογιστές σου και ο browser του κινητού να το χρησιμοποιούν. Τίποτα δεν γίνεται δημόσιο.
 - Τα chat στο claude.ai στον browser και στο app του Claude στο κινητό δεν φτάνουν σε densho που τρέχει στον υπολογιστή σου ή στο Tailscale σου.
 
+## Νέα έκδοση
+
+Όταν βγει νέα έκδοση, το λέει μια μπάρα στην κορυφή του app, με link στο τι αλλάζει. Το densho δεν την εγκαθιστά ποτέ μόνο του. Το *Later* κρύβει την μπάρα μέχρι την επόμενη έκδοση. Ο διακόπτης είναι στο *Help → about*.
+
+- **Desktop app**: κάνε ένα backup, κλείσε το densho από το tray, εγκατάστησε τη νέα έκδοση πάνω στην παλιά και άνοιξέ το. Τα δεδομένα σου μένουν. Μετά κλείσε εντελώς το Claude Desktop και άνοιξέ το ξανά.
+- **Δικός σου server**: στον φάκελο του densho, \`scripts/backup.sh\`, μετά \`git pull\`, μετά \`docker compose up -d --build\`.
+
 ## Τα δεδομένα σου
 
-Όλα είναι σε ένα αρχείο SQLite στον υπολογιστή ή στον server σου: το \`densho where\` δείχνει τον φάκελο. Το \`densho backup <file.db>\` κάνει αντίγραφο οποιαδήποτε στιγμή· το \`densho restore <file.db>\` το επαναφέρει (κλείσε πρώτα το densho). Χωρίς λογαριασμούς, χωρίς tracking, χωρίς cloud. Ό,τι διαβάζει όμως ο Claude από το densho μπαίνει σε εκείνη τη συνομιλία, οπότε μη βάζεις εδώ κωδικούς ή tokens.`,
+Όλα είναι σε ένα αρχείο SQLite στον υπολογιστή ή στον server σου: το \`densho where\` δείχνει τον φάκελο. Το \`densho backup <file.db>\` κάνει αντίγραφο οποιαδήποτε στιγμή· το \`densho restore <file.db>\` το επαναφέρει (κλείσε πρώτα το densho). Χωρίς λογαριασμούς, χωρίς tracking, χωρίς cloud. Το μόνο που ρωτάει το densho μόνο του στο internet είναι ο αριθμός της τελευταίας έκδοσης, μία φορά τη μέρα· δεν στέλνει τίποτα για εσένα, και κλείνει. Ό,τι διαβάζει όμως ο Claude από το densho μπαίνει σε εκείνη τη συνομιλία, οπότε μη βάζεις εδώ κωδικούς ή tokens.`,
 };
 
 export const ABOUT = {

@@ -7,6 +7,7 @@ import { callTool, type ToolResult } from "./mcp";
 import * as oauth from "./oauth";
 import * as S from "./store";
 import * as R from "./rules";
+import * as U from "./update";
 import * as T from "./themes";
 
 const COOKIE = "densho_s";
@@ -96,6 +97,13 @@ const wrap = (c: Context, fn: () => unknown) => {
 const intParam = (v: string | undefined) => (v && /^\d+$/.test(v) ? Number(v) : NaN);
 
 api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.version, local: config.local }));
+// new version: only the person switches the check on or off, or asks now
+api.get("/update", (c) => c.json(U.status()));
+api.put("/update", async (c) => { if (c.get("via") !== "cookie") return c.json({ error: "only a person signed in to the densho app can change this" }, 403); const b = await body(c); return wrap(c, () => U.setOn(b.on)); });
+api.post("/update/check", async (c) => {
+  if (c.get("via") !== "cookie") return c.json({ error: "only a person signed in to the densho app can ask" }, 403);
+  try { return c.json(await U.check(true)); } catch (e) { if (e instanceof S.UserError) return c.json({ error: e.message }, 400); throw e; }
+});
 // desktop: a second `densho` start asks the running one for a fresh sign-in link (needs the local token)
 api.post("/local/link", (c) => (config.local && c.get("via") === "bearer" ? c.json({ key: newLoginKey() }) : c.json({ error: "not found" }, 404)));
 

@@ -36,7 +36,7 @@ browser / phone (PWA) ──────┘
 ### Good to know before you use it
 
 - **Where it works:** Claude Desktop and Claude Code. Chats on claude.ai in the browser and in the Claude phone app can't reach a densho on your computer or your Tailscale network. On the phone you use densho's own page.
-- **What Claude reads, Claude sees.** Your data lives in one file on your computer or server, and densho sends nothing anywhere by itself. But when Claude opens a project, its tasks, handoff and rules become part of that conversation, like anything else you give it. Don't keep passwords, tokens or card numbers in densho.
+- **What Claude reads, Claude sees.** Your data lives in one file on your computer or server, and densho sends nothing about you anywhere. The one thing it asks the internet by itself is the number of its latest version, once a day, from GitHub; the switch is in *Help → about* (or `DENSHO_UPDATE_CHECK=off`). But when Claude opens a project, its tasks, handoff and rules become part of that conversation, like anything else you give it. Don't keep passwords, tokens or card numbers in densho.
 - **What only you can do:** accept a change to the rules, and delete a project. Claude can only ask.
 - **densho informs Claude; it does not lock it.** Rules and handoff are instructions. Claude will nearly always follow them, but keep the usual protections (branches, backups, permissions) for what must never go wrong.
 - **If densho is off**, Claude has no context. In Claude Code the session says so at the start. In a chat, the pointer text tells Claude to stop and ask you.
@@ -133,7 +133,7 @@ Your data stays in one folder on your computer (`densho where` shows it: `%APPDA
 
 **Unsigned downloads.** Until the downloads are signed, Windows may show *Windows protected your PC*: click *More info → Run anyway*. On macOS, if it says the program can't be opened: *System Settings → Privacy & Security → Open Anyway*, or run `xattr -d com.apple.quarantine densho` once. If it says the app *is damaged*: `xattr -cr /Applications/densho.app`, then open it again.
 
-**Updating.** Quit densho from the tray, install the new version over the old one, and start it. Your data stays (it is in its own folder) and is upgraded by itself. Then quit Claude Desktop completely and open it again, so it sees the new tools. If you installed the `.mcpb` extension, install the new one too. A backup before an update never hurts: `densho backup before-update.db`.
+**Updating.** A bar at the top of the app says when a new version is out, with a link to what changed; densho never installs it by itself. Quit densho from the tray, install the new version over the old one, and start it. Your data stays (it is in its own folder) and is upgraded by itself. Then quit Claude Desktop completely and open it again, so it sees the new tools. If you installed the `.mcpb` extension, install the new one too. A backup before an update never hurts: `densho backup before-update.db`.
 
 **Your other devices.** On its own, this densho is for this computer only. To use it from your other computers and your phone too, turn on *Your other devices* on the setup page (needs [Tailscale](https://tailscale.com/download) on every device): densho asks for a password for the sign-in page, runs `tailscale serve` for you, and shows a token once, with what to paste on the other computers. Nothing becomes public; *stop sharing* turns it off. That computer has to be on for the others to reach it; if you want something that is always on, run densho on a server (below). Chats on claude.ai in the browser or the Claude phone app can't reach a Tailscale network, so they see neither.
 
@@ -275,6 +275,8 @@ In the app: *edit project → Delete project…*, confirm twice (the second time
 bash scripts/backup.sh && git pull && docker compose up -d --build   # backup, then update
 docker compose logs -f densho                  # logs
 ```
+**When a write gets no answer** (a computer that slept, a connection that froze), nobody can tell from the outside whether densho got it. Send the same call again, unchanged: within 10 minutes densho recognises it, answers with what it already wrote, and never writes it twice. Claude is told to do this by itself. The server's log has one `[mcp]` line per write that arrived (time, tool, project or task number; never the text).
+
 After an update quit Claude Desktop completely and open it again, so it sees any new tools; in the browser reload the page once.
 
 New Claude token (the old one stops working): `docker compose run --rm densho bun run cli gen-token`, put the new `DENSHO_API_TOKEN_SHA256` in `.env`, `docker compose up -d`, then update the token on each computer.
@@ -285,6 +287,7 @@ The server (`src/index.ts`) and the desktop program (`src/main.ts`) share everyt
 
 ```bash
 bun run scripts/build.ts linux-x64     # dist/densho-linux-x64 + .mcpb (all platforms: no argument)
+bun run scripts/update-test.ts          # the "new version" notice, against a made-up GitHub
 bun run scripts/stdio-smoke.ts [binary] # MCP over stdio + hooks, from source or a built binary
 cd desktop && npm ci && npm run build   # tray app installers for this machine (needs Rust; Linux: libwebkit2gtk-4.1-dev)
 ```

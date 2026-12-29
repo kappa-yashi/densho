@@ -29,6 +29,8 @@ jobs:
           DENSHO_TEST_PASSWORD=test-password-123 bun run scripts/smoke.ts
       - name: desktop (stdio MCP + hooks) from source
         run: bun run scripts/stdio-smoke.ts
+      - name: new-version notice
+        run: bun run scripts/update-test.ts
 
   build:
     # every densho program, Mac included: Bun cross-compiles and signs the Mac ones (ad-hoc), so no Mac runner is needed

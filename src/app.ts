@@ -4,7 +4,8 @@ import { api, cleanupUiSessions } from "./api";
 import { asset } from "./assets";
 import { config } from "./config";
 import "./db";
-import { handleMcpBody } from "./mcp";
+import { handleMcpBody, isWrite } from "./mcp";
+import * as update from "./update";
 import * as oauth from "./oauth";
 import { CSS } from "./pages";
 
@@ -69,9 +70,20 @@ app.post("/mcp", bodyLimit({ maxSize: 1024 * 1024 }), async (c) => {
   try { body = await c.req.json(); }
   catch { return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
   const [status, out] = handleMcpBody(body);
+  if (!config.local) logWrites(body);
   if (status === 202) return c.body(null, 202);
   return c.json(out as object, 200);
 });
+// One line per write in the server's log (docker compose logs densho): when Claude gets no answer, it shows whether the
+// call ever got here. Tool and project or task number only, never what was written.
+function logWrites(body: unknown) {
+  for (const m of (Array.isArray(body) ? body : [body]) as any[]) {
+    const name = m?.params?.name, a = m?.params?.arguments;
+    if (m?.method !== "tools/call" || !isWrite(name)) continue;
+    const what = Number.isInteger(a?.id) ? `#${a.id}` : /^[a-z0-9-]{1,64}$/.test(a?.project ?? a?.slug ?? "") ? (a.project ?? a.slug) : "";
+    console.log(`[mcp] ${new Date().toISOString()} ${name} ${what}`.trimEnd());
+  }
+}
 // No server-initiated stream and no sessions in v0.1.
 app.on(["GET", "DELETE"], "/mcp", (c) => c.body(null, 405, { Allow: "POST" }));
 
@@ -90,6 +102,7 @@ export async function serve() {
   housekeeping();
   setInterval(housekeeping, 60 * 60 * 1000);
   const server = Bun.serve({ port: config.port, hostname: config.host, fetch: app.fetch });
+  update.start();
   console.log(`densho ${config.version} on ${config.host}:${server.port} — ${config.publicUrl}`);
   return server;
 }

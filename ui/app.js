@@ -911,17 +911,52 @@ $("#theme-btn").addEventListener("click", () => openPalette((c) => c.label.start
 $("#help-btn").addEventListener("click", () => openHelp("guide"));
 $("#setup-btn").addEventListener("click", () => openSetup());
 
+// ---------- a new version is out ----------
+// the server asks GitHub once a day (src/update.ts); here only the notice, and the switch in Help → About
+async function loadUpdate() {
+  state.update = await api("/update").catch(() => null);
+  paintUpdateBar();
+}
+function paintUpdateBar() {
+  const bar = $("#update-bar"), u = state.update;
+  bar.hidden = !u?.newer || store.get("densho:update-later", "") === u.latest;
+  bar.replaceChildren(...(bar.hidden ? [] : [
+    h("span", { class: "del-msg" }, `densho ${u.latest} is out · you have ${u.version}`),
+    h("a", { class: "btn-link", href: u.url, target: "_blank", rel: "noopener" }, state.local ? "What's new, download" : "What's new"),
+    h("button", { type: "button", class: "ghost", onclick: () => openHelp("guide", helpLang === "el" ? "Νέα έκδοση" : "New version") }, "How to update"),
+    h("button", { type: "button", class: "ghost", title: "Hide this until the next version", onclick: () => { store.set("densho:update-later", u.latest); paintUpdateBar(); } }, "Later")]));
+}
+const UPDATE_TEXT = {
+  en: { label: "Tell me when a new version is out", why: "Once a day densho asks GitHub for the number of the latest release. It sends nothing about you or your projects, and it never installs anything by itself.", ask: "Check now", locked: "Switched off where densho runs (DENSHO_UPDATE_CHECK=off).", latest: "You have the latest version.", none: "Not checked yet.", failed: "GitHub did not answer. densho tries again tomorrow.", out: (v) => `Version ${v} is out:`, link: "what's new" },
+  el: { label: "Πες μου όταν βγει νέα έκδοση", why: "Μία φορά τη μέρα το densho ρωτάει το GitHub ποιος είναι ο αριθμός της τελευταίας έκδοσης. Δεν στέλνει τίποτα για εσένα ή τα projects σου, και δεν εγκαθιστά ποτέ κάτι μόνο του.", ask: "Έλεγχος τώρα", locked: "Κλειστό εκεί που τρέχει το densho (DENSHO_UPDATE_CHECK=off).", latest: "Έχεις την τελευταία έκδοση.", none: "Δεν έχει γίνει έλεγχος ακόμα.", failed: "Το GitHub δεν απάντησε. Το densho ξαναδοκιμάζει αύριο.", out: (v) => `Βγήκε η έκδοση ${v}:`, link: "τι αλλάζει" },
+};
+function updateBox() {
+  const u = state.update, t = UPDATE_TEXT[helpLang];
+  if (!u) return "";
+  const change = async (path, method, body) => { try { state.update = await api(path, { method, body }); } catch (e) { toast(e.message, true); } paintUpdateBar(); paintHelp(); $("#update-on")?.focus(); };
+  const says = u.locked ? t.locked : !u.on ? "" : u.newer ? t.out(u.latest) : u.failed ? t.failed : u.checked_at ? t.latest : t.none;
+  return h("div", { class: "update-box" },
+    h("label", {}, h("input", { type: "checkbox", role: "switch", class: "br-sw", id: "update-on", checked: u.on, disabled: u.locked || null, onchange: (e) => change("/update", "PUT", { on: e.target.checked }) }), t.label),
+    h("p", {}, t.why),
+    h("p", { class: "update-says", role: "status" }, says, u.newer ? h("a", { href: u.url, target: "_blank", rel: "noopener" }, ` ${t.link}`) : null, u.on ? h("button", { type: "button", onclick: () => change("/update/check", "POST") }, t.ask) : null));
+}
+
 // ---------- help: guide, keys, about (English / Greek) ----------
 let helpLang = store.get("densho:help-lang", /^el\b/i.test(navigator.language) ? "el" : "en");
 let helpTab = "guide";
 function paintHelp() {
   $("#help-guide").innerHTML = md(GUIDE[helpLang]);
   $("#help-about").innerHTML = md(ABOUT[helpLang]) + `<p class="help-ver">version ${state.version ?? ""}</p>`;
+  $("#help-about").append(updateBox());
   for (const b of $$("#help [data-tab]")) { b.setAttribute("aria-selected", String(b.dataset.tab === helpTab)); $(`#help-${b.dataset.tab}`).hidden = b.dataset.tab !== helpTab; }
   for (const b of $$("#help [data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === helpLang));
   $("#help-lang-note")?.remove();
 }
-function openHelp(tab = "guide") { helpTab = tab; paintHelp(); if (!$("#help").open) $("#help").showModal(); $(`#help-${helpTab}`).scrollTop = 0; }
+function openHelp(tab = "guide", heading = "") {
+  helpTab = tab; paintHelp(); if (!$("#help").open) $("#help").showModal();
+  const box = $(`#help-${helpTab}`); box.scrollTop = 0;
+  if (heading) [...box.querySelectorAll("h2, h3, h4")].find((x) => x.textContent.trim() === heading)?.scrollIntoView();
+}
 for (const b of $$("#help [data-tab]")) b.addEventListener("click", () => { helpTab = b.dataset.tab; paintHelp(); });
 for (const b of $$("#help [data-lang]")) b.addEventListener("click", () => { helpLang = b.dataset.lang; store.set("densho:help-lang", helpLang); paintHelp(); });
 $("#new-task").addEventListener("click", () => openTask(null));
@@ -956,6 +991,7 @@ async function boot() {
   state.local = !!me.local;
   $("#setup-btn").hidden = !state.local; // the setup page exists only in the desktop app / program
   state.version = me.version;
+  loadUpdate(); setTimeout(loadUpdate, 20e3); setInterval(loadUpdate, 60 * 60e3); // not awaited: the board never waits for it
   await loadCustomThemes();
   const wantSetup = location.hash === "#setup";
   if (wantSetup) history.replaceState(null, "", location.pathname);

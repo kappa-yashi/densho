@@ -1,6 +1,7 @@
 // Minimal MCP server over Streamable HTTP (stateless, JSON responses, no SSE).
 import { config } from "./config";
 import * as S from "./store";
+import * as Once from "./repeat";
 import * as R from "./rules";
 
 const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
@@ -11,6 +12,7 @@ const INSTRUCTIONS = `densho is a shared task + handoff log, built for Claude: C
 - If the project is not in densho, or densho has nothing about what you are about to do and a wrong guess would be hard to undo, ask the person before going on.
 - Record new open items with create_task, or create_tasks for several at once; change status with update_task (add a short note saying why).
 - Before ending a session: log_session with a 2–6 line summary (and commit SHAs/URLs in refs), and update the handoff with write_handoff if anything a future session must know changed. Pass expected_version from get_context so you never overwrite a newer handoff.
+- If a write gets no answer (timeout, "no result"), you can't know whether it was written. Send the same call once more, unchanged: within 10 minutes densho recognises it and never writes it twice. Then go on; never tell the person it is written without an answer.
 - Always set source: "chat" from Claude chat (claude.ai, Claude Desktop), "code" from Claude Code. Another AI tool uses its own name in lowercase (codex, cursor, gemini, copilot…).
 - Record lasting choices with add_decision so they are not re-litigated; mention the tasks they affect as #N in the text, so the graph view links them.
 - Project deadline and plan: when the person gives a project a deadline ("the site in 2 months"), set it with update_project due_date, and give every open task estimate_days (work days: Mon–Fri without public holidays and the project's days off; tasks can run in parallel). Days off (holidays, vacation) go in update_project days_off. densho does the date arithmetic: get_context.plan says whether it fits, the critical path and which tasks miss an estimate (fill those in); each task gets plan.start_by / finish_by. Don't compute dates yourself; read them from densho.
@@ -104,7 +106,7 @@ const tools: Tool[] = [
       priority: int("0–3", { minimum: 0, maximum: 3 }), tags: strArr("Free tags"),
       depends_on: intArr("Task ids this waits on"), status: str("Initial status (default todo)", { enum: S.STATUSES }), due_date: str('Due date, a day only: YYYY-MM-DD (e.g. 2027-01-15). "" removes it.', { pattern: "^(\\d{4}-\\d{2}-\\d{2})?$" }), estimate_days: { type: "number", minimum: 0, maximum: 250, description: "Your estimate: work days (Mon–Fri) this task takes, halves allowed (0.5, 1, 3…). 0 removes it. densho plans the project from these." }, source, full,
     }, ["project", "title", "source"]),
-    run: ({ full: f, ...a }) => { const t = S.createTask(a); return f ? S.getTask(t.id) : S.compactTask(t.id); },
+    run: ({ full: f, ...a }) => { const { id, again } = Once.createTask(a); const t = f ? S.getTask(id) : S.compactTask(id); return again ? Once.mark(t) : t; },
   },
   {
     name: "create_tasks", title: "Create many tasks", annotations: W,
@@ -118,7 +120,7 @@ const tools: Tool[] = [
         depends_on: intArr("Ids of existing tasks this waits on"), depends_on_keys: strArr("Keys of items in this call this waits on"),
       },
     } }, source }, ["project", "tasks", "source"]),
-    run: (a) => S.createTasks(a.project, a.tasks, a.source),
+    run: (a) => Once.createTasks(a),
   },
   {
     name: "update_task", title: "Update task", annotations: W,
@@ -129,13 +131,13 @@ const tools: Tool[] = [
       tags: strArr("Replace tags"), depends_on: intArr("Replace dependencies"),
       note: str("Short note appended to the task history"), source, full,
     }, ["id", "source"]),
-    run: ({ full: f, ...a }) => { S.updateTask(a); return f ? S.getTask(a.id) : S.compactTask(a.id); },
+    run: ({ full: f, ...a }) => { const again = Once.updateTask(a); const t = f ? S.getTask(a.id) : S.compactTask(a.id); return again ? Once.mark(t) : t; },
   },
   {
     name: "write_handoff", title: "Write handoff", annotations: W,
     description: "Replace the project's living handoff document (markdown). Old versions are kept. Send the full text, not a diff. Pass expected_version (the version you read) to avoid overwriting a newer one.",
     inputSchema: obj({ project, body: str("Full markdown handoff"), expected_version: int("Version you based this on (0 if none existed)", { minimum: 0 }), source }, ["project", "body", "source"]),
-    run: (a) => S.writeHandoff(a.project, a.body, a.source, a.expected_version),
+    run: (a) => Once.writeHandoff(a),
   },
   {
     name: "propose_rule_change", title: "Propose a rule change", annotations: W,
@@ -164,13 +166,13 @@ const tools: Tool[] = [
     name: "log_session", title: "Log session", annotations: W,
     description: "Record what this session did: 2–6 line summary, plus refs such as commit SHAs, PR or artifact URLs.",
     inputSchema: obj({ project, summary: str("What was done / left open"), refs: strArr("Commit SHAs, URLs"), source }, ["project", "summary", "source"]),
-    run: (a) => S.logSession(a.project, a.source, a.summary, a.refs ?? []),
+    run: (a) => Once.logSession(a),
   },
   {
     name: "add_decision", title: "Add decision", annotations: W,
     description: "Record a lasting decision (what was chosen and why) so later sessions do not reopen it.",
     inputSchema: obj({ project, title: str("The decision in one line"), body: str("Why, alternatives rejected"), source }, ["project", "title", "source"]),
-    run: (a) => S.addDecision(a.project, a.title, a.body ?? "", a.source),
+    run: (a) => Once.addDecision(a),
   },
   {
     name: "search", title: "Search", annotations: RO,
@@ -293,6 +295,8 @@ export function handleMcpBody(body: unknown): [number, unknown] {
   const out = handle(body as Msg);
   return out ? [200, out] : [202, null];
 }
+
+export const isWrite = (name: unknown) => typeof name === "string" && byName.has(name) && !byName.get(name)!.annotations?.readOnlyHint;
 
 // name + first sentence of each tool, for the Claude Desktop extension manifest (scripts/build.ts)
 export const toolSummaries = () => tools.map((t) => ({ name: t.name, description: t.description.split(/(?<=\.)\s/)[0]! }));

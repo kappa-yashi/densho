@@ -10,6 +10,8 @@ services:
       DENSHO_API_TOKEN_SHA256: ${DENSHO_API_TOKEN_SHA256:-}
       DENSHO_REDIRECT_HOSTS: ${DENSHO_REDIRECT_HOSTS:-}
       DENSHO_ALLOWED_ORIGINS: ${DENSHO_ALLOWED_ORIGINS:-}
+      # "off": never ask GitHub whether a new version is out
+      DENSHO_UPDATE_CHECK: ${DENSHO_UPDATE_CHECK:-}
       # the day deadlines are counted in; set it to your own zone, e.g. Europe/Athens
       TZ: ${TZ:-UTC}
     volumes:

@@ -99,6 +99,7 @@
   --t-due-info: max(14px, calc(12.4688px + 0.05981vw)); /* Λήξη: γραμμή κάτω από την ημερομηνία στο task (αργεί / χρειάζεται για #N / προειδοποίηση) */
   --t-plan-bar: max(14px, calc(12.4688px + 0.05981vw)); /* Πλάνο: η μπάρα με προθεσμία project / προλαβαίνεις ή αργείς / critical path */
   --t-rule-sec: max(22px, calc(19.5938px + 0.09399vw)); /* Κανόνες: τίτλος ενότητας — Base Rules / Instructions / Project Rules */
+  --t-update-text: max(15px, calc(13.3594px + 0.06409vw)); /* Help → about: «πες μου όταν βγει νέα έκδοση» και η εξήγησή του */
   --t-rule-bar: max(15px, calc(13.3594px + 0.06409vw)); /* Κανόνες: η μπάρα «περιμένει την απάντησή σου» πάνω από το project */
   --t-rule-project: max(17px, calc(15.1406px + 0.07263vw)); /* Κανόνες: όνομα project στην κορυφή κάθε πρότασης, για να ξέρεις πού είσαι */
   --t-rule-title: max(20px, calc(17.8125px + 0.08545vw)); /* Κανόνες: τίτλος της πρότασης */
@@ -586,6 +587,14 @@ body { overflow-wrap: break-word; }
 .rsec .dlg-actions { align-items: center; flex-wrap: wrap; } .rsec .ins-text { margin: .8rem 0 0; }
 /* rules: the changes that wait for an answer, the rules, earlier answers, the text for the Claude Project */
 .rule-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: .6rem 1rem 0; padding: .6rem 1rem; border: 1px solid var(--s-waiting); border-left-width: 4px; font-size: var(--t-rule-bar); }
+.update-bar { border-color: var(--s-doing); }
+.update-bar { gap: .4rem .5rem; }
+.update-bar a { color: var(--text); padding-right: .3rem; }
+@media (max-width: 900px) { html .update-bar button.ghost { padding-inline: .4rem; } }
+.update-box { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: var(--t-update-text); }
+.update-box label { display: flex; align-items: center; gap: .7rem; cursor: pointer; font-size: inherit; letter-spacing: 0; text-transform: none; color: var(--text); }
+.update-box p { margin: .5rem 0 0; color: var(--dim); }
+.update-says { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
 .rule-bar .del-msg { flex: 1 1 18rem; }
 .rule-mark { color: var(--s-waiting); margin-left: auto; margin-right: .5rem; white-space: nowrap; }
 .rules { max-width: 72rem; overflow-wrap: anywhere; }
