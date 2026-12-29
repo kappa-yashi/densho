@@ -6,8 +6,8 @@
 // No libraries; strict CSP: positions and sizes go through CSSOM only.
 
 const NS = "http://www.w3.org/2000/svg";
-const W = 250, H = 100;            // node box (CSS keeps the same size: .gn)
-const COLW = 330, ROWH = 128;      // flow layout grid
+const W = 250, H = 110;            // node box (CSS keeps the same size: .gn)
+const COLW = 330, ROWH = 138;      // flow layout grid
 const MIN = 0.2, MAX = 2.5;
 const OPEN = new Set(["todo", "doing", "blocked"]);
 const DAY = 86400000;
