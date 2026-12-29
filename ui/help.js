@@ -13,7 +13,7 @@ Each project keeps:
 
 ## The views
 
-- **board**: columns by status. On a phone the columns fold: tap one to open it.
+- **board**: columns by status. Drag a card to another column to change its status; *Undo* takes it back. On a touch screen hold the card first. *waiting* fills by itself from what a task waits on. On a phone the columns fold: tap one to open it.
 - **list**: every task in a table; filter by status or words.
 - **graph**: tasks and decisions as nodes, arrows for "waits on". *flow* lays them out in the order the work has to happen, *cloud* groups them freely. Tap a node to see what it waits on and what it unlocks; tap again to open it. **▸ N** = how many open tasks finishing it would unlock. The *critical path* is the longest chain of open tasks: it decides when the project is done. Show one project, its group, or everything.
 - **handoff**: the "where we are" text, with its versions.
@@ -127,7 +127,7 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 ## Οι προβολές
 
-- **board**: στήλες ανά κατάσταση. Στο κινητό οι στήλες κλείνουν: πατάς μία για να ανοίξει.
+- **board**: στήλες ανά κατάσταση. Σύρε μια κάρτα σε άλλη στήλη για να αλλάξει κατάσταση· το *Undo* την επιστρέφει. Σε οθόνη αφής κράτα πρώτα την κάρτα πατημένη. Το *waiting* γεμίζει μόνο του, από το τι περιμένει κάθε task. Στο κινητό οι στήλες κλείνουν: πατάς μία για να ανοίξει.
 - **list**: όλα τα tasks σε πίνακα, με φίλτρο κατάστασης ή λέξεων.
 - **graph**: τα tasks και οι αποφάσεις ως κόμβοι, με βέλη για το «περιμένει». Το *flow* τα βάζει με τη σειρά που πρέπει να γίνουν, το *cloud* τα αφήνει να ομαδοποιηθούν ελεύθερα. Πατάς έναν κόμβο για να δεις τι περιμένει και τι ξεκλειδώνει· πατάς ξανά για να ανοίξει. **▸ N** = πόσα ανοιχτά tasks ξεκλειδώνει αν τελειώσει. Το *critical path* είναι η μεγαλύτερη αλυσίδα ανοιχτών tasks: αυτή καθορίζει πότε τελειώνει το project. Δείχνει ένα project, την ομάδα του ή τα πάντα.
 - **handoff**: το κείμενο «πού είμαστε», με τις εκδόσεις του.

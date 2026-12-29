@@ -249,6 +249,14 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .card-t .meta { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; font-size: var(--t-card-meta); color: var(--dim); margin-top: .3rem; }
 .card-t .id { color: var(--dim); font-size: var(--t-card-id); margin-right: .35rem; }
 .card-t.closed > div:first-child { color: var(--dim); }
+/* dragging a card to another column (ui/drag.js) */
+.board .card-t { -webkit-touch-callout: none; }
+@media (pointer: coarse) { .board .card-t { user-select: none; -webkit-user-select: none; } }
+.card-t.dragging { opacity: .35; }
+.card-t.drag-ghost { position: fixed; left: 0; top: 0; margin: 0; z-index: 50; pointer-events: none; list-style: none; border-color: var(--s); }
+.is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.col.no-drop { opacity: .45; }
+.col.can-drop.over { outline: 3px solid var(--s); outline-offset: 1px; }
 .chip { border: 1px solid var(--line); padding: 0 .35rem; font-size: var(--t-card-meta); color: var(--dim); }
 .chip.wait { color: var(--text); border-color: var(--s-waiting); }
 .chip.src { text-transform: uppercase; letter-spacing: .08em; }
@@ -351,6 +359,8 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
 .login button { width: 100%; margin-top: .7rem; }
 .toast { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: .45rem .9rem; font-size: var(--t-toast); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .toast.on { opacity: 1; }
+.toast.on.act { pointer-events: auto; }
+.toast button { margin-left: .8rem; padding: .2rem .6rem; font-size: inherit; color: var(--text); border-color: var(--line); }
 .toast.bad { border-color: var(--primary); color: var(--primary); }
 
 /* ---------- phones / tablets ---------- */

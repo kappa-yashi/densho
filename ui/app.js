@@ -2,6 +2,7 @@
 import { md } from "/ui/md.js";
 import { renderGraph } from "/ui/graph.js";
 import { GUIDE, ABOUT } from "/ui/help.js";
+import { cardDrag } from "/ui/drag.js";
 import { renderRules } from "/ui/rules.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -86,13 +87,14 @@ const ago = (iso) => {
   return iso.slice(0, 10);
 };
 let toastTimer;
-function toast(msg, bad = false) {
+function toast(msg, bad = false, undo = null) {
   const t = $("#toast");
-  t.textContent = msg;
+  t.replaceChildren(msg, ...(undo ? [h("button", { type: "button", class: "ghost", onclick: () => { t.classList.remove("on", "act"); undo(); } }, "Undo")] : []));
+  t.classList.toggle("act", !!undo);
   t.classList.toggle("bad", bad);
   t.classList.add("on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("on"), 2600);
+  toastTimer = setTimeout(() => t.classList.remove("on", "act"), undo ? 7000 : 2600);
 }
 
 async function api(path, opts = {}) {
@@ -665,6 +667,27 @@ async function setStatus(id, status) {
   catch (e) { toast(e.message, true); }
 }
 
+// Cards dragged on the board. "to do" and "waiting" are one stored status (todo): which of the two a task shows in
+// comes from its dependencies, so a card can only be dropped on the one it would really land in.
+const COL_STATUS = { ready: "todo", waiting: "todo", doing: "doing", blocked: "blocked", done: "done" };
+const boardTask = (id) => boardColumns().flatMap((c) => c.items).find((t) => t.id === id);
+const drag = cardDrag({
+  canDrop(id, key) {
+    const t = boardTask(id); if (!t) return false;
+    if (key !== "ready" && key !== "waiting") return true;
+    if (t.closed) return key === "ready"; // its dependencies are not in this list; the message says where it landed
+    return (t.waiting_on?.length ? "waiting" : "ready") === key && t.status !== "todo";
+  },
+  async onDrop(id, key) {
+    const was = boardTask(id)?.status, status = COL_STATUS[key];
+    if (!was || was === status) return;
+    try { await api(`/tasks/${id}`, { method: "PATCH", body: { status } }); await refresh(); }
+    catch (e) { toast(e.message, true); return; }
+    const now = boardColumns().find((c) => c.items.some((t) => t.id === id));
+    toast(`#${id} → ${now?.name ?? statusName(status)}`, false, () => setStatus(id, was));
+  },
+});
+
 // ---------- project dialog ----------
 let editingProject = null;
 function openProject(slug) {
@@ -979,7 +1002,7 @@ document.addEventListener("click", (e) => { const s = $("#side"); if (s.classLis
 
 // live-ish: refresh when the tab comes back and every 45 s while visible (chat and Code write here too)
 // never while something is being written
-const idle = () => !document.hidden && !$("#app").hidden && !document.querySelector("dialog[open], .rc-reply, .br-edit, .ins-edit") && !state.editing && !state.rulesEdit;
+const idle = () => !document.hidden && !drag.active() && !$("#app").hidden && !document.querySelector("dialog[open], .rc-reply, .br-edit, .ins-edit") && !state.editing && !state.rulesEdit;
 document.addEventListener("visibilitychange", () => { if (idle()) refresh(); });
 setInterval(() => { if (idle()) refresh(); }, 45000);
 

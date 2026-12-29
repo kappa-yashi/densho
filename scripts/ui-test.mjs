@@ -196,6 +196,35 @@ for (const v of ["board", "list", "graph", "rules", "handoff", "activity", "deci
   check(`${v}: no "null" or "undefined" on the page, plan bar shown`, !/null|undefined/.test(words) && /deadline/.test(words), words.slice(0, 300));
 }
 
+// dragging cards between columns
+{
+  await page.goto(BASE + "/#/my-site/board"); await page.reload(); await page.waitForSelector(".card-t[data-id]");
+  const inCol = (id) => page.locator(`.card-t[data-id="${id}"]`).evaluate((e) => e.closest(".col").dataset.key);
+  const dragTo = async (id, key, drop = true) => {
+    const c = await page.locator(`.card-t[data-id="${id}"]`).boundingBox(), t = await page.locator(`.col[data-key="${key}"] .col-head`).boundingBox();
+    await page.mouse.move(c.x + 20, c.y + 12); await page.mouse.down(); await page.mouse.move(c.x + 40, c.y + 20); await page.mouse.move(t.x + 40, t.y + 12, { steps: 6 });
+    if (drop) { await page.mouse.up(); await page.waitForTimeout(500); }
+  };
+  const id = await page.locator('.col[data-key="ready"] .card-t').first().getAttribute("data-id");
+  const waits = await page.locator('.col[data-key="waiting"] .card-t').first().getAttribute("data-id");
+  await dragTo(id, "doing"); check("drag: to do → doing", (await inCol(id)) === "doing");
+  check("drag: does not open the task", !(await page.locator("dialog[open]").count()));
+  await page.click("#toast button"); await page.waitForTimeout(500); check("drag: undo", (await inCol(id)) === "ready");
+  {
+    const c = await page.locator(`.card-t[data-id="${id}"]`).boundingBox(), t = await page.locator('.col[data-key="blocked"]').boundingBox();
+    await page.mouse.move(c.x + 20, c.y + 12); await page.mouse.down(); await page.mouse.move(c.x + 40, c.y + 20); await page.mouse.move(t.x + 40, t.y + t.height + 120, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(500);
+    check("drag: the space under a short column counts", (await inCol(id)) === "blocked"); await dragTo(id, "ready");
+  }
+  await dragTo(id, "waiting"); check("drag: waiting refuses a task that waits on nothing", (await inCol(id)) === "ready");
+  await dragTo(waits, "ready"); check("drag: a waiting task can't be dropped on to do", (await inCol(waits)) === "waiting");
+  await dragTo(id, "blocked", false); await page.keyboard.press("Escape"); await page.mouse.up(); await page.waitForTimeout(300);
+  check("drag: Escape cancels, nothing left behind", (await inCol(id)) === "ready" && !(await page.locator(".drag-ghost, .can-drop, .is-dragging").count()));
+  await dragTo(id, "done"); check("drag: to closed", (await inCol(id)) === "done");
+  await dragTo(id, "ready"); check("drag: closed back to to do", (await inCol(id)) === "ready");
+  await page.click(`.card-t[data-id="${id}"]`); await page.waitForTimeout(300); check("a plain click still opens the task", (await page.locator("dialog[open]").count()) === 1);
+  await page.keyboard.press("Escape");
+}
+
 check("no console / CSP errors", consoleErr.length === 0, consoleErr.join(" | "));
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED:\n- ${fails.join("\n- ")}` : "\nall passed");
