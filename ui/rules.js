@@ -133,7 +133,7 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
   const hist = h("aside", { class: "hist" }, h("h3", {}, _("versions")), data.versions.map((v) => h("button", { type: "button", "aria-current": (showing?.version === v.version) ? "true" : null, onclick: async () => {
     if (state.rulesEdit) return;
     state.rulesVersion = v.version === cur?.version ? null : await api(`/rules/${enc}/${v.version}`); rerender();
-  } }, `v${v.version} · ${srcName(v.source)} · ${ago(v.created_at)}`, v.title ? h("span", { class: "rv-title" }, v.title) : null)));
+  } }, `v${v.version} · ${srcName(v.source)} · ${ago(v.created_at)}`, v.title ? h("span", { class: "rv-title" }, v.title === "edited by hand" ? _("edited by hand") : v.title) : null)));
 
   // ---- 1. base rules: on in every project, a switch and an edit for the person only
   const put = async (path, body, done) => { try { await api(path, { method: "PUT", body }); toast(done); await refresh(); return true; } catch (e) { toast(e.message, true); return false; } };
