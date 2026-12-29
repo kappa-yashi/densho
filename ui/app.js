@@ -4,6 +4,9 @@ import { renderGraph } from "/ui/graph.js";
 import { GUIDE, ABOUT } from "/ui/help.js";
 import { cardDrag } from "/ui/drag.js";
 import { renderRules } from "/ui/rules.js";
+import { LANG, OTHER, _, _msg, _n, chooseLang, settleLang, translatePage } from "/ui/i18n.js";
+
+translatePage();
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -60,19 +63,19 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 // who wrote it: Claude's chat and Claude Code by name; other AI tools as they call themselves
-const SRC = { densho: "densho", chat: "Claude chat", code: "Claude Code", me: "me" };
+const SRC = { densho: "densho", chat: _("Claude chat"), code: "Claude Code", me: _("me") };
 const srcName = (s) => SRC[s] ?? s;
 // ---------- deadlines: a day, no time. The server says how many days are left (in its time zone). ----------
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON = _("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec").split(" ");
+const WD = _("Sun Mon Tue Wed Thu Fri Sat").split(" ");
 const dayLabel = (iso) => { const [y, m, d] = iso.split("-").map(Number); const dt = new Date(Date.UTC(y, m - 1, d)); return `${WD[dt.getUTCDay()]} ${d} ${MON[m - 1]}`; };
-const dueText = (t) => t.days_left < 0 ? `${-t.days_left}d late` : t.days_left === 0 ? "due today" : t.days_left === 1 ? "due tomorrow" : `due ${dayLabel(t.due)}`;
+const dueText = (t) => t.days_left < 0 ? _`${-t.days_left}d late` : t.days_left === 0 ? _("due today") : t.days_left === 1 ? _("due tomorrow") : _`due ${dayLabel(t.due)}`;
 const inherited = (t) => (t.due_from === "plan" || !!t.needed_by) && (!t.due_date || t.due < t.due_date);
 function dueChip(t) {
   if (!t.due) return null;
   const cls = t.days_left < 0 ? "over" : t.days_left <= 7 ? "soon" : "later";
-  const own = t.due_date ? ` (its own date: ${dayLabel(t.due_date)})` : "";
-  const why = t.due_from === "plan" ? `plan: finish by ${dayLabel(t.due)} so the project ends on time${own}` : inherited(t) ? `needed by #${t.needed_by.id} ${t.needed_by.title}${own}` : `due ${dayLabel(t.due)}`;
+  const own = t.due_date ? _` (its own date: ${dayLabel(t.due_date)})` : "";
+  const why = t.due_from === "plan" ? _`plan: finish by ${dayLabel(t.due)} so the project ends on time` + own : inherited(t) ? _`needed by #${t.needed_by.id} ${t.needed_by.title}` + own : _`due ${dayLabel(t.due)}`;
   return h("span", { class: `chip due ${cls}${inherited(t) ? " inh" : ""}`, title: why }, inherited(t) ? `${dueText(t)} ↑` : dueText(t));
 }
 // in a column: the earliest date first, then the rest in their usual order
@@ -80,16 +83,16 @@ const byDue = (items) => items.map((t, i) => [t, i]).sort(([a, i], [b, j]) => (a
 const ago = (iso) => {
   if (!iso) return "";
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "now";
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d`;
+  if (s < 60) return _("now");
+  if (s < 3600) return _`${Math.floor(s / 60)}m`;
+  if (s < 86400) return _`${Math.floor(s / 3600)}h`;
+  if (s < 86400 * 30) return _`${Math.floor(s / 86400)}d`;
   return iso.slice(0, 10);
 };
 let toastTimer;
 function toast(msg, bad = false, undo = null) {
   const t = $("#toast");
-  t.replaceChildren(msg, ...(undo ? [h("button", { type: "button", class: "ghost", onclick: () => { t.classList.remove("on", "act"); undo(); } }, "Undo")] : []));
+  t.replaceChildren(msg, ...(undo ? [h("button", { type: "button", class: "ghost", onclick: () => { t.classList.remove("on", "act"); undo(); } }, _("Undo"))] : []));
   t.classList.toggle("act", !!undo);
   t.classList.toggle("bad", bad);
   t.classList.add("on");
@@ -107,7 +110,7 @@ async function api(path, opts = {}) {
   if (res.status === 401 && path !== "/login") { showLogin(); throw new Error("unauthorized"); }
   const ct = res.headers.get("content-type") ?? "";
   const data = ct.includes("json") ? await res.json() : await res.text();
-  if (!res.ok) throw new Error(data?.error ?? `HTTP ${res.status}`);
+  if (!res.ok) throw new Error(_msg(data?.error ?? `HTTP ${res.status}`));
   return data;
 }
 
@@ -137,7 +140,7 @@ function applyTheme(name, preview) {
   root.setProperty("--on-primary", (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? "#000000" : "#ffffff");
   $('meta[name="theme-color"]').setAttribute("content", t.bg);
   if (preview) return;
-  $("#theme-btn").textContent = `theme: ${THEMES[state.theme].name}`;
+  $("#theme-btn").textContent = _`theme: ${THEMES[state.theme].name}`;
   store.set("densho:theme", state.theme);
   if (state.theme.startsWith("c:")) { const c = THEMES[state.theme]; store.set("densho:ctheme", JSON.stringify({ id: state.theme.slice(2), name: c.name, colors: Object.fromEntries(CKEYS.map((k) => [k, c[k]])) })); }
 }
@@ -147,22 +150,22 @@ async function loadCustomThemes() {
 }
 
 // ---------- theme editor ----------
-const CLABEL = { bg: "background", bg2: "bars, fields, dialogs", panel: "cards, side panel", raise: "raised parts (used on kappayashi.page)", text: "text", dim: "dim text, borders of buttons", line: "lines, borders", primary: "accent, buttons, focus", link: "links, headings h3", warm: "headings h2, decisions", good: "ok, sessions" };
+const CLABEL = { bg: _("background"), bg2: _("bars, fields, dialogs"), panel: _("cards, side panel"), raise: _("raised parts (used on kappayashi.page)"), text: _("text"), dim: _("dim text, borders of buttons"), line: _("lines, borders"), primary: _("accent, buttons, focus"), link: _("links, headings h3"), warm: _("headings h2, decisions"), good: _("ok, sessions") };
 // the text/background pairs densho draws, with the WCAG AA minimum each needs
-const PAIRS = [["text", "bg", 4.5, "text"], ["text", "panel", 4.5, "text on cards"], ["text", "bg2", 4.5, "text in fields"], ["dim", "bg", 4.5, "dim text"], ["dim", "panel", 4.5, "dim on cards"],
-  ["link", "bg", 4.5, "links"], ["warm", "bg", 4.5, "h2 headings"], ["good", "bg", 4.5, "ok text"], ["primary", "bg", 3, "accent, focus ring"]];
+const PAIRS = [["text", "bg", 4.5, _("text")], ["text", "panel", 4.5, _("text on cards")], ["text", "bg2", 4.5, _("text in fields")], ["dim", "bg", 4.5, _("dim text")], ["dim", "panel", 4.5, _("dim on cards")],
+  ["link", "bg", 4.5, _("links")], ["warm", "bg", 4.5, _("h2 headings")], ["good", "bg", 4.5, _("ok text")], ["primary", "bg", 3, _("accent, focus ring")]];
 let th = null; // the theme being edited: { name, colors }
 function openThemer() {
   const dlg = $("#themer-dlg");
   const base = $("#th-base");
-  base.replaceChildren(...Object.entries(THEMES).map(([k, t]) => h("option", { value: k }, t.custom ? `${t.name} (yours)` : t.name)));
+  base.replaceChildren(...Object.entries(THEMES).map(([k, t]) => h("option", { value: k }, t.custom ? _`${t.name} (yours)` : t.name)));
   base.value = state.theme;
   const fromKey = (k) => { const t = THEMES[k] ?? THEMES.kappa; return { name: t.custom ? t.name : "", colors: Object.fromEntries(CKEYS.map((c) => [c, t[c]])), shape: t.shape }; };
   th = fromKey(state.theme);
   $("#th-grid").replaceChildren(...CKEYS.map((k) => h("label", { class: "th-row" }, h("span", {}, CLABEL[k]),
     h("input", { type: "color", "data-k": k, "aria-label": CLABEL[k] }), h("code", { "data-h": k }, ""))));
   for (const i of $$("#th-grid input")) i.addEventListener("input", () => { th.colors[i.dataset.k] = i.value.toLowerCase(); reflect(); });
-  base.onchange = () => { const keep = $("#th-name").value; th = fromKey(base.value); if (!THEMES[base.value]?.custom) th.name = keep; reflect(); note(`started from ${THEMES[base.value].name}`); };
+  base.onchange = () => { const keep = $("#th-name").value; th = fromKey(base.value); if (!THEMES[base.value]?.custom) th.name = keep; reflect(); note(_`started from ${THEMES[base.value].name}`); };
   reflect(); paintList(); note("");
   dlg.showModal();
 }
@@ -171,49 +174,49 @@ function reflect() {
   for (const i of $$("#th-grid input")) { i.value = th.colors[i.dataset.k]; $(`#th-grid [data-h="${i.dataset.k}"]`).textContent = th.colors[i.dataset.k]; }
   $("#th-name").value = th.name;
   applyTheme(null, { name: th.name || "preview", ...th.colors, shape: th.shape, scheme: lumOf(th.colors.bg) < 0.18 ? "dark" : "light" });
-  const bad = PAIRS.filter(([f, b, min]) => contrastOf(th.colors[f], th.colors[b]) < min).map(([f, b, min, where]) => `${where} ${contrastOf(th.colors[f], th.colors[b]).toFixed(1)}:1 (needs ${min})`);
+  const bad = PAIRS.filter(([f, b, min]) => contrastOf(th.colors[f], th.colors[b]) < min).map(([f, b, min, where]) => _`${where} ${contrastOf(th.colors[f], th.colors[b]).toFixed(1)}:1 (needs ${min})`);
   const el = $("#th-contrast");
-  el.textContent = bad.length ? `Hard to read (below WCAG AA): ${bad.join(" · ")}` : "Contrast: every pair is readable (WCAG AA).";
+  el.textContent = bad.length ? _`Hard to read (below WCAG AA): ${bad.join(" · ")}` : _("Contrast: every pair is readable (WCAG AA).");
   el.classList.toggle("warn", bad.length > 0);
 }
 function paintList() {
   const items = state.customThemes ?? [];
   $("#th-list").replaceChildren(...(items.length ? items.map((t) => h("li", {},
     h("span", { class: "th-sw", "aria-hidden": "true" }, ...["bg", "panel", "primary", "link", "warm", "text"].map((k) => { const i = h("i", {}); i.style.background = t.colors[k]; return i; })),
-    h("button", { type: "button", class: "ghost th-use", title: "use this theme", onclick: () => { applyTheme(`c:${t.id}`); th = { name: t.name, colors: { ...t.colors } }; $("#th-base").value = `c:${t.id}`; reflect(); note(`using "${t.name}"`); } }, t.name),
-    h("button", { type: "button", class: "ghost th-del", "aria-label": `delete ${t.name}`, onclick: async () => {
-      if (!confirm(`Delete the theme "${t.name}" on every device?`)) return;
-      try { await api(`/themes/${encodeURIComponent(t.id)}`, { method: "DELETE" }); if (state.theme === `c:${t.id}`) applyTheme("kappa"); await loadCustomThemes(); paintList(); note(`deleted "${t.name}"`); } catch (e) { note(e.message); }
-    } }, "✕"))) : [h("li", { class: "th-empty" }, "nothing saved yet")]));
+    h("button", { type: "button", class: "ghost th-use", title: _("use this theme"), onclick: () => { applyTheme(`c:${t.id}`); th = { name: t.name, colors: { ...t.colors } }; $("#th-base").value = `c:${t.id}`; reflect(); note(_`using "${t.name}"`); } }, t.name),
+    h("button", { type: "button", class: "ghost th-del", "aria-label": _`delete ${t.name}`, onclick: async () => {
+      if (!confirm(_`Delete the theme "${t.name}" on every device?`)) return;
+      try { await api(`/themes/${encodeURIComponent(t.id)}`, { method: "DELETE" }); if (state.theme === `c:${t.id}`) applyTheme("kappa"); await loadCustomThemes(); paintList(); note(_`deleted "${t.name}"`); } catch (e) { note(e.message); }
+    } }, "✕"))) : [h("li", { class: "th-empty" }, _("nothing saved yet"))]));
 }
 $("#themer-btn").addEventListener("click", openThemer);
 $("#th-name").addEventListener("input", (e) => { th.name = e.target.value; });
 $("#th-save").addEventListener("click", async () => {
-  th.name = th.name.trim() || "my theme";
+  th.name = th.name.trim() || _("my theme");
   try {
     const t = await api("/themes", { method: "PUT", body: { name: th.name, colors: th.colors } });
     await loadCustomThemes(); applyTheme(`c:${t.id}`); paintList();
-    $("#th-base").replaceChildren(...Object.entries(THEMES).map(([k, x]) => h("option", { value: k }, x.custom ? `${x.name} (yours)` : x.name))); $("#th-base").value = `c:${t.id}`;
-    note(`saved "${t.name}" and switched to it`);
+    $("#th-base").replaceChildren(...Object.entries(THEMES).map(([k, x]) => h("option", { value: k }, x.custom ? _`${x.name} (yours)` : x.name))); $("#th-base").value = `c:${t.id}`;
+    note(_`saved "${t.name}" and switched to it`);
   } catch (e) { note(e.message); }
 });
-$("#th-revert").addEventListener("click", () => { const k = $("#th-base").value; const t = THEMES[k]; th = { name: t.custom ? t.name : th.name, colors: Object.fromEntries(CKEYS.map((c) => [c, t[c]])), shape: t.shape }; reflect(); note("back to the start theme"); });
+$("#th-revert").addEventListener("click", () => { const k = $("#th-base").value; const t = THEMES[k]; th = { name: t.custom ? t.name : th.name, colors: Object.fromEntries(CKEYS.map((c) => [c, t[c]])), shape: t.shape }; reflect(); note(_("back to the start theme")); });
 $("#th-export").addEventListener("click", () => {
-  const name = th.name.trim() || "my theme";
+  const name = th.name.trim() || _("my theme");
   // same file format as the kappayashi.page theme editor
   const blob = new Blob([JSON.stringify({ kappayashi: "theme", v: 1, name, colors: th.colors }, null, 2)], { type: "application/json" });
   const a = h("a", { href: URL.createObjectURL(blob), download: `ky-theme-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "custom"}.json` });
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); note("exported");
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); note(_("exported"));
 });
 $("#th-import").addEventListener("change", async (e) => {
   const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
-  if (f.size > 4096) return note("too big for a theme file (max 4 KB)");
+  if (f.size > 4096) return note(_("too big for a theme file (max 4 KB)"));
   try {
     const o = JSON.parse(await f.text()), src = o.colors ?? o.c;
     if (!src || CKEYS.some((k) => !/^#[0-9a-f]{6}$/i.test(src[k] ?? ""))) throw new Error();
-    th = { name: String(o.name ?? "imported").slice(0, 32), colors: Object.fromEntries(CKEYS.map((k) => [k, src[k].toLowerCase()])) };
-    reflect(); note(`imported "${th.name}" — press save to keep it`);
-  } catch { note("not a theme file (needs the 11 colours as #rrggbb)"); }
+    th = { name: String(o.name ?? _("imported")).slice(0, 32), colors: Object.fromEntries(CKEYS.map((k) => [k, src[k].toLowerCase()])) };
+    reflect(); note(_`imported "${th.name}" — press save to keep it`);
+  } catch { note(_("not a theme file (needs the 11 colours as #rrggbb)")); }
 });
 $("#themer-dlg").addEventListener("close", () => applyTheme(state.theme)); // leaving without saving: back to the theme in use
 const nextTheme = () => { const k = Object.keys(THEMES); applyTheme(k[(k.indexOf(state.theme) + 1) % k.length]); };
@@ -311,10 +314,10 @@ function renderProjects() {
   const groups = [...new Set(state.projects.map((p) => p.group ?? ""))];
   const many = groups.length > 1 || (groups[0] ?? "") !== "";
   nav.replaceChildren(...groups.flatMap((g) => [
-    many ? h("div", { class: "pgroup" }, g || "no group") : null,
+    many ? h("div", { class: "pgroup" }, g || _("no group")) : null,
     ...state.projects.filter((p) => (p.group ?? "") === g).map((p) =>
       h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, title: p.description || p.name },
-        h("span", {}, p.name), p.delete_request ? h("span", { class: "del-mark", title: "Asked to delete" }, "✕") : null, p.rule_changes_waiting ? h("span", { class: "rule-mark", title: "Rule changes wait for your answer" }, `? ${p.rule_changes_waiting}`) : null, h("span", { class: "n" }, p.open_tasks))),
+        h("span", {}, p.name), p.delete_request ? h("span", { class: "del-mark", title: _("Asked to delete") }, "✕") : null, p.rule_changes_waiting ? h("span", { class: "rule-mark", title: _("Rule changes wait for your answer") }, `? ${p.rule_changes_waiting}`) : null, h("span", { class: "n" }, p.open_tasks))),
   ].filter(Boolean)));
   paintDelBar(); paintRuleBar(); paintPlanBar();
 }
@@ -326,9 +329,9 @@ function paintDelBar() {
   bar.hidden = !r;
   if (!r) { bar.replaceChildren(); return; }
   bar.replaceChildren(
-    h("span", { class: "del-msg" }, `${srcName(r.by)} asked to delete this project`, r.reason ? h("span", { class: "del-why" }, ` — ${r.reason}`) : null),
-    h("button", { type: "button", class: "danger", onclick: () => openDelete(p.slug) }, "Delete…"),
-    h("button", { type: "button", class: "ghost", onclick: async () => { try { await api(`/projects/${encodeURIComponent(p.slug)}/keep`, { method: "POST" }); await loadProjects(); toast("kept · request removed"); } catch (e) { toast(e.message, true); } } }, "Keep it"));
+    h("span", { class: "del-msg" }, _`${srcName(r.by)} asked to delete this project`, r.reason ? h("span", { class: "del-why" }, ` — ${r.reason}`) : null),
+    h("button", { type: "button", class: "danger", onclick: () => openDelete(p.slug) }, _("Delete…")),
+    h("button", { type: "button", class: "ghost", onclick: async () => { try { await api(`/projects/${encodeURIComponent(p.slug)}/keep`, { method: "POST" }); await loadProjects(); toast(_("kept · request removed")); } catch (e) { toast(e.message, true); } } }, _("Keep it")));
 }
 // a rule change waits for an answer: shown over every view of the project except the rules themselves
 function paintRuleBar() {
@@ -336,8 +339,8 @@ function paintRuleBar() {
   const n = state.projects.find((x) => x.slug === state.slug)?.rule_changes_waiting ?? 0;
   bar.hidden = !n;
   bar.replaceChildren(...(bar.hidden ? [] : [
-    h("span", { class: "del-msg" }, `${n} rule change${n === 1 ? "" : "s"} for this project wait${n === 1 ? "s" : ""} for your answer`),
-    h("button", { type: "button", class: "primary", onclick: () => { state.rulesJump = true; state.view === "rules" ? render() : go(state.slug, "rules"); } }, "Read and answer")]));
+    h("span", { class: "del-msg" }, _n(n, "{0} rule change for this project waits for your answer", "{0} rule changes for this project wait for your answer")),
+    h("button", { type: "button", class: "primary", onclick: () => { state.rulesJump = true; state.view === "rules" ? render() : go(state.slug, "rules"); } }, _("Read and answer"))]));
 }
 // the project's deadline and the plan: fits / late / missing estimates (numbers come from the server)
 function paintPlanBar() {
@@ -347,31 +350,31 @@ function paintPlanBar() {
   if (!p?.due_date && !pl) { bar.hidden = true; bar.replaceChildren(); return; }
   bar.hidden = false;
   const left = pl?.work_days_left;
-  const head = p?.due_date ? `deadline ${dayLabel(p.due_date)}${left != null ? ` · ${left} work day${left === 1 ? "" : "s"} left` : ""}` : "no deadline";
-  const calNote = p?.holidays_in_use === "GR" ? "Greek holidays off" : "";
+  const head = p?.due_date ? _`deadline ${dayLabel(p.due_date)}` + (left != null ? ` · ${_n(left, "{0} work day left", "{0} work days left")}` : "") : _("no deadline");
+  const calNote = p?.holidays_in_use === "GR" ? _("Greek holidays off") : "";
   const missed = pl?.task_dates_missed?.length ?? 0;
   const state_ = !pl ? "" : pl.fits === false || missed ? "late" : pl.fits === true ? "ok" : "";
   bar.className = `plan-bar ${state_}`;
-  const verdict = !pl ? "add estimates to the tasks (or ask Claude) and densho plans it" :
-    pl.fits === false ? `late by ${pl.spare_work_days * -1} work day${pl.spare_work_days === -1 ? "" : "s"} · earliest finish ${dayLabel(pl.forecast_finish)}` :
-    pl.fits === true ? `on track · done by ${dayLabel(pl.forecast_finish)} · ${pl.spare_work_days} work day${pl.spare_work_days === 1 ? "" : "s"} to spare` :
-    `with these estimates: done by ${dayLabel(pl.forecast_finish)}`;
+  const verdict = !pl ? _("add estimates to the tasks (or ask Claude) and densho plans it") :
+    pl.fits === false ? `${_n(-pl.spare_work_days, "late by {0} work day", "late by {0} work days")} · ${_`earliest finish ${dayLabel(pl.forecast_finish)}`}` :
+    pl.fits === true ? `${_`on track · done by ${dayLabel(pl.forecast_finish)}`} · ${_n(pl.spare_work_days, "{0} work day to spare", "{0} work days to spare")}` :
+    _`with these estimates: done by ${dayLabel(pl.forecast_finish)}`;
   bar.replaceChildren(...[
-    h("span", { class: "pb-head", title: [calNote, p?.days_off?.length ? `days off: ${p.days_off.join(", ")}` : ""].filter(Boolean).join(" · ") || null }, head),
+    h("span", { class: "pb-head", title: [calNote, p?.days_off?.length ? _`days off: ${p.days_off.join(", ")}` : ""].filter(Boolean).join(" · ") || null }, head),
     h("span", { class: `pb-verdict${pl?.fits === true ? " ok" : pl?.fits === false ? " late" : ""}` }, verdict),
-    pl?.critical_path?.length ? h("span", { class: "pb-crit", title: "critical path: no slack" }, `critical: ${pl.critical_path.map((x) => x.split(" ")[0]).join(" → ")}`) : null,
-    missed ? h("span", { class: "pb-missed", title: pl.task_dates_missed.join("\n") }, `${missed} task date${missed === 1 ? "" : "s"} can't be met`) : null,
-    pl?.missing_estimates?.length ? h("span", { class: "pb-miss" }, `${pl.missing_estimates.length} task${pl.missing_estimates.length === 1 ? "" : "s"} without an estimate`) : null].filter(Boolean)); // a bare null would be written out as the word "null"
+    pl?.critical_path?.length ? h("span", { class: "pb-crit", title: _("critical path: no slack") }, _`critical: ${pl.critical_path.map((x) => x.split(" ")[0]).join(" → ")}`) : null,
+    missed ? h("span", { class: "pb-missed", title: pl.task_dates_missed.join("\n") }, _n(missed, "{0} task date can't be met", "{0} task dates can't be met")) : null,
+    pl?.missing_estimates?.length ? h("span", { class: "pb-miss" }, _n(pl.missing_estimates.length, "{0} task without an estimate", "{0} tasks without an estimate")) : null].filter(Boolean)); // a bare null would be written out as the word "null"
 }
 // two steps: see what goes, then type the project's id
 async function openDelete(slug) {
   const p = state.projects.find((x) => x.slug === slug); if (!p) return;
   let c; try { c = await api(`/projects/${encodeURIComponent(slug)}/contents`); } catch (e) { toast(e.message, true); return; }
   const dlg = $("#del-dlg"), body = $("#del-body");
-  const n = (k, one, many) => `${c[k]} ${c[k] === 1 ? one : many}`;
+  const n = (k, one, many) => _n(c[k], one, many);
   const step2 = () => {
-    const inp = h("input", { id: "del-confirm", autocomplete: "off", spellcheck: "false", "aria-label": `Type ${slug} to confirm` });
-    const go2 = h("button", { type: "button", class: "danger", disabled: true }, "Delete for good");
+    const inp = h("input", { id: "del-confirm", autocomplete: "off", spellcheck: "false", "aria-label": _`Type ${slug} to confirm` });
+    const go2 = h("button", { type: "button", class: "danger", disabled: true }, _("Delete for good"));
     const err = h("p", { class: "err", role: "alert" });
     inp.addEventListener("input", () => { go2.disabled = inp.value.trim() !== slug; });
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !go2.disabled) go2.click(); });
@@ -381,27 +384,27 @@ async function openDelete(slug) {
         const r = await api(`/projects/${encodeURIComponent(slug)}/delete`, { method: "POST", body: { confirm: inp.value.trim() } });
         dlg.close(); $("#project-dlg").open && $("#project-dlg").close();
         await loadProjects(); await route();
-        toast(`${p.name} deleted · a copy is in ${r.saved_to}`);
+        toast(_`${p.name} deleted · a copy is in ${r.saved_to}`);
       } catch (e) { err.textContent = e.message; go2.disabled = false; }
     });
     body.replaceChildren(
-      h("p", { class: "del-step" }, "Step 2 of 2"),
-      h("p", {}, "To delete it, type the project's id: ", h("code", {}, slug)),
+      h("p", { class: "del-step" }, _("Step 2 of 2")),
+      h("p", {}, _("To delete it, type the project's id: "), h("code", {}, slug)),
       inp, err,
-      h("div", { class: "dlg-actions" }, go2, h("button", { type: "button", class: "ghost", onclick: () => dlg.close() }, "Cancel")));
+      h("div", { class: "dlg-actions" }, go2, h("button", { type: "button", class: "ghost", onclick: () => dlg.close() }, _("Cancel"))));
     inp.focus();
   };
   body.replaceChildren(
-    h("p", { class: "del-step" }, "Step 1 of 2"),
-    h("p", { class: "del-q" }, "Delete ", h("b", {}, p.name), " and everything in it?"),
+    h("p", { class: "del-step" }, _("Step 1 of 2")),
+    h("p", { class: "del-q" }, _("Delete "), h("b", {}, p.name), _(" and everything in it?")),
     h("ul", { class: "del-list" },
-      h("li", {}, `${n("tasks", "task", "tasks")} (${c.open_tasks} open)`),
-      h("li", {}, n("decisions", "decision", "decisions")),
-      h("li", {}, `the rules (${n("rules_versions", "version", "versions")})`),
-      h("li", {}, `the handoff (${n("handoff_versions", "version", "versions")})`),
-      h("li", {}, n("sessions", "session in the activity log", "sessions in the activity log"))),
-    h("p", { class: "dim" }, "densho first saves a copy of the project as a JSON file in the “deleted” folder next to its data; densho restore-project <file> brings it back."),
-    h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "danger", onclick: step2 }, "Continue"), h("button", { type: "button", class: "ghost", onclick: () => dlg.close() }, "Cancel")));
+      h("li", {}, _n(c.tasks, "{0} task ({1} open)", "{0} tasks ({1} open)", c.open_tasks)),
+      h("li", {}, n("decisions", "{0} decision", "{0} decisions")),
+      h("li", {}, _`the rules (${n("rules_versions", "{0} version", "{0} versions")})`),
+      h("li", {}, _`the handoff (${n("handoff_versions", "{0} version", "{0} versions")})`),
+      h("li", {}, n("sessions", "{0} session in the activity log", "{0} sessions in the activity log"))),
+    h("p", { class: "dim" }, _("densho first saves a copy of the project as a JSON file in the “deleted” folder next to its data; densho restore-project <file> brings it back.")),
+    h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "danger", onclick: step2 }, _("Continue")), h("button", { type: "button", class: "ghost", onclick: () => dlg.close() }, _("Cancel"))));
   dlg.showModal();
 }
 function renderChrome() {
@@ -412,9 +415,9 @@ function renderChrome() {
   $("#views").replaceChildren(...VIEWS.map((v) => h("a", { href: `#/${encodeURIComponent(state.slug)}/${v}`, "aria-current": v === state.view ? "page" : null }, v)));
 }
 function renderEmpty() {
-  $("#title").textContent = "No projects yet";
+  $("#title").textContent = _("No projects yet");
   $("#views").replaceChildren();
-  $("#view").replaceChildren(h("p", { class: "dim" }, "Create a project with “+ project”, or ask Claude to run create_project."));
+  $("#view").replaceChildren(h("p", { class: "dim" }, _("Create a project with “+ project”, or ask Claude to run create_project.")));
 }
 
 // ---------- views ----------
@@ -427,13 +430,13 @@ function render() {
 }
 
 function rulesView() {
-  if (!state.rules) return h("p", { class: "dim" }, "loading…");
+  if (!state.rules) return h("p", { class: "dim" }, _("loading…"));
   setTimeout(() => { if (state.rulesJump) { state.rulesJump = false; $(".rc")?.scrollIntoView({ block: "start" }); } }, 0);
   return renderRules({ data: state.rules, project: state.projects.find((p) => p.slug === state.slug), state, h, md, api, ago, srcName, toast, refresh, rerender: render });
 }
 
 function graphView() {
-  if (!state.graph) return h("p", { class: "dim" }, "loading…");
+  if (!state.graph) return h("p", { class: "dim" }, _("loading…"));
   return renderGraph({ data: state.graph, state, h, store, openTask, go, statusName, ago, dueChip, rerender: render,
     onScope: (s) => { state.graphScope = s; store.set("densho:graph-scope", s); load(); } });
 }
@@ -454,9 +457,9 @@ function card(t) {
     ? [h("span", {}, `${t.status} ${ago(t.closed_at)}`)]
     : [
         dueChip(t),
-        (t.priority ?? 2) <= 1 ? h("span", { class: `chip prio p${t.priority}`, title: t.priority === 0 ? "priority 0: urgent" : "priority 1: high" }, `P${t.priority}`) : null,
-        h("span", { class: `chip src ${SRC[t.source] ? t.source : "ai"}`, title: `written by ${srcName(t.source)}` }, srcName(t.source)),
-        ...(t.waiting_on ?? []).map((d) => h("span", { class: "chip wait", title: "waits on" }, `← #${d}`)),
+        (t.priority ?? 2) <= 1 ? h("span", { class: `chip prio p${t.priority}`, title: t.priority === 0 ? _("priority 0: urgent") : _("priority 1: high") }, `P${t.priority}`) : null,
+        h("span", { class: `chip src ${SRC[t.source] ? t.source : "ai"}`, title: _`written by ${srcName(t.source)}` }, srcName(t.source)),
+        ...(t.waiting_on ?? []).map((d) => h("span", { class: "chip wait", title: _("waits on") }, `← #${d}`)),
         ...t.tags.map((g) => h("span", { class: "chip" }, g)),
         h("span", { title: t.updated_at }, ago(t.updated_at)),
       ];
@@ -486,7 +489,7 @@ function toggleCol(col) {
 function renderBoard() {
   if (!keepOpen && openCols.size > 1) { const last = [...openCols].pop(); openCols.clear(); openCols.add(last); saveCols(); }
   const sw = h("label", { class: "keep-open" },
-    h("input", { type: "checkbox", checked: keepOpen, role: "switch" }), h("span", {}, "keep sections open"));
+    h("input", { type: "checkbox", checked: keepOpen, role: "switch" }), h("span", {}, _("keep sections open")));
   sw.querySelector("input").addEventListener("change", (e) => {
     keepOpen = e.target.checked;
     store.set("densho:cols-multi", keepOpen ? "1" : "0");
@@ -511,14 +514,14 @@ function renderBoard() {
 function renderList() {
   const f = state.listFilter.toLowerCase();
   const rows = state.tasks.filter((t) => !f || `${t.id} ${t.title} ${t.tags.join(" ")} ${t.body}`.toLowerCase().includes(f));
-  const filter = h("input", { placeholder: "filter…", value: state.listFilter, "aria-label": "Filter tasks" });
+  const filter = h("input", { placeholder: _("filter…"), value: state.listFilter, "aria-label": _("Filter tasks") });
   filter.addEventListener("input", () => { state.listFilter = filter.value; const pos = filter.selectionStart; render(); const nf = $(".list-tools input"); nf.focus(); nf.setSelectionRange(pos, pos); });
-  const sel = h("select", { "aria-label": "Status filter" }, ["open", "all", ...STATUSES].map((s) => h("option", { value: s, selected: s === state.listStatus }, s === "todo" ? "to do + waiting" : s)));
+  const sel = h("select", { "aria-label": _("Status filter") }, ["open", "all", ...STATUSES].map((s) => h("option", { value: s, selected: s === state.listStatus }, s === "todo" ? "to do + waiting" : s === "open" ? _("all open") : s === "all" ? _("all") : s)));
   sel.addEventListener("change", async () => { state.listStatus = sel.value; await load(); });
   return h("div", {},
-    h("div", { class: "list-tools" }, filter, sel, h("span", { class: "dim" }, `${rows.length} tasks`)),
+    h("div", { class: "list-tools" }, filter, sel, h("span", { class: "dim" }, _n(rows.length, "{0} task", "{0} tasks"))),
     h("table", { class: "tasks" },
-      h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "p"), h("th", {}, "status"), h("th", {}, "title"), h("th", {}, "due"), h("th", { class: "hide-sm" }, "tags"), h("th", { class: "hide-sm" }, "updated"))),
+      h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "p"), h("th", {}, _("status")), h("th", {}, _("title")), h("th", {}, _("due")), h("th", { class: "hide-sm" }, _("tags")), h("th", { class: "hide-sm" }, _("updated")))),
       h("tbody", {}, rows.map((t) => h("tr", { "data-id": t.id, onclick: () => openTask(t.id) },
         h("td", { class: "dim" }, t.id), h("td", {}, t.priority), h("td", {}, h("span", { class: `st ${shown(t)}` }, statusName(shown(t)))),
         h("td", {}, t.title), h("td", {}, dueChip(t) ?? (t.due_date ? h("span", { class: "dim" }, dayLabel(t.due_date)) : "")), h("td", { class: "hide-sm dim" }, t.tags.join(", ")), h("td", { class: "hide-sm dim" }, ago(t.updated_at)))))));
@@ -530,31 +533,31 @@ function renderHandoff() {
   const left = h("div", {});
   const showing = state.handoffVersion && state.handoffVersion.version !== cur?.version ? state.handoffVersion : cur;
   if (state.editing) {
-    const ta = h("textarea", { "aria-label": "Handoff markdown" });
+    const ta = h("textarea", { "aria-label": _("Handoff markdown") });
     ta.value = cur?.body ?? "";
     const err = h("p", { class: "err" });
     const save = async () => {
       try {
         const r = await api(`/handoff/${encodeURIComponent(state.slug)}`, { method: "PUT", body: { body: ta.value, expected_version: cur?.version ?? 0 } });
         state.editing = false;
-        toast(`handoff v${r.version} saved`);
+        toast(_`handoff v${r.version} saved`);
         await load();
       } catch (e) { err.textContent = e.message; }
     };
     ta.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } if (e.key === "Escape") { state.editing = false; render(); } });
     left.append(
-      h("div", { class: "handoff-bar" }, h("span", { class: "grow" }, `editing v${cur?.version ?? 0} → v${(cur?.version ?? 0) + 1}  ·  Ctrl+S saves`),
-        h("button", { class: "primary", onclick: save }, "Save"), h("button", { class: "ghost", onclick: () => { state.editing = false; render(); } }, "Cancel")),
+      h("div", { class: "handoff-bar" }, h("span", { class: "grow" }, _`editing v${cur?.version ?? 0} → v${(cur?.version ?? 0) + 1}  ·  Ctrl+S saves`),
+        h("button", { class: "primary", onclick: save }, _("Save")), h("button", { class: "ghost", onclick: () => { state.editing = false; render(); } }, _("Cancel"))),
       ta, err);
     setTimeout(() => ta.focus(), 0);
   } else {
     left.append(
       h("div", { class: "handoff-bar" },
-        h("span", { class: "grow" }, showing ? `v${showing.version} · ${srcName(showing.source)} · ${ago(showing.created_at)}${showing !== cur ? "  (old version)" : ""}` : "no handoff yet"),
-        h("button", { onclick: () => { state.editing = true; state.handoffVersion = null; render(); }, title: "e" }, cur ? "Edit" : "Write")),
+        h("span", { class: "grow" }, showing ? `v${showing.version} · ${srcName(showing.source)} · ${ago(showing.created_at)}${showing !== cur ? _("  (old version)") : ""}` : _("no handoff yet")),
+        h("button", { onclick: () => { state.editing = true; state.handoffVersion = null; render(); }, title: "e" }, cur ? _("Edit") : _("Write"))),
       h("article", { class: "prose", html: md(showing?.body ?? "") }));
   }
-  const hist = h("aside", { class: "hist" }, h("h3", {}, "versions"));
+  const hist = h("aside", { class: "hist" }, h("h3", {}, _("versions")));
   wrap.append(left, hist);
   api(`/handoff/${encodeURIComponent(state.slug)}/history`).then((vs) => {
     for (const v of vs) {
@@ -569,40 +572,40 @@ function renderHandoff() {
 }
 
 function renderActivity() {
-  const list = h("ul", { class: "feed" }, h("li", { class: "dim" }, "loading…"));
+  const list = h("ul", { class: "feed" }, h("li", { class: "dim" }, _("loading…")));
   api(`/feed?project=${encodeURIComponent(state.slug)}&limit=100`).then((items) => {
     list.replaceChildren(...items.map((it) => {
       const what = {
         note: () => [h("a", { href: "#", onclick: (e) => { e.preventDefault(); openTask(it.ref); } }, `#${it.ref} ${it.title}`), h("div", { class: "text" }, it.text)],
-        task: () => [h("a", { href: "#", onclick: (e) => { e.preventDefault(); openTask(it.ref); } }, `#${it.ref} ${it.title}`), h("div", { class: "text" }, "created")],
+        task: () => [h("a", { href: "#", onclick: (e) => { e.preventDefault(); openTask(it.ref); } }, `#${it.ref} ${it.title}`), h("div", { class: "text" }, _("created"))],
         session: () => [h("div", { class: "text" }, it.text)],
         handoff: () => [h("span", {}, `handoff v${it.ref}`)],
         rules: () => [h("a", { href: `#/${encodeURIComponent(it.project)}/rules` }, `rules v${it.ref}`), it.title ? h("div", { class: "text" }, it.title) : null],
         "rule asked": () => [h("a", { href: `#/${encodeURIComponent(it.project)}/rules` }, it.title), h("div", { class: "text" }, it.text)],
         decision: () => [h("span", {}, it.title), it.text ? h("div", { class: "text" }, it.text) : null],
       }[it.kind]();
-      return h("li", {}, h("span", { class: "when", title: it.at }, `${ago(it.at)} · ${srcName(it.source)}`), h("span", { class: `kind ${it.kind.replace(" ", "-")}` }, it.kind), h("div", {}, ...what));
+      return h("li", {}, h("span", { class: "when", title: it.at }, `${ago(it.at)} · ${srcName(it.source)}`), h("span", { class: `kind ${it.kind.replace(" ", "-")}` }, _(it.kind)), h("div", {}, ...what));
     }));
-    if (!items.length) list.replaceChildren(h("li", { class: "dim" }, "nothing yet"));
+    if (!items.length) list.replaceChildren(h("li", { class: "dim" }, _("nothing yet")));
   }).catch((e) => toast(e.message, true));
   return list;
 }
 
 function renderDecisions() {
-  const title = h("input", { placeholder: "decision in one line", "aria-label": "Decision" });
-  const body = h("textarea", { rows: "3", placeholder: "why, what was rejected", "aria-label": "Why" });
+  const title = h("input", { placeholder: _("decision in one line"), "aria-label": _("Decision") });
+  const body = h("textarea", { rows: "3", placeholder: _("why, what was rejected"), "aria-label": _("Why") });
   const add = async () => {
     if (!title.value.trim()) return;
     try {
       await api("/decisions", { method: "POST", body: { project: state.slug, title: title.value.trim(), body: body.value } });
-      toast("decision recorded");
+      toast(_("decision recorded"));
       await load();
     } catch (e) { toast(e.message, true); }
   };
   return h("div", { class: "decisions" },
-    h("div", { class: "add-decision" }, title, body, h("div", { class: "dlg-actions" }, h("button", { class: "primary", onclick: add }, "Record decision"))),
+    h("div", { class: "add-decision" }, title, body, h("div", { class: "dlg-actions" }, h("button", { class: "primary", onclick: add }, _("Record decision")))),
     ...state.ctx.decisions.map((d) => h("div", { class: "decision" }, h("div", { class: "t" }, d.title), d.body ? h("div", { class: "b" }, d.body) : null, h("div", { class: "m" }, `${srcName(d.source)} · ${ago(d.created_at)}`))),
-    state.ctx.decisions.length ? null : h("p", { class: "dim" }, "No decisions yet."));
+    state.ctx.decisions.length ? null : h("p", { class: "dim" }, _("No decisions yet.")));
 }
 
 // ---------- task dialog ----------
@@ -618,21 +621,21 @@ async function openTask(id) {
   if (id) {
     try {
       const t = await api(`/tasks/${id}`);
-      $("#task-head").textContent = `#${t.id} · ${t.project} · created ${ago(t.created_at)} by ${srcName(t.source)}`;
+      $("#task-head").textContent = _`#${t.id} · ${t.project} · created ${ago(t.created_at)} by ${srcName(t.source)}`;
       f.title.value = t.title; f.status.value = t.status; f.status.querySelector('[value="todo"]').textContent = t.depends_on.some((d) => (state.ctx?.tasks?.waiting ?? []).some((w) => w.id === t.id)) ? "waiting" : "to do"; f.priority.value = String(t.priority);
       f.deps.value = t.depends_on.join(", "); f.tags.value = t.tags.join(", "); f.body.value = t.body;
       f.due.value = t.due_date ?? ""; f.est.value = t.estimate_days ?? "";
       const info = [];
-      if (t.due && t.days_left < 0) info.push(`${-t.days_left} day${t.days_left === -1 ? "" : "s"} late (${dayLabel(t.due)})`);
-      if (t.plan) { const sl = t.plan.slack_days; info.push(`plan: start by ${dayLabel(t.plan.start_by)}, finish by ${dayLabel(t.plan.finish_by)} · ${sl < 0 ? `${-sl} work day${sl === -1 ? "" : "s"} behind` : `${sl} work day${sl === 1 ? "" : "s"} to spare`}${t.plan.critical ? " · critical path" : ""}${t.plan.estimated ? "" : " · no estimate yet (counts as 1 day)"}`); }
-      else if (inherited(t)) info.push(`needed by #${t.needed_by.id} ${t.needed_by.title}, so by ${dayLabel(t.due)}`);
-      for (const w of t.warnings ?? []) info.push(w);
+      if (t.due && t.days_left < 0) info.push(_n(-t.days_left, "{0} day late ({1})", "{0} days late ({1})", dayLabel(t.due)));
+      if (t.plan) { const sl = t.plan.slack_days; info.push(`${_`plan: start by ${dayLabel(t.plan.start_by)}, finish by ${dayLabel(t.plan.finish_by)}`} · ${sl < 0 ? _n(-sl, "{0} work day behind", "{0} work days behind") : _n(sl, "{0} work day to spare", "{0} work days to spare")}${t.plan.critical ? " · critical path" : ""}${t.plan.estimated ? "" : _(" · no estimate yet (counts as 1 day)")}`); }
+      else if (inherited(t)) info.push(_`needed by #${t.needed_by.id} ${t.needed_by.title}, so by ${dayLabel(t.due)}`);
+      for (const w of t.warnings ?? []) info.push(_msg(w));
       $("#f-due-info").replaceChildren(...info.map((x) => h("span", {}, x)));
       $("#f-due-info").hidden = !info.length;
       $("#task-notes").replaceChildren(...t.notes.slice().reverse().map((n) => h("p", {}, h("span", { class: "who" }, `${srcName(n.source)} · ${ago(n.created_at)}  `), n.body)));
     } catch (e) { toast(e.message, true); return; }
   } else {
-    $("#task-head").textContent = `new task · ${state.slug}`;
+    $("#task-head").textContent = _`new task · ${state.slug}`;
     f.priority.value = "2";
   }
   dlg.showModal();
@@ -643,7 +646,7 @@ $("#task-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
   const deps = list(f.deps.value).map((x) => Number(x.replace(/^#/, "")));
-  if (deps.some((n) => !Number.isInteger(n))) { $("#task-err").textContent = "depends on: task numbers, comma separated"; return; }
+  if (deps.some((n) => !Number.isInteger(n))) { $("#task-err").textContent = _("depends on: task numbers, comma separated"); return; }
   const payload = { title: f.title.value.trim(), body: f.body.value, status: f.status.value, priority: Number(f.priority.value), tags: list(f.tags.value), depends_on: deps };
   if (editingId || f.due.value) payload.due_date = f.due.value; // "" clears it
   if (editingId || f.est.value) payload.estimate_days = f.est.value === "" ? 0 : Number(f.est.value); // 0 clears it
@@ -651,10 +654,10 @@ $("#task-form").addEventListener("submit", async (e) => {
     if (editingId) {
       if (f.note.value.trim()) payload.note = f.note.value.trim();
       const r = await api(`/tasks/${editingId}`, { method: "PATCH", body: payload });
-      r?.warnings?.length ? toast(r.warnings[0], true) : toast(`#${editingId} saved`);
+      r?.warnings?.length ? toast(_msg(r.warnings[0]), true) : toast(_`#${editingId} saved`);
     } else {
       const t = await api("/tasks", { method: "POST", body: { ...payload, project: state.slug } });
-      t?.warnings?.length ? toast(t.warnings[0], true) : toast(`#${t.id} created`);
+      t?.warnings?.length ? toast(_msg(t.warnings[0]), true) : toast(_`#${t.id} created`);
     }
     dlg.close();
     await refresh();
@@ -695,8 +698,8 @@ function openProject(slug) {
   const f = $("#project-form"); f.reset(); $("#project-err").textContent = "";
   $("#p-groups").replaceChildren(...[...new Set(state.projects.map((p) => p.group).filter(Boolean))].map((g) => h("option", { value: g })));
   const p = slug ? state.projects.find((x) => x.slug === slug) : null;
-  $("#project-dlg-title").textContent = p ? `Edit project · ${p.slug}` : "New project";
-  $("#project-save").textContent = p ? "Save" : "Create";
+  $("#project-dlg-title").textContent = p ? _`Edit project · ${p.slug}` : _("New project");
+  $("#project-save").textContent = p ? _("Save") : _("Create");
   $("#p-slug").readOnly = !!p;
   $("#p-delete").hidden = !p;
   if (p) { $("#p-slug").value = p.slug; $("#p-name").value = p.name; $("#p-desc").value = p.description ?? ""; $("#p-group").value = p.group ?? ""; $("#p-due").value = p.due_date ?? ""; $("#p-hol").value = p.holidays ?? ""; $("#p-off").value = (p.days_off ?? []).join("\n"); }
@@ -723,15 +726,15 @@ function paintGroups() {
     if (!members.length && g) return null;
     const head = g
       ? h("div", { class: "g-head" },
-          h("input", { class: "g-rename", value: g, "aria-label": `Rename group ${g}`, maxlength: "80",
-            onchange: async (e) => { const v = e.target.value.trim(); if (v === g) return; try { await setGroup(members.map((p) => p.slug), v); toast(v ? `group renamed to ${v}` : "group removed"); } catch (err) { toast(err.message, true); } } }),
-          h("span", { class: "g-n" }, `${members.length} project${members.length === 1 ? "" : "s"}`))
-      : h("div", { class: "g-head" }, h("span", { class: "g-none" }, "no group"), h("span", { class: "g-n" }, `${members.length}`));
+          h("input", { class: "g-rename", value: g, "aria-label": _`Rename group ${g}`, maxlength: "80",
+            onchange: async (e) => { const v = e.target.value.trim(); if (v === g) return; try { await setGroup(members.map((p) => p.slug), v); toast(v ? _`group renamed to ${v}` : _("group removed")); } catch (err) { toast(err.message, true); } } }),
+          h("span", { class: "g-n" }, _n(members.length, "{0} project", "{0} projects")))
+      : h("div", { class: "g-head" }, h("span", { class: "g-none" }, _("no group")), h("span", { class: "g-n" }, `${members.length}`));
     return h("section", { class: "g-sec" }, head,
       members.length ? h("ul", { class: "g-list" }, members.map((p) => h("li", {},
         h("span", { class: "g-p" }, p.name),
-        h("input", { class: "g-pick", list: "g-names", value: p.group ?? "", placeholder: "no group", "aria-label": `Group of ${p.name}`, maxlength: "80",
-          onchange: async (e) => { const v = e.target.value.trim(); if (v === (p.group ?? "")) return; try { await setGroup([p.slug], v); toast(`${p.name} → ${v || "no group"}`); } catch (err) { toast(err.message, true); } } }))))
+        h("input", { class: "g-pick", list: "g-names", value: p.group ?? "", placeholder: _("no group"), "aria-label": _`Group of ${p.name}`, maxlength: "80",
+          onchange: async (e) => { const v = e.target.value.trim(); if (v === (p.group ?? "")) return; try { await setGroup([p.slug], v); toast(`${p.name} → ${v || _("no group")}`); } catch (err) { toast(err.message, true); } } }))))
       : h("p", { class: "g-empty" }, "—"));
   }));
 }
@@ -748,7 +751,7 @@ $("#project-form").addEventListener("submit", async (e) => {
       await api(`/projects/${encodeURIComponent(editingProject)}`, { method: "PATCH", body: fields });
       $("#project-dlg").close();
       await loadProjects(); renderChrome(); await load();
-      toast("project saved");
+      toast(_("project saved"));
     } else {
       const { holidays, days_off, ...create } = fields;
       const p = await api("/projects", { method: "POST", body: { slug: $("#p-slug").value.trim(), ...create } });
@@ -800,23 +803,24 @@ const pal = $("#palette"), palInput = $("#pal-input"), palList = $("#pal-list");
 let palItems = [], palSel = 0, palTimer;
 function baseCommands() {
   return [
-    { label: "new task", k: "n", run: () => openTask(null) },
-    { label: "projects panel: open / close", k: "p", run: toggleSide },
-    { label: "new project", k: "", run: () => openProject(null) },
-    { label: "edit project (name, group)", k: "", run: () => openProject(state.slug) },
-    { label: "groups: move projects, rename", k: "", run: openGroups },
-    ...(state.local ? [{ label: "setup: connect Claude, backups, starter data", k: "", run: openSetup }] : []),
-    { label: "help: how densho works (guide)", k: "", run: () => openHelp("guide") },
-    { label: "about densho: credits, licence", k: "", run: () => openHelp("about") },
-    ...[...new Set(state.projects.map((p) => p.group).filter(Boolean))].map((g) => ({ label: `graph: group ${g}`, k: "", run: () => { state.graphScope = "group"; store.set("densho:graph-scope", "group"); const p = state.projects.find((x) => x.group === g); if (p) go(p.slug, "graph"); } })),
-    ...VIEWS.map((v) => ({ label: `view: ${v}`, k: "v", run: () => go(state.slug, v) })),
-    ...state.projects.map((p) => ({ label: `go: ${p.name}`, k: `${p.open_tasks} open`, run: () => go(p.slug) })),
-    ...Object.keys(THEMES).map((t) => ({ label: `theme: ${THEMES[t].name}${THEMES[t].custom ? " (yours)" : ""}`, k: t === state.theme ? "current" : "t", run: () => applyTheme(t) })),
-    { label: "theme editor: make your own theme", k: "", run: openThemer },
-    { label: "edit handoff", k: "e", run: editHandoff },
-    { label: "rules: read, edit, answer changes", k: "", run: () => go(state.slug, "rules") },
-    { label: "refresh", k: "r", run: refresh },
-    { label: "logout", k: "", run: () => $("#logout").click() },
+    { label: _("new task"), k: "n", run: () => openTask(null) },
+    { label: _("projects panel: open / close"), k: "p", run: toggleSide },
+    { label: _("new project"), k: "", run: () => openProject(null) },
+    { label: _("edit project (name, group)"), k: "", run: () => openProject(state.slug) },
+    { label: _("groups: move projects, rename"), k: "", run: openGroups },
+    ...(state.local ? [{ label: _("setup: connect Claude, backups, starter data"), k: "", run: openSetup }] : []),
+    { label: _("help: how densho works (guide)"), k: "", run: () => openHelp("guide") },
+    { label: _("about densho: credits, licence"), k: "", run: () => openHelp("about") },
+    ...[...new Set(state.projects.map((p) => p.group).filter(Boolean))].map((g) => ({ label: _`graph: group ${g}`, k: "", run: () => { state.graphScope = "group"; store.set("densho:graph-scope", "group"); const p = state.projects.find((x) => x.group === g); if (p) go(p.slug, "graph"); } })),
+    ...VIEWS.map((v) => ({ label: _`view: ${v}`, k: "v", run: () => go(state.slug, v) })),
+    ...state.projects.map((p) => ({ label: _`go: ${p.name}`, k: _`${p.open_tasks} open`, run: () => go(p.slug) })),
+    ...Object.keys(THEMES).map((t) => ({ theme: t, label: _`theme: ${THEMES[t].custom ? _`${THEMES[t].name} (yours)` : THEMES[t].name}`, k: t === state.theme ? _("current") : "t", run: () => applyTheme(t) })),
+    { theme: "", label: _("theme editor: make your own theme"), k: "", run: openThemer },
+    { label: _("edit handoff"), k: "e", run: editHandoff },
+    { label: _("rules: read, edit, answer changes"), k: "", run: () => go(state.slug, "rules") },
+    { label: _("refresh"), k: "r", run: refresh },
+    { label: OTHER === "el" ? "γλώσσα: Ελληνικά" : "language: English", k: "", run: switchLang },
+    { label: _("logout"), k: "", run: () => $("#logout").click() },
   ];
 }
 function paintPalette() {
@@ -831,7 +835,7 @@ function filterPalette() {
   const base = baseCommands().filter((c) => (!palOnly || palOnly(c)) && (!q || c.label.toLowerCase().includes(q)));
   palItems = base.slice(0, 30);
   palSel = 0;
-  if (palOnly && !q) { const cur = palItems.findIndex((c) => c.label === `theme: ${THEMES[state.theme]?.name}`); if (cur >= 0) palSel = cur; }
+  if (palOnly && !q) { const cur = palItems.findIndex((c) => c.theme === state.theme); if (cur >= 0) palSel = cur; }
   paintPalette();
   clearTimeout(palTimer);
   if (q.length >= 2 && !palOnly) palTimer = setTimeout(async () => {
@@ -844,7 +848,7 @@ function filterPalette() {
 }
 // only: show just the commands it accepts and search no tasks (the theme button lists themes only)
 let palOnly = null;
-function openPalette(only = null, placeholder = "go to, new task, theme, search…") {
+function openPalette(only = null, placeholder = _("go to, new task, theme, search…")) {
   palOnly = only; palInput.placeholder = placeholder; palInput.value = ""; filterPalette(); pal.showModal(); palInput.focus();
   palList.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
 }
@@ -867,9 +871,9 @@ function paintSearch() {
     const proj = state.projects.find((p) => p.slug === t.project)?.name ?? t.project;
     return h("li", { role: "option", class: st, "aria-selected": i === sSel ? "true" : "false", onclick: () => pickSearch(i) },
       h("div", { class: "r-t" }, h("span", { class: "id" }, `#${t.id}`), t.title,
-        h("button", { type: "button", class: "ghost small r-g", title: "Show in the graph", onclick: (e) => { e.stopPropagation(); sDlg.close(); state.graphFocus = t.id; const gOf = (s) => state.projects.find((p) => p.slug === s)?.group ?? ""; if (state.graphScope === "group" && gOf(t.project) !== gOf(state.slug)) state.graphScope = "project"; go(t.project, "graph"); if (t.project === state.slug && state.view === "graph") load(); } }, "graph")),
+        h("button", { type: "button", class: "ghost small r-g", title: _("Show in the graph"), onclick: (e) => { e.stopPropagation(); sDlg.close(); state.graphFocus = t.id; const gOf = (s) => state.projects.find((p) => p.slug === s)?.group ?? ""; if (state.graphScope === "group" && gOf(t.project) !== gOf(state.slug)) state.graphScope = "project"; go(t.project, "graph"); if (t.project === state.slug && state.view === "graph") load(); } }, _("graph"))),
       h("div", { class: "r-m" }, h("span", { class: `st ${st}` }, statusName(st)), h("span", { class: "r-proj" }, proj),
-        ...(t.waiting_on ?? []).map((d) => h("span", {}, `waits on #${d}`)), h("span", { title: t.updated_at }, ago(t.updated_at))));
+        ...(t.waiting_on ?? []).map((d) => h("span", {}, _`waits on #${d}`)), h("span", { title: t.updated_at }, ago(t.updated_at))));
   }));
   sList.children[sSel]?.scrollIntoView({ block: "nearest" });
 }
@@ -885,7 +889,7 @@ function runSearch() {
       const r = await api(`/search?q=${encodeURIComponent(q)}`);
       if (seq !== sSeq) return;
       sItems = r.tasks; sSel = 0;
-      sHint.textContent = sItems.length ? "" : numeric ? "No task with that number." : "Nothing found.";
+      sHint.textContent = sItems.length ? "" : numeric ? _("No task with that number.") : _("Nothing found.");
       paintSearch();
     } catch (e) { sHint.textContent = e.message; }
   }, numeric ? 60 : 180);
@@ -915,7 +919,7 @@ document.addEventListener("keydown", (e) => {
   const k = e.key;
   const idx = state.projects.findIndex((p) => p.slug === state.slug);
   const actions = {
-    "/": openPalette, s: openSearch, "?": () => openHelp("keys"), p: toggleSide, n: () => openTask(null), t: nextTheme, r: () => refresh().then(() => toast("refreshed")),
+    "/": openPalette, s: openSearch, "?": () => openHelp("keys"), p: toggleSide, n: () => openTask(null), t: nextTheme, r: () => refresh().then(() => toast(_("refreshed"))),
     v: () => go(state.slug, VIEWS[(VIEWS.indexOf(state.view) + 1) % VIEWS.length]),
     "[": () => idx > 0 && go(state.projects[idx - 1].slug), "]": () => idx < state.projects.length - 1 && go(state.projects[idx + 1].slug),
     h: () => moveFocus(-1, 0), l: () => moveFocus(1, 0), j: () => moveFocus(0, 1), k: () => moveFocus(0, -1),
@@ -930,7 +934,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- misc chrome ----------
-$("#theme-btn").addEventListener("click", () => openPalette((c) => c.label.startsWith("theme"), "pick a theme…"));
+$("#theme-btn").addEventListener("click", () => openPalette((c) => c.theme !== undefined, _("pick a theme…")));
 $("#help-btn").addEventListener("click", () => openHelp("guide"));
 $("#setup-btn").addEventListener("click", () => openSetup());
 
@@ -944,17 +948,17 @@ function paintUpdateBar() {
   const bar = $("#update-bar"), u = state.update;
   bar.hidden = !u?.newer || store.get("densho:update-later", "") === u.latest;
   bar.replaceChildren(...(bar.hidden ? [] : [
-    h("span", { class: "del-msg" }, `densho ${u.latest} is out · you have ${u.version}`),
-    h("a", { class: "btn-link", href: u.url, target: "_blank", rel: "noopener" }, state.local ? "What's new, download" : "What's new"),
-    h("button", { type: "button", class: "ghost", onclick: () => openHelp("guide", helpLang === "el" ? "Νέα έκδοση" : "New version") }, "How to update"),
-    h("button", { type: "button", class: "ghost", title: "Hide this until the next version", onclick: () => { store.set("densho:update-later", u.latest); paintUpdateBar(); } }, "Later")]));
+    h("span", { class: "del-msg" }, _`densho ${u.latest} is out · you have ${u.version}`),
+    h("a", { class: "btn-link", href: u.url, target: "_blank", rel: "noopener" }, state.local ? _("What's new, download") : _("What's new")),
+    h("button", { type: "button", class: "ghost", onclick: () => openHelp("guide", _("New version")) }, _("How to update")),
+    h("button", { type: "button", class: "ghost", title: _("Hide this until the next version"), onclick: () => { store.set("densho:update-later", u.latest); paintUpdateBar(); } }, _("Later"))]));
 }
 const UPDATE_TEXT = {
   en: { label: "Tell me when a new version is out", why: "Once a day densho asks GitHub for the number of the latest release. It sends nothing about you or your projects, and it never installs anything by itself.", ask: "Check now", locked: "Switched off where densho runs (DENSHO_UPDATE_CHECK=off).", latest: "You have the latest version.", none: "Not checked yet.", failed: "GitHub did not answer. densho tries again tomorrow.", out: (v) => `Version ${v} is out:`, link: "what's new" },
   el: { label: "Πες μου όταν βγει νέα έκδοση", why: "Μία φορά τη μέρα το densho ρωτάει το GitHub ποιος είναι ο αριθμός της τελευταίας έκδοσης. Δεν στέλνει τίποτα για εσένα ή τα projects σου, και δεν εγκαθιστά ποτέ κάτι μόνο του.", ask: "Έλεγχος τώρα", locked: "Κλειστό εκεί που τρέχει το densho (DENSHO_UPDATE_CHECK=off).", latest: "Έχεις την τελευταία έκδοση.", none: "Δεν έχει γίνει έλεγχος ακόμα.", failed: "Το GitHub δεν απάντησε. Το densho ξαναδοκιμάζει αύριο.", out: (v) => `Βγήκε η έκδοση ${v}:`, link: "τι αλλάζει" },
 };
 function updateBox() {
-  const u = state.update, t = UPDATE_TEXT[helpLang];
+  const u = state.update, t = UPDATE_TEXT[LANG];
   if (!u) return "";
   const change = async (path, method, body) => { try { state.update = await api(path, { method, body }); } catch (e) { toast(e.message, true); } paintUpdateBar(); paintHelp(); $("#update-on")?.focus(); };
   const says = u.locked ? t.locked : !u.on ? "" : u.newer ? t.out(u.latest) : u.failed ? t.failed : u.checked_at ? t.latest : t.none;
@@ -964,16 +968,26 @@ function updateBox() {
     h("p", { class: "update-says", role: "status" }, says, u.newer ? h("a", { href: u.url, target: "_blank", rel: "noopener" }, ` ${t.link}`) : null, u.on ? h("button", { type: "button", onclick: () => change("/update/check", "POST") }, t.ask) : null));
 }
 
-// ---------- help: guide, keys, about (English / Greek) ----------
-let helpLang = store.get("densho:help-lang", /^el\b/i.test(navigator.language) ? "el" : "en");
+// ---------- language: the buttons show the one you would go to, in that language ----------
+async function switchLang() {
+  if (!$("#app").hidden) {
+    if (state.editing || state.rulesEdit || document.querySelector(".rc-reply, .br-edit, .ins-edit")) { toast(_("Save or cancel what you are writing first"), true); return; }
+    try { await api("/lang", { method: "PUT", body: { lang: OTHER } }); } catch (e) { toast(e.message, true); return; }
+  }
+  chooseLang(OTHER); location.reload();
+}
+for (const b of $$(".lang-btn")) {
+  b.textContent = OTHER === "el" ? "ΕΛ" : "EN"; b.lang = OTHER; b.title = OTHER === "el" ? "Αλλαγή σε ελληνικά" : "Change to English"; b.setAttribute("aria-label", b.title);
+  b.addEventListener("click", switchLang);
+}
+
+// ---------- help: guide, keys, about ----------
 let helpTab = "guide";
 function paintHelp() {
-  $("#help-guide").innerHTML = md(GUIDE[helpLang]);
-  $("#help-about").innerHTML = md(ABOUT[helpLang]) + `<p class="help-ver">version ${state.version ?? ""}</p>`;
+  $("#help-guide").innerHTML = md(GUIDE[LANG]);
+  $("#help-about").innerHTML = md(ABOUT[LANG]) + `<p class="help-ver">${_`version ${state.version ?? ""}`}</p>`;
   $("#help-about").append(updateBox());
   for (const b of $$("#help [data-tab]")) { b.setAttribute("aria-selected", String(b.dataset.tab === helpTab)); $(`#help-${b.dataset.tab}`).hidden = b.dataset.tab !== helpTab; }
-  for (const b of $$("#help [data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === helpLang));
-  $("#help-lang-note")?.remove();
 }
 function openHelp(tab = "guide", heading = "") {
   helpTab = tab; paintHelp(); if (!$("#help").open) $("#help").showModal();
@@ -981,7 +995,6 @@ function openHelp(tab = "guide", heading = "") {
   if (heading) [...box.querySelectorAll("h2, h3, h4")].find((x) => x.textContent.trim() === heading)?.scrollIntoView();
 }
 for (const b of $$("#help [data-tab]")) b.addEventListener("click", () => { helpTab = b.dataset.tab; paintHelp(); });
-for (const b of $$("#help [data-lang]")) b.addEventListener("click", () => { helpLang = b.dataset.lang; store.set("densho:help-lang", helpLang); paintHelp(); });
 $("#new-task").addEventListener("click", () => openTask(null));
 // Projects panel: overlay on phones/tablets, a column on desktop that opens and closes (remembered).
 const mobile = () => matchMedia("(max-width: 900px)").matches;
@@ -1014,6 +1027,8 @@ async function boot() {
   state.local = !!me.local;
   $("#setup-btn").hidden = !state.local; // the setup page exists only in the desktop app / program
   state.version = me.version;
+  const tell = settleLang(me.lang);
+  if (tell) api("/lang", { method: "PUT", body: { lang: tell } }).catch(() => {});
   loadUpdate(); setTimeout(loadUpdate, 20e3); setInterval(loadUpdate, 60 * 60e3); // not awaited: the board never waits for it
   await loadCustomThemes();
   const wantSetup = location.hash === "#setup";
@@ -1048,50 +1063,50 @@ async function openSetup(pre) {
   let openOthers = false;
   function paint(first = true) {
     const c = s.claude;
-    const stale = st(false, "points to another copy of the densho program: connect again");
-    const codeState = c.code.mcp === "this" && c.code.hooks ? st(true, "connected") : c.code.mcp === "other" ? st(false, "uses another densho (your server?)") : c.code.mcp === "stale" ? stale : c.code.mcp === "unknown" ? st(false, "not checked yet: press Connect") : st(false, "not connected");
-    const deskState = !c.desktop.found ? st(false, "Claude Desktop not found") : c.desktop.mcp === "this" ? st(true, "connected") : c.desktop.mcp === "other" ? st(false, "uses another densho (your server?)") : c.desktop.mcp === "stale" ? stale : st(false, "not connected");
-    const codeBtn = h("button", { type: "button", class: "primary", onclick: (e) => run(e.currentTarget, logs.code, async () => (await api("/local/connect", { method: "POST", body: { what: "code" } })).log) }, "Connect Claude Code");
-    const codeRep = c.code.mcp === "other" ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.code, async () => (await api("/local/connect", { method: "POST", body: { what: "code", replace: true } })).log) }, "use this computer's densho instead") : null;
-    const deskBtn = h("button", { type: "button", class: "primary", disabled: !c.desktop.found || null, onclick: (e) => run(e.currentTarget, logs.desktop, async () => (await api("/local/connect", { method: "POST", body: { what: "desktop" } })).log) }, "Connect Claude Desktop");
-    const deskRep = c.desktop.mcp === "other" ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.desktop, async () => (await api("/local/connect", { method: "POST", body: { what: "desktop", replace: true } })).log) }, "use this computer's densho instead") : null;
-    const dirIn = h("input", { id: "setup-dir", value: s.backup.dir || s.backup.suggested, "aria-label": "Backup folder", autocomplete: "off" });
-    const backBtn = h("button", { type: "button", class: "primary", onclick: (e) => run(e.currentTarget, logs.backup, async () => { const r = await api("/local/backup", { method: "POST", body: { dir: dirIn.value } }); return `backup written: ${r.file}`; }) }, s.backup.dir ? "Save and back up now" : "Back up here every day");
-    const backOff = s.backup.dir ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.backup, async () => { await api("/local/backup", { method: "POST", body: { dir: "" } }); return "daily backups off"; }) }, "turn off") : null;
-    const sampleBtn = h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.sample, async () => { const r = await api("/local/sample", { method: "POST" }); await loadProjects(); renderChrome(); await route(); return r.report.join("\n") || "already there"; }) }, "Add two example projects");
+    const stale = st(false, _("points to another copy of the densho program: connect again"));
+    const codeState = c.code.mcp === "this" && c.code.hooks ? st(true, _("connected")) : c.code.mcp === "other" ? st(false, _("uses another densho (your server?)")) : c.code.mcp === "stale" ? stale : c.code.mcp === "unknown" ? st(false, _("not checked yet: press Connect")) : st(false, _("not connected"));
+    const deskState = !c.desktop.found ? st(false, _("Claude Desktop not found")) : c.desktop.mcp === "this" ? st(true, _("connected")) : c.desktop.mcp === "other" ? st(false, _("uses another densho (your server?)")) : c.desktop.mcp === "stale" ? stale : st(false, _("not connected"));
+    const codeBtn = h("button", { type: "button", class: "primary", onclick: (e) => run(e.currentTarget, logs.code, async () => (await api("/local/connect", { method: "POST", body: { what: "code" } })).log) }, _("Connect Claude Code"));
+    const codeRep = c.code.mcp === "other" ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.code, async () => (await api("/local/connect", { method: "POST", body: { what: "code", replace: true } })).log) }, _("use this computer's densho instead")) : null;
+    const deskBtn = h("button", { type: "button", class: "primary", disabled: !c.desktop.found || null, onclick: (e) => run(e.currentTarget, logs.desktop, async () => (await api("/local/connect", { method: "POST", body: { what: "desktop" } })).log) }, _("Connect Claude Desktop"));
+    const deskRep = c.desktop.mcp === "other" ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.desktop, async () => (await api("/local/connect", { method: "POST", body: { what: "desktop", replace: true } })).log) }, _("use this computer's densho instead")) : null;
+    const dirIn = h("input", { id: "setup-dir", value: s.backup.dir || s.backup.suggested, "aria-label": _("Backup folder"), autocomplete: "off" });
+    const backBtn = h("button", { type: "button", class: "primary", onclick: (e) => run(e.currentTarget, logs.backup, async () => { const r = await api("/local/backup", { method: "POST", body: { dir: dirIn.value } }); return _`backup written: ${r.file}`; }) }, s.backup.dir ? _("Save and back up now") : _("Back up here every day"));
+    const backOff = s.backup.dir ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.backup, async () => { await api("/local/backup", { method: "POST", body: { dir: "" } }); return _("daily backups off"); }) }, _("turn off")) : null;
+    const sampleBtn = h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.sample, async () => { const r = await api("/local/sample", { method: "POST" }); await loadProjects(); renderChrome(); await route(); return r.report.join("\n") || _("already there"); }) }, _("Add two example projects"));
     $("#setup-body").replaceChildren(...[
-      h("p", { class: "setup-intro" }, "densho runs on this computer. Connect Claude so chats and Claude Code can read and write it. You can come back here any time: the setup button in the side panel, the tray menu (Connect Claude, backups…) or / then setup."),
+      h("p", { class: "setup-intro" }, _("densho runs on this computer. Connect Claude so chats and Claude Code can read and write it. You can come back here any time: the setup button in the side panel, the tray menu (Connect Claude, backups…) or / then setup.")),
       h("section", { class: "setup-sec" }, h("h3", {}, "Claude Code"), codeState,
-        h("p", {}, "Adds densho as an MCP server for all your projects, plus two hooks: the project's context at the start of each session, and its commits at the end. In each repo that belongs to a project, add a file ", h("code", {}, ".densho"), " with one line: ", h("code", {}, "project=<slug>"), "."),
+        h("p", {}, _("Adds densho as an MCP server for all your projects, plus two hooks: the project's context at the start of each session, and its commits at the end. In each repo that belongs to a project, add a file "), h("code", {}, ".densho"), _(" with one line: "), h("code", {}, "project=<slug>"), "."),
         h("div", { class: "setup-acts" }, codeBtn, codeRep), logs.code),
       h("section", { class: "setup-sec" }, h("h3", {}, "Claude Desktop"), deskState,
-        h("p", {}, "The easiest way is the extension: download ", h("code", {}, "densho-…mcpb"), " from the ", h("a", { href: RELEASES, target: "_blank", rel: "noopener" }, "download page"), " and double-click it (Claude Desktop → Install). Or let densho add itself to Claude Desktop's settings, then quit and reopen Claude Desktop."),
+        h("p", {}, _("The easiest way is the extension: download "), h("code", {}, "densho-…mcpb"), _(" from the "), h("a", { href: RELEASES, target: "_blank", rel: "noopener" }, _("download page")), _(" and double-click it (Claude Desktop → Install). Or let densho add itself to Claude Desktop's settings, then quit and reopen Claude Desktop.")),
         h("div", { class: "setup-acts" }, deskBtn, deskRep), logs.desktop),
-      h("section", { class: "setup-sec" }, h("h3", {}, "Backups"), s.backup.dir ? st(true, `every day to ${s.backup.dir}${s.backup.last ? `, last ${ago(s.backup.last)}` : ""}`) : st(false, "off"),
-        h("p", {}, "Once a day densho copies its data into this folder and keeps the last 14 days. A folder that Dropbox, OneDrive or iCloud syncs is a good choice."),
+      h("section", { class: "setup-sec" }, h("h3", {}, _("Backups")), s.backup.dir ? st(true, _`every day to ${s.backup.dir}` + (s.backup.last ? _`, last ${ago(s.backup.last)}` : "")) : st(false, _("off")),
+        h("p", {}, _("Once a day densho copies its data into this folder and keeps the last 14 days. A folder that Dropbox, OneDrive or iCloud syncs is a good choice.")),
         h("div", { class: "setup-acts setup-dir" }, dirIn, backBtn, backOff), logs.backup),
       othersSection(),
       hostSection(),
-      s.projects ? null : h("section", { class: "setup-sec" }, h("h3", {}, "Starter data"),
-        h("p", {}, "No projects yet. Add two small example projects to try the board, dependencies and the graph, or create your own with + project."),
+      s.projects ? null : h("section", { class: "setup-sec" }, h("h3", {}, _("Starter data")),
+        h("p", {}, _("No projects yet. Add two small example projects to try the board, dependencies and the graph, or create your own with + project.")),
         h("div", { class: "setup-acts" }, sampleBtn), logs.sample),
-      h("footer", { class: "setup-foot" }, h("span", { class: "dim" }, `Data: ${s.dataDir}`),
-        h("button", { type: "button", class: "primary", onclick: async () => { await api("/local/setup-done", { method: "POST" }).catch(() => {}); dlg.close(); } }, "Done")),
+      h("footer", { class: "setup-foot" }, h("span", { class: "dim" }, _`Data: ${s.dataDir}`),
+        h("button", { type: "button", class: "primary", onclick: async () => { await api("/local/setup-done", { method: "POST" }).catch(() => {}); dlg.close(); } }, _("Done"))),
     ].filter(Boolean));
     if (first) { for (const l of Object.values(logs)) { l.textContent = ""; l.hidden = true; } }
   }
   // other AI tools: extra, after Claude; folded away until opened
   function othersSection() {
     const list = s.claude.others ?? [];
-    const state = (o) => !o.found ? st(false, "not installed") : o.mcp === "this" ? st(true, "connected") : o.mcp === "other" ? st(false, "uses another densho") : o.mcp === "stale" ? st(false, "older copy: connect again") : st(false, "not connected");
-    const copy = h("button", { type: "button", class: "ghost", onclick: async (e) => { try { await navigator.clipboard.writeText(s.agentsMd); e.currentTarget.textContent = "copied"; } catch { toast("copy did not work: select the text", true); } } }, "copy");
+    const state = (o) => !o.found ? st(false, _("not installed")) : o.mcp === "this" ? st(true, _("connected")) : o.mcp === "other" ? st(false, _("uses another densho")) : o.mcp === "stale" ? st(false, _("older copy: connect again")) : st(false, _("not connected"));
+    const copy = h("button", { type: "button", class: "ghost", onclick: async (e) => { try { await navigator.clipboard.writeText(s.agentsMd); e.currentTarget.textContent = _("copied"); } catch { toast(_("copy did not work: select the text"), true); } } }, _("copy"));
     const det = h("details", { class: "setup-others" },
-      h("summary", {}, h("h3", {}, "Other AI tools"), h("span", { class: "setup-st" }, `extra · ${list.filter((o) => o.mcp === "this").length} connected`)),
-      h("p", {}, "densho is made for Claude, and works best there. Other tools that speak MCP can read and write it too; they show up under their own name. Their sessions don't get the project context by themselves the way Claude Code does, so add the note below to the repo's AGENTS.md (GEMINI.md for Gemini CLI)."),
+      h("summary", {}, h("h3", {}, _("Other AI tools")), h("span", { class: "setup-st" }, _`extra · ${list.filter((o) => o.mcp === "this").length} connected`)),
+      h("p", {}, _("densho is made for Claude, and works best there. Other tools that speak MCP can read and write it too; they show up under their own name. Their sessions don't get the project context by themselves the way Claude Code does, so add the note below to the repo's AGENTS.md (GEMINI.md for Gemini CLI).")),
       h("ul", { class: "setup-tools" }, list.map((o) => h("li", {}, h("span", { class: "setup-tool" }, o.label), state(o),
-        o.found ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.others, async () => (await api("/local/connect", { method: "POST", body: { what: o.id, replace: o.mcp === "other" ? confirm(`${o.label} has a "densho" that points somewhere else. Replace it with this computer's densho?`) : false } })).log) }, o.mcp === "this" ? "connect again" : "connect") : null))),
+        o.found ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.others, async () => (await api("/local/connect", { method: "POST", body: { what: o.id, replace: o.mcp === "other" ? confirm(_`${o.label} has a "densho" that points somewhere else. Replace it with this computer's densho?`) : false } })).log) }, o.mcp === "this" ? _("connect again") : _("connect")) : null))),
       logs.others,
-      h("div", { class: "setup-acts" }, h("strong", {}, "AGENTS.md note"), copy),
+      h("div", { class: "setup-acts" }, h("strong", {}, _("AGENTS.md note")), copy),
       h("pre", { class: "setup-log" }, s.agentsMd));
     if (openOthers) det.open = true;
     det.addEventListener("toggle", () => { openOthers = det.open; });
@@ -1099,24 +1114,24 @@ async function openSetup(pre) {
   }
   function hostSection() {
     if (!host) return null;
-    const head = [h("h3", {}, "Your other devices"), host.on ? st(true, `shared at ${host.url}`) : st(false, "only this computer")];
-    const why = h("p", {}, "Optional. Shares this densho over your Tailscale network, so Claude on your other computers and the browser on your phone can use it. Nothing becomes public. (Chats on claude.ai in the browser or the Claude phone app can't reach a Tailscale network, so they don't see it.)");
-    if (!host.tailscale) return h("section", { class: "setup-sec" }, ...head, why, h("p", {}, "Install Tailscale on this computer and your other devices first: ", h("a", { href: "https://tailscale.com/download", target: "_blank", rel: "noopener" }, "tailscale.com/download"), ". Then open this page again."));
-    const urlIn = h("input", { value: host.url || host.suggested, placeholder: "https://my-pc.my-tailnet.ts.net", "aria-label": "Address on your tailnet", autocomplete: "off" });
-    const pwIn = h("input", { type: "password", placeholder: host.password ? "password (leave empty to keep it)" : "password for other devices (12+ characters)", "aria-label": "Password", autocomplete: "new-password" });
+    const head = [h("h3", {}, _("Your other devices")), host.on ? st(true, _`shared at ${host.url}`) : st(false, _("only this computer"))];
+    const why = h("p", {}, _("Optional. Shares this densho over your Tailscale network, so Claude on your other computers and the browser on your phone can use it. Nothing becomes public. (Chats on claude.ai in the browser or the Claude phone app can't reach a Tailscale network, so they don't see it.)"));
+    if (!host.tailscale) return h("section", { class: "setup-sec" }, ...head, why, h("p", {}, _("Install Tailscale on this computer and your other devices first: "), h("a", { href: "https://tailscale.com/download", target: "_blank", rel: "noopener" }, "tailscale.com/download"), _(". Then open this page again.")));
+    const urlIn = h("input", { value: host.url || host.suggested, placeholder: _("https://my-pc.my-tailnet.ts.net"), "aria-label": _("Address on your tailnet"), autocomplete: "off" });
+    const pwIn = h("input", { type: "password", placeholder: host.password ? _("password (leave empty to keep it)") : _("password for other devices (12+ characters)"), "aria-label": _("Password"), autocomplete: "new-password" });
     const on = h("button", { type: "button", class: "primary", onclick: (e) => run(e.currentTarget, logs.host, async () => {
       const r = await api("/local/host", { method: "POST", body: { on: true, url: urlIn.value, password: pwIn.value } });
       hostToken = { url: r.url, token: r.token };
-      return r.serve.ok ? `tailscale serve: ok\n${r.serve.out}` : `tailscale serve did not work. Run this once yourself, then press the button again:\n  tailscale serve --bg --https=443 ${location.origin}\n\n${r.serve.out}`;
-    }) }, host.on ? "New token for other devices" : "Share on my Tailscale network");
-    const off = host.on ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.host, async () => { await api("/local/host", { method: "POST", body: { on: false } }); hostToken = null; return "sharing stopped; only this computer now"; }) }, "stop sharing") : null;
+      return r.serve.ok ? `tailscale serve: ok\n${r.serve.out}` : _`tailscale serve did not work. Run this once yourself, then press the button again:\n  tailscale serve --bg --https=443 ${location.origin}\n\n${r.serve.out}`;
+    }) }, host.on ? _("New token for other devices") : _("Share on my Tailscale network"));
+    const off = host.on ? h("button", { type: "button", class: "ghost", onclick: (e) => run(e.currentTarget, logs.host, async () => { await api("/local/host", { method: "POST", body: { on: false } }); hostToken = null; return _("sharing stopped; only this computer now"); }) }, _("stop sharing")) : null;
     const tok = hostToken ? h("div", { class: "setup-token" },
-      h("p", {}, h("strong", {}, "Token for your other devices, shown only now."), " Keep it in your password manager. On another computer:"),
+      h("p", {}, h("strong", {}, _("Token for your other devices, shown only now.")), _(" Keep it in your password manager. On another computer:")),
       h("pre", { class: "setup-log" },
         `Claude Code:\n  claude mcp add --transport http --scope user densho ${hostToken.url}/mcp --header "Authorization: Bearer ${hostToken.token}"\n\n` +
-        `Claude Desktop (claude_desktop_config.json, "mcpServers"; on Windows "command": "cmd" and the args start with "/c", "npx"):\n  "densho": { "command": "npx", "args": ["-y", "mcp-remote", "${hostToken.url}/mcp", "--header", "Authorization:\${DENSHO_AUTH}"],\n              "env": { "DENSHO_AUTH": "Bearer ${hostToken.token}" } }\n\n` +
-        `Hooks (file ~/.densho, with the densho program on that computer):\n  DENSHO_URL=${hostToken.url}\n  DENSHO_TOKEN=${hostToken.token}\n\n` +
-        `Phone or other browser: ${hostToken.url} (sign in with the password)`)) : null;
+        `Claude Desktop ${_('(claude_desktop_config.json, "mcpServers"; on Windows "command": "cmd" and the args start with "/c", "npx")')}:\n  "densho": { "command": "npx", "args": ["-y", "mcp-remote", "${hostToken.url}/mcp", "--header", "Authorization:\${DENSHO_AUTH}"],\n              "env": { "DENSHO_AUTH": "Bearer ${hostToken.token}" } }\n\n` +
+        `${_("Hooks (file ~/.densho, with the densho program on that computer)")}:\n  DENSHO_URL=${hostToken.url}\n  DENSHO_TOKEN=${hostToken.token}\n\n` +
+        _`Phone or other browser: ${hostToken.url} (sign in with the password)`)) : null;
     return h("section", { class: "setup-sec" }, ...head, why,
       h("div", { class: "setup-acts setup-dir" }, urlIn), h("div", { class: "setup-acts setup-dir" }, pwIn, on, off), logs.host, tok);
   }

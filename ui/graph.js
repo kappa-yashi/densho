@@ -5,6 +5,8 @@
 // Pan / zoom / pinch / fit and node dragging follow the kappayashi.page link graph (src/scripts/graph.ts).
 // No libraries; strict CSP: positions and sizes go through CSSOM only.
 
+import { _, _n } from "/ui/i18n.js";
+
 const NS = "http://www.w3.org/2000/svg";
 const W = 250, H = 110;            // node box (CSS keeps the same size: .gn)
 const COLW = 330, ROWH = 138;      // flow layout grid
@@ -131,14 +133,14 @@ export function renderGraph(ctx) {
     return { P, loose: loose.length ? x0 : null, h: hgt };
   }
   function flowLayout() {
-    if (!banded) { const r = flowFor(nodes); return { P: r.P, labels: r.loose != null ? [{ x: r.loose, y: -34, text: "no links" }] : [] }; }
+    if (!banded) { const r = flowFor(nodes); return { P: r.P, labels: r.loose != null ? [{ x: r.loose, y: -34, text: _("no links") }] : [] }; }
     // one band per group, stacked top to bottom; wires between groups cross the bands
     const P = {}, labels = [];
     let y = 0;
     for (const g of groups) {
       const r = flowFor(nodes.filter((n) => gOf(n) === g));
       for (const [id, p] of Object.entries(r.P)) P[id] = [p[0], p[1] + y + 40];
-      if (r.loose != null) labels.push({ x: r.loose, y: y + 6, text: "no links" });
+      if (r.loose != null) labels.push({ x: r.loose, y: y + 6, text: _("no links") });
       y += r.h + 40 + 110;
     }
     return { P, labels };
@@ -192,26 +194,26 @@ export function renderGraph(ctx) {
   const btn = (label, on, title, fn) => h("button", { type: "button", class: "gb", "aria-pressed": on == null ? null : String(on), title, onclick: fn }, label);
   const redo = () => { saveOpt(); ctx.rerender(); };
   const zout = h("output", { class: "gz" }, "100%");
-  const bar = h("div", { class: "gbar", role: "toolbar", "aria-label": "Graph" },
-    h("span", { class: "ggrp", role: "group", "aria-label": "Layout" },
-      btn("flow", opt.layout === "flow", "Left to right, in the order the work has to happen", () => { opt.layout = "flow"; redo(); }),
-      btn("cloud", opt.layout === "cloud", "Free layout, projects as clusters", () => { opt.layout = "cloud"; redo(); })),
-    h("button", { type: "button", class: "gb gmore", "aria-expanded": "false", onclick: (e) => { const on = bar.classList.toggle("more"); e.currentTarget.setAttribute("aria-expanded", String(on)); } }, "options ▾"),
-    h("span", { class: "ggrp gopt", role: "group", "aria-label": "Scope" },
-      btn("this project", state.graphScope === "project", "Only this project (plus tasks of other projects it waits on)", () => onScope("project")),
-      myGroup ? btn(myGroup, state.graphScope === "group", `Every project in the group ${myGroup}`, () => onScope("group")) : null,
-      btn("all projects", state.graphScope === "all", "Every project, grouped by their umbrella, links between them included", () => onScope("all"))),
-    h("span", { class: "ggrp gopt", role: "group", "aria-label": "Show" },
-      btn("decisions", opt.decisions, "Decisions as nodes, wired to the tasks they mention (#N)", () => { opt.decisions = !opt.decisions; redo(); }),
-      btn("closed", opt.closed, "Also done / dropped tasks with no open link", () => { opt.closed = !opt.closed; redo(); }),
-      btn("unlinked", opt.unlinked, "Tasks with no wires", () => { opt.unlinked = !opt.unlinked; redo(); }),
-      btn("critical path", opt.crit, "The longest chain of open tasks: what decides when this is finished", () => { opt.crit = !opt.crit; redo(); })),
+  const bar = h("div", { class: "gbar", role: "toolbar", "aria-label": _("Graph") },
+    h("span", { class: "ggrp", role: "group", "aria-label": _("Layout") },
+      btn("flow", opt.layout === "flow", _("Left to right, in the order the work has to happen"), () => { opt.layout = "flow"; redo(); }),
+      btn("cloud", opt.layout === "cloud", _("Free layout, projects as clusters"), () => { opt.layout = "cloud"; redo(); })),
+    h("button", { type: "button", class: "gb gmore", "aria-expanded": "false", onclick: (e) => { const on = bar.classList.toggle("more"); e.currentTarget.setAttribute("aria-expanded", String(on)); } }, _("options ▾")),
+    h("span", { class: "ggrp gopt", role: "group", "aria-label": _("Scope") },
+      btn(_("this project"), state.graphScope === "project", _("Only this project (plus tasks of other projects it waits on)"), () => onScope("project")),
+      myGroup ? btn(myGroup, state.graphScope === "group", _`Every project in the group ${myGroup}`, () => onScope("group")) : null,
+      btn(_("all projects"), state.graphScope === "all", _("Every project, grouped by their umbrella, links between them included"), () => onScope("all"))),
+    h("span", { class: "ggrp gopt", role: "group", "aria-label": _("Show") },
+      btn(_("decisions"), opt.decisions, _("Decisions as nodes, wired to the tasks they mention (#N)"), () => { opt.decisions = !opt.decisions; redo(); }),
+      btn("closed", opt.closed, _("Also done / dropped tasks with no open link"), () => { opt.closed = !opt.closed; redo(); }),
+      btn(_("unlinked"), opt.unlinked, _("Tasks with no wires"), () => { opt.unlinked = !opt.unlinked; redo(); }),
+      btn("critical path", opt.crit, _("The longest chain of open tasks: what decides when this is finished"), () => { opt.crit = !opt.crit; redo(); })),
     h("span", { class: "gctl" },
-      btn("−", null, "Zoom out (−)", () => zoomAt(0.8, ...centre())), zout,
-      btn("+", null, "Zoom in (+)", () => zoomAt(1.25, ...centre())),
-      btn("⤢", null, "Fit (0)", () => fit(strongSet())),
-      btn("↺", null, "Reset dragged positions", () => { pos = {}; store.set(posKey, "{}"); place(); wires(); fit(strongSet()); })));
-  const stage = h("div", { class: "gstage", tabindex: "0", "aria-label": "Graph: drag to pan, pinch or wheel to zoom, tap a node to focus" });
+      btn("−", null, _("Zoom out (−)"), () => zoomAt(0.8, ...centre())), zout,
+      btn("+", null, _("Zoom in (+)"), () => zoomAt(1.25, ...centre())),
+      btn("⤢", null, _("Fit (0)"), () => fit(strongSet())),
+      btn("↺", null, _("Reset dragged positions"), () => { pos = {}; store.set(posKey, "{}"); place(); wires(); fit(strongSet()); })));
+  const stage = h("div", { class: "gstage", tabindex: "0", "aria-label": _("Graph: drag to pan, pinch or wheel to zoom, tap a node to focus") });
   const world = h("div", { class: "gworld" });
   const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "gwires"); svg.setAttribute("aria-hidden", "true");
   world.append(svg);
@@ -219,9 +221,9 @@ export function renderGraph(ctx) {
   stage.append(world, info);
   const empty = !nodes.length;
   const legend = h("p", { class: "ghint" }, empty
-    ? "Nothing to show: no open tasks here. Turn on “closed” or pick “all projects”."
-    : [["task", nodes.filter((n) => n.kind === "task").length], ["decision", nodes.filter((n) => n.kind === "decision").length]].map(([w, c]) => `${c} ${w}${c === 1 ? "" : "s"}`).join(" · "),
-    empty ? null : h("span", { class: "ghow" }, " · tap a node to focus, tap again to open · drag, pinch, wheel · Esc clears"));
+    ? _("Nothing to show: no open tasks here. Turn on “closed” or pick “all projects”.")
+    : [_n(nodes.filter((n) => n.kind === "task").length, "{0} task", "{0} tasks"), _n(nodes.filter((n) => n.kind === "decision").length, "{0} decision", "{0} decisions")].join(" · "),
+    empty ? null : h("span", { class: "ghow" }, _(" · tap a node to focus, tap again to open · drag, pinch, wheel · Esc clears")));
   const root = h("div", { class: "graph" }, bar, legend, stage);
 
   const els = new Map();
@@ -232,16 +234,16 @@ export function renderGraph(ctx) {
       const t = n.t, k = key(t), u = unlocks.get(t.id);
       const age = (now - new Date(t.updated_at).getTime()) / DAY;
       const cls = ["gn", k, t.external ? "ext" : "", isOpen(t) && age > 45 ? "stale2" : isOpen(t) && age > 14 ? "stale1" : "", opt.crit && crit.has(t.id) ? "crit" : "", t.overdue && isOpen(t) ? "late" : "", t.tags.includes("decision") && isOpen(t) ? "await" : ""].filter(Boolean).join(" ");
-      el = h("div", { class: cls, "data-id": n.id, tabindex: "-1", role: "button", "aria-label": `#${t.id} ${t.title}, ${statusName(k)}${u ? `, unlocks ${u}` : ""}` },
+      el = h("div", { class: cls, "data-id": n.id, tabindex: "-1", role: "button", "aria-label": `#${t.id} ${t.title}, ${statusName(k)}${u ? _`, unlocks ${u}` : ""}` },
         h("div", { class: "gn-h" }, h("span", { class: "gn-id" }, `#${t.id}`), h("span", { class: `gn-st ${k}` }, statusName(k)),
-          t.tags.includes("decision") && isOpen(t) ? h("span", { class: "gn-await", title: "waits on a decision" }, "decision") : null,
-          u ? h("span", { class: "gn-u", title: `finishing it unlocks ${u} open task${u > 1 ? "s" : ""}` }, `▸ ${u}`) : null),
+          t.tags.includes("decision") && isOpen(t) ? h("span", { class: "gn-await", title: _("waits on a decision") }, _("decision")) : null,
+          u ? h("span", { class: "gn-u", title: _n(u, "finishing it unlocks {0} open task", "finishing it unlocks {0} open tasks") }, `▸ ${u}`) : null),
         h("div", { class: "gn-t" }, t.title),
         h("div", { class: "gn-m" }, (all || t.external) ? h("span", { class: "gn-p" }, projName(t.project)) : null, ctx.dueChip?.(t) ?? null, h("span", {}, ago(t.updated_at))));
     } else {
       const d = n.d;
-      el = h("div", { class: "gn dec", "data-id": n.id, tabindex: "-1", role: "button", "aria-label": `decision ${d.title}` },
-        h("div", { class: "gn-h" }, h("span", { class: "gn-dia", "aria-hidden": "true" }), h("span", { class: "gn-id" }, "decision"), h("span", { class: "gn-u", title: `leads to ${n.refs.length} task${n.refs.length > 1 ? "s" : ""}` }, `→ ${n.refs.length}`)),
+      el = h("div", { class: "gn dec", "data-id": n.id, tabindex: "-1", role: "button", "aria-label": _`decision ${d.title}` },
+        h("div", { class: "gn-h" }, h("span", { class: "gn-dia", "aria-hidden": "true" }), h("span", { class: "gn-id" }, _("decision")), h("span", { class: "gn-u", title: _n(n.refs.length, "leads to {0} task", "leads to {0} tasks") }, `→ ${n.refs.length}`)),
         h("div", { class: "gn-t" }, d.title),
         h("div", { class: "gn-m" }, all ? h("span", { class: "gn-p" }, projName(d.project)) : null, h("span", {}, ago(d.created_at))));
     }
@@ -257,7 +259,7 @@ export function renderGraph(ctx) {
   for (const l of lay.labels ?? []) { const lbl = h("div", { class: "gloose" }, l.text); lbl.style.left = `${l.x}px`; lbl.style.top = `${l.y}px`; world.prepend(lbl); }
   // group bands: a frame around each group's nodes, redrawn whenever nodes move
   const bandEls = new Map();
-  if (banded) for (const g of groups) { const el = h("div", { class: "gband" }, h("span", { class: "gband-l" }, g || "no group")); bandEls.set(g, el); world.prepend(el); }
+  if (banded) for (const g of groups) { const el = h("div", { class: "gband" }, h("span", { class: "gband-l" }, g || _("no group"))); bandEls.set(g, el); world.prepend(el); }
   function bands() {
     for (const [g, el] of bandEls) {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -327,13 +329,13 @@ export function renderGraph(ctx) {
       const decs = [...up].filter((x) => byId.get(x)?.kind === "decision").length;
       parts.push(h("span", { class: `gn-st ${key(t)}` }, statusName(key(t))),
         h("span", { class: "gi-t" }, `#${t.id} ${t.title}`),
-        h("span", { class: "gi-m" }, [all || t.external ? projName(t.project).toUpperCase() : null, waits ? `waits on ${waits} open` : "nothing open before it", u ? `unlocks ${u}` : "unlocks nothing yet", decs ? `${decs} decision${decs > 1 ? "s" : ""} behind it` : null].filter(Boolean).join(" · ")),
-        h("button", { type: "button", class: "primary small", onclick: () => openTask(t.id) }, "open"));
+        h("span", { class: "gi-m" }, [all || t.external ? projName(t.project).toUpperCase() : null, waits ? _`waits on ${waits} open` : _("nothing open before it"), u ? _`unlocks ${u}` : _("unlocks nothing yet"), decs ? _n(decs, "{0} decision behind it", "{0} decisions behind it") : null].filter(Boolean).join(" · ")),
+        h("button", { type: "button", class: "primary small", onclick: () => openTask(t.id) }, _("open")));
     } else {
-      parts.push(h("span", { class: "gi-t" }, `decision: ${n.d.title}`), h("span", { class: "gi-m" }, `leads to ${down.size} node${down.size === 1 ? "" : "s"}`),
-        h("button", { type: "button", class: "primary small", onclick: () => go(n.d.project, "decisions") }, "decisions"));
+      parts.push(h("span", { class: "gi-t" }, _`decision: ${n.d.title}`), h("span", { class: "gi-m" }, _n(down.size, "leads to {0} node", "leads to {0} nodes")),
+        h("button", { type: "button", class: "primary small", onclick: () => go(n.d.project, "decisions") }, _("decisions")));
     }
-    parts.push(h("button", { type: "button", class: "ghost small", onclick: () => setFocus("") }, "clear"));
+    parts.push(h("button", { type: "button", class: "ghost small", onclick: () => setFocus("") }, _("clear")));
     info.replaceChildren(...parts); info.hidden = false;
   }
   function setFocus(id) { focus = id; paint(); fit(strongSet()); }

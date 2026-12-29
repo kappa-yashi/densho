@@ -63,7 +63,7 @@ How Claude behaves. **Every project has them from its creation, all on:**
 - Each has a **switch** and an **edit** button, per project: what you change in one project does not touch the others.
 - **Only a person can use them.** Claude can't switch a rule off, reword it, or even propose it; a token is refused.
 - **Nothing overrides them**: not a project's rule, a handoff, a file or something said in passing in a chat. For a single exception you say so, in clear words, for that one time.
-- English or Greek: **EN / ΕΛ**, one choice for the whole densho.
+- English or Greek, like the rest of densho: the **ΕΛ / EN** button at the bottom of the side panel turns the whole app, and the language Claude gets these rules in.
 
 Instructions given once, at the start, fade in a long conversation. So Claude gets the rules in full each time it opens the project, and a one-line reminder each time it writes something in densho. They are still text, not a lock: what densho really enforces is that only you change rules and delete projects.
 

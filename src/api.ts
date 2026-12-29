@@ -97,7 +97,7 @@ const wrap = (c: Context, fn: () => unknown) => {
 };
 const intParam = (v: string | undefined) => (v && /^\d+$/.test(v) ? Number(v) : NaN);
 
-api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.version, local: config.local }));
+api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.version, local: config.local, lang: R.getLang() }));
 // new version: only the person switches the check on or off, or asks now
 api.get("/update", (c) => c.json(U.status()));
 api.put("/update", async (c) => { if (c.get("via") !== "cookie") return c.json({ error: "only a person signed in to the densho app can change this" }, 403); const b = await body(c); return wrap(c, () => U.setOn(b.on)); });
@@ -215,7 +215,7 @@ api.put("/base-rules/:p", async (c) => { const no = personOnly(c); if (no) retur
 api.put("/premade/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => P.setPremade(c.req.param("p"), b.id, b.on, b.text)); });
 api.post("/premade", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => P.addPremade(b.text)); });
 api.post("/premade/:id/delete", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => P.removePremade(c.req.param("id"), b.sure === true)); });
-api.put("/base-rules-lang", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.setBaseLang(b.lang)); });
+api.put("/lang", async (c) => { if (c.get("via") !== "cookie") return c.json({ error: "only a person signed in to the densho app can change this" }, 403); const b = await body(c); return wrap(c, () => R.setLang(b.lang)); });
 api.put("/instructions/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.setInstructions(c.req.param("p"), b.all === true, b.text)); });
 api.post("/rule-changes/:id", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.answerRule(intParam(c.req.param("id")), b.answer, String(b.text ?? ""))); });
 

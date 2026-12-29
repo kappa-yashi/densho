@@ -141,7 +141,8 @@ Apple Silicon. Αν λέει «Processor … Intel» είναι Intel.
   · Κλείσε το παράθυρο: το densho πρέπει να μείνει στο tray. Άνοιξέ
     το ξανά από το εικονίδιο.
   · Κάνε επανεκκίνηση: πρέπει να ξεκινήσει μόνο του, στο tray.
-  · «? help» στο πλάι: οδηγός, πλήκτρα, about (EN / ΕΛ).
+  · Γλώσσα: το κουμπί ΕΛ / EN κάτω στο πλαϊνό γυρίζει όλο το app.
+  · «? βοήθεια» στο πλαϊνό: οδηγός, πλήκτρα, σχετικά.
   · Δοκίμασε themes, την αναζήτηση (/), το graph.
 
 Κάτι δεν δουλεύει; Γράψ' το στο
@@ -153,7 +154,7 @@ https://github.com/kappa-yashi/densho/issues
 BASE RULES: πώς φέρεται ο Claude. Κάθε project τους έχει και τους
 οκτώ ενεργούς από την αρχή. Κάθε κανόνας έχει διακόπτη και edit, για
 το κάθε project χωριστά, και τα χρησιμοποιείς μόνο εσύ, όχι ο Claude.
-Υπάρχουν και στα ελληνικά (κουμπί ΕΛ).
+Είναι στη γλώσσα που έχεις διαλέξει για το densho.
 
 Κάθε project έχει και δικούς του κανόνες: τι πρέπει να τηρεί πάντα εκεί
 ο Claude. Ο Claude μόνο προτείνει αλλαγές, με εξήγηση, υπέρ και κατά.
@@ -300,7 +301,9 @@ FIRST STEPS
     dragging its card on the board (on a touch screen, hold it first).
   · Close the window: densho should stay in the tray.
   · Restart the computer: it should start by itself, in the tray.
-  · "? help" in the side panel: guide, keys, about (EN / ΕΛ).
+  · Language: the ΕΛ / EN button at the bottom of the side panel turns
+    the whole app.
+  · "? help" in the side panel: guide, keys, about.
   · Themes, search (/), the graph view.
 
 Something not working? Tell us at

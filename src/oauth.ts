@@ -5,7 +5,10 @@ import { timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
 import { config } from "./config";
 import { db, now } from "./db";
-import { loginPage, messagePage } from "./pages";
+import { loginPage, messagePage, type Lang } from "./pages";
+import { getLang } from "./rules";
+
+const pageLang = (c: Context): Lang => getLang() ?? (/^el\b/i.test(c.req.header("accept-language") ?? "") ? "el" : "en");
 
 const SCOPE = "densho";
 
@@ -129,9 +132,9 @@ export function authorizeGet(c: Context) {
   const q = c.req.query();
   const client = q.client_id ? getClient(q.client_id) : null;
   // Errors before we trust client_id + redirect_uri are shown here, never redirected.
-  if (!client) return c.html(messagePage("Unknown client", "This client is not registered with densho."), 400);
+  if (!client) return c.html(messagePage(pageLang(c), "Unknown client", "This client is not registered with densho."), 400);
   if (!q.redirect_uri || !(JSON.parse(client.redirect_uris) as string[]).includes(q.redirect_uri))
-    return c.html(messagePage("Bad redirect", "redirect_uri does not match the registered client."), 400);
+    return c.html(messagePage(pageLang(c), "Bad redirect", "redirect_uri does not match the registered client."), 400);
 
   const fail = (error: string, d: string) => c.redirect(redirectWith(q.redirect_uri!, { error, error_description: d, state: q.state, iss: config.publicUrl }));
   if (q.response_type !== "code") return fail("unsupported_response_type", "response_type must be code");
@@ -145,14 +148,14 @@ export function authorizeGet(c: Context) {
     client_id: client.client_id, client_name: client.name, redirect_uri: q.redirect_uri, state: q.state,
     challenge: q.code_challenge, scope: SCOPE, exp: now() + config.authReqTtl,
   });
-  return c.html(loginPage({ id, clientName: client.name, redirectHost: new URL(q.redirect_uri).host }));
+  return c.html(loginPage(pageLang(c), { id, clientName: client.name, redirectHost: new URL(q.redirect_uri).host }));
 }
 
 export async function authorizePost(c: Context) {
   const f = await c.req.parseBody();
   const id = String(f.req ?? "");
   const p = pending.get(id);
-  if (!p || p.exp < now()) { pending.delete(id); return c.html(messagePage("Expired", "This sign-in request expired. Start again from Claude."), 400); }
+  if (!p || p.exp < now()) { pending.delete(id); return c.html(messagePage(pageLang(c), "Expired", "This sign-in request expired. Start again from Claude."), 400); }
 
   if (f.action === "deny") {
     pending.delete(id);
@@ -160,13 +163,13 @@ export async function authorizePost(c: Context) {
   }
 
   const ip = clientIp(c);
-  if (limited(ip)) return c.html(messagePage("Slow down", "Too many failed attempts. Try again in 15 minutes."), 429);
+  if (limited(ip)) return c.html(messagePage(pageLang(c), "Slow down", "Too many failed attempts. Try again in 15 minutes."), 429);
   const pw = String(f.password ?? "");
   const good = pw.length > 0 && pw.length < 1024 && (await Bun.password.verify(pw, config.passwordHash).catch(() => false));
   if (!good) {
     recordFail(ip);
     console.warn(`[auth] failed login from ${ip}`);
-    return c.html(loginPage({ id, clientName: p.client_name, redirectHost: new URL(p.redirect_uri).host, error: "Wrong password" }), 401);
+    return c.html(loginPage(pageLang(c), { id, clientName: p.client_name, redirectHost: new URL(p.redirect_uri).host, error: "Wrong password" }), 401);
   }
 
   pending.delete(id);

@@ -22,7 +22,7 @@ const setting = (key: string) => { const r = db.query("SELECT value FROM setting
 const keep = (key: string, value: unknown) => db.query("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").run(key, JSON.stringify(value), now());
 
 export function baseRules(project: string) {
-  const lang: "en" | "el" = setting("base-rules-lang") === "el" ? "el" : "en", k = kept(project);
+  const lang = getLang() ?? "en", k = kept(project);
   return { lang, rules: baseList(lang).map((own, i) => ({ n: i + 1, on: !k.off.includes(i + 1), text: k.text[i + 1] ?? own, edited: i + 1 in k.text })) };
 }
 export function setBaseRule(project: string, n: unknown, on: unknown, text: unknown) {
@@ -42,9 +42,12 @@ export function setBaseRule(project: string, n: unknown, on: unknown, text: unkn
   db.query("UPDATE projects SET base_rules = ? WHERE slug = ?").run(JSON.stringify(k), project);
   return baseRules(project);
 }
-export function setBaseLang(lang: unknown) {
+/** The app's language, and the one Claude gets densho's rules in. null: nobody chose yet. (Before 0.8 it was only the rules'.) */
+export const getLang = (): "en" | "el" | null => { const l = setting("base-rules-lang"); return l === "el" || l === "en" ? l : null; };
+export function setLang(lang: unknown) {
   if (lang !== "en" && lang !== "el") throw new UserError("lang: en or el");
   keep("base-rules-lang", lang);
+  if (process.env.DENSHO_TELL_LANG) console.log(`DENSHO_LANG=${lang}`); // the tray app turns its menu to the same language
   return { lang };
 }
 /** The one-line reminder for a project: only the rules that are on there. "" when all are off. */

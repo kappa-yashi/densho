@@ -112,8 +112,7 @@ check("base rules: all 8 on by default", (await page.locator(".br-sw:checked").c
 await page.click("#br-4"); await page.waitForSelector(".br.off");
 check("base rules: a switch turns one off", (await page.textContent(".sec-note")).includes("7 of 8"));
 await page.click("#br-4"); await page.waitForSelector(".br.off", { state: "detached" });
-await page.click(".sec-lang button:has-text('ΕΛ')"); await page.waitForSelector(".br-text:has-text('Μη μαντεύεις')");
-await page.click(".sec-lang button:has-text('EN')"); await page.waitForSelector(".br-text:has-text('guess')");
+check("base rules in English", (await page.textContent(".br-list")).includes("guess"));
 await page.click("section[aria-label^=Instructions] button:has-text('Edit')");
 await page.fill(".ins-edit textarea", "My own text for my-site."); await page.click(".ins-edit .primary");
 await page.waitForSelector(".ins-text:has-text('My own text')");
@@ -230,6 +229,38 @@ for (const v of ["board", "list", "graph", "rules", "handoff", "activity", "deci
   await dragTo(id, "ready"); check("drag: closed back to to do", (await inCol(id)) === "ready");
   await page.click(`.card-t[data-id="${id}"]`); await page.waitForTimeout(300); check("a plain click still opens the task", (await page.locator("dialog[open]").count()) === 1);
   await page.keyboard.press("Escape");
+}
+
+// the whole app in Greek: one button that shows the language you would go to
+{
+  const btn = page.locator(".side .lang-btn");
+  await page.goto(BASE + "/#/my-site/board"); await page.reload(); await page.waitForSelector(".col");
+  if (!(await btn.isVisible())) await page.click("#menu-btn");
+  check("language: in English the button says ΕΛ", (await btn.textContent()) === "ΕΛ");
+  await btn.click(); await page.waitForFunction(() => document.documentElement.lang === "el" && document.querySelector(".col"));
+  check("language: in Greek it says EN", (await btn.textContent()) === "EN");
+  // English that may stay: names, terms shared with Claude, and what people wrote themselves (left out by selector)
+  const OK = /\b(densho|claude|code|chat|desktop|app|kappa|yashi|task|tasks|project|projects|board|list|graph|rules|handoff|activity|decisions?|to|do|waiting|doing|blocked|closed|done|dropped|base|instructions|premade|for|the|theme|themes|deadline|markdown|tags|slug|id|critical|path|flow|cloud|markdown|github|esc|ctrl|en|settings|repo|commit|link|links|merge|branch|pull|request|readme|release|site|main|backup|server|tokens?|private|get_context|list_projects|propose_rule_change|mcp|md|wcag|aa|json|rrggbb|kb|deleted|file|restore|softimage|xsi|editor)\b/gi;
+  const left = () => page.evaluate(() => {
+    const skip = "script, style, svg, pre, code, .logo-mark, #projects, #title, .card-t > div:first-child, .card-t .meta .chip:not(.due):not(.wait):not(.prio), .prose, .gn-t, .gi-t, .gn .gn-id, .rc, .rc-old, .decision, .feed .text, .feed a, .feed li > div, table.tasks td, #task-notes, #th-base, .th-use, .kd, #help-guide, #help-about, .rv-title, .lang-btn, option";
+    const out = [];
+    const w = document.createTreeWalker(document.querySelector("dialog[open]") ?? document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement; if (e && !e.closest(skip) && e.checkVisibility()) out.push(n.data.trim()); }
+    for (const e of (document.querySelector("dialog[open]") ?? document.body).querySelectorAll("[placeholder],[title],[aria-label]")) if (!e.closest(skip) && e.checkVisibility()) for (const a of ["placeholder", "title", "aria-label"]) if (e.getAttribute(a)) out.push(e.getAttribute(a));
+    return out;
+  }).then((l) => [...new Set(l)].filter((x) => /[A-Za-z]{2,}/.test(x.replace(OK, "").replace(/https?:\S+|[\w-]*\d[\w-]*|~?\/?[\w./-]*\.\w+|my-site|v\d+/g, "")) && !/[Α-Ωα-ωά-ώ]/.test(x) && !/^(theme: |#\d+ |my.site$|side quest$|Enter$)/.test(x)));
+  const says = async (where) => { const l = await left(); check(`Greek: ${where} ${l.length ? JSON.stringify(l) : ""}`, !l.length); };
+  for (const v of ["board", "list", "graph", "rules", "handoff", "activity", "decisions"]) { await page.goto(BASE + `/#/my-site/${v}`); await page.waitForTimeout(500); if (v === "rules") await page.click(".pm > summary"); await says(v); await page.screenshot({ path: `${out}/el-${v}.png` }); }
+  check("Greek: the base rules too", (await page.goto(BASE + "/#/my-site/rules"), await page.waitForSelector(".br-list"), (await page.textContent(".br-list")).includes("Μη μαντεύεις")));
+  for (const [where, open] of [["new task", () => page.click("#new-task")], ["search", () => page.click("#search-btn")], ["edit project", () => page.click("#edit-project")], ["groups", () => page.click("#groups-btn")], ["theme editor", () => page.click("#themer-btn")], ["help: keys", () => page.keyboard.press("?")], ["commands", () => page.keyboard.press("/")]]) {
+    await open(); await page.waitForTimeout(300); await says(where); await page.screenshot({ path: `${out}/el-${where.replace(/\W+/g, "-")}.png` }); await page.keyboard.press("Escape"); await page.waitForTimeout(150);
+  }
+  await page.click("#edit-project"); await page.fill("#p-name", " "); await page.click("#project-save"); await page.waitForTimeout(300);
+  check("Greek: a server message too", (await page.textContent("#project-err")).includes("κενό"), await page.textContent("#project-err")); await page.keyboard.press("Escape");
+  const c2 = await browser.newContext({ locale: "en-US" }); const p2 = await c2.newPage(); await p2.goto(BASE + "/"); await p2.fill("#login-pw", process.env.DENSHO_TEST_PASSWORD ?? "test-password-123"); await p2.keyboard.press("Enter");
+  await p2.waitForFunction(() => document.documentElement.lang === "el" && document.querySelector(".col")); check("language: another device follows", true); await c2.close();
+  await page.goto(BASE + "/#/my-site/board"); await page.waitForSelector(".col");
+  await btn.click(); await page.waitForFunction(() => document.documentElement.lang === "en" && document.querySelector(".col")); check("language: and back to English", (await btn.textContent()) === "ΕΛ");
 }
 
 check("no console / CSP errors", consoleErr.length === 0, consoleErr.join(" | "));

@@ -66,8 +66,10 @@ switch (cmd) {
     let port = local.port;
     for (let i = 0; i < 20 && !(await portFree(port)); i++) port = DEFAULT_PORT + 1 + i;
     if (port !== local.port) { local.port = port; saveLocal(local); setEnv(port); }
+    if (printLink) process.env.DENSHO_TELL_LANG = "1"; // the tray app follows the language chosen in densho
     const { serve } = await import("./app");
     serve();
+    if (printLink) { const { getLang } = await import("./rules"); const l = getLang(); if (l) console.log(`DENSHO_LANG=${l}`); }
     if (!args.includes("--no-open") || printLink) {
       const { newLoginKey } = await import("./api");
       show(`${base(port)}/#k=${newLoginKey()}`);

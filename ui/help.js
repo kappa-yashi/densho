@@ -24,7 +24,7 @@ Each project keeps:
 
 The rules page of a project has three parts.
 
-**1. Base Rules**: how Claude behaves. Every project has all eight on from its creation. Each has a switch and an *edit* button, for this project only, and **only you can use them**: Claude can't switch one off, change it or even propose it. Nothing in a chat overrides them; for a single exception you say so in clear words, for that one time. *EN / ΕΛ* sets their language. Claude gets them in full each time it opens a project, and a one-line reminder each time it writes in densho, because in a long chat instructions fade.
+**1. Base Rules**: how Claude behaves. Every project has all eight on from its creation. Each has a switch and an *edit* button, for this project only, and **only you can use them**: Claude can't switch one off, change it or even propose it. Nothing in a chat overrides them; for a single exception you say so in clear words, for that one time. Claude gets them in the language you chose for densho. Claude gets them in full each time it opens a project, and a one-line reminder each time it writes in densho, because in a long chat instructions fade.
 
 **2. Instructions for the Claude app**: the text that sends Claude to densho. densho has a ready one; *Edit* changes it for this project, *Copy* takes it to Claude.
 
@@ -75,6 +75,10 @@ Claude sees today's date and the project's late and close tasks every time it pi
 Give a project a **deadline** (*edit project → Deadline*, or tell Claude: "the site has to be ready by 28 Feb"). Claude gives each task an **estimate** in work days, and densho works out the plan, counting Monday to Friday, with independent tasks running in parallel: when each task has to start and finish, how many days of slack it has, the **critical path**, and whether the whole thing **fits**. A bar over the project shows it: *on track, N work days to spare* or *late by N work days*. The plan's dates show on the cards (dashed, ↑) and move by themselves when a task closes or an estimate changes. Your own dates stay as you set them.
 
 The plan skips **public holidays** (Greece: the fixed days and the ones that move with Orthodox Easter; set per project, automatic means Greece when the time zone is Europe/Athens) and the project's **days off** (*edit project*: one per line, a day or a range like 2027-08-01..2027-08-20).
+
+## Language
+
+The **ΕΛ** button at the bottom of the side panel turns all of densho to Greek, and then says **EN** to turn it back. It holds on all your devices, and Claude gets the base rules and the premade rules in the same language. Rules you changed stay as you wrote them, and so do tasks and handoffs. A few words stay English in Greek too (task, project, board, handoff, the statuses), because Claude uses the same ones.
 
 ## Projects and groups
 
@@ -129,7 +133,7 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 ## Οι προβολές
 
-- **board**: στήλες ανά κατάσταση. Σύρε μια κάρτα σε άλλη στήλη για να αλλάξει κατάσταση· το *Undo* την επιστρέφει. Σε οθόνη αφής κράτα πρώτα την κάρτα πατημένη. Το *waiting* γεμίζει μόνο του, από το τι περιμένει κάθε task. Στο κινητό οι στήλες κλείνουν: πατάς μία για να ανοίξει.
+- **board**: στήλες ανά κατάσταση. Σύρε μια κάρτα σε άλλη στήλη για να αλλάξει κατάσταση· η *Αναίρεση* την επιστρέφει. Σε οθόνη αφής κράτα πρώτα την κάρτα πατημένη. Το *waiting* γεμίζει μόνο του, από το τι περιμένει κάθε task. Στο κινητό οι στήλες κλείνουν: πατάς μία για να ανοίξει.
 - **list**: όλα τα tasks σε πίνακα, με φίλτρο κατάστασης ή λέξεων.
 - **graph**: τα tasks και οι αποφάσεις ως κόμβοι, με βέλη για το «περιμένει». Το *flow* τα βάζει με τη σειρά που πρέπει να γίνουν, το *cloud* τα αφήνει να ομαδοποιηθούν ελεύθερα. Πατάς έναν κόμβο για να δεις τι περιμένει και τι ξεκλειδώνει· πατάς ξανά για να ανοίξει. **▸ N** = πόσα ανοιχτά tasks ξεκλειδώνει αν τελειώσει. Το *critical path* είναι η μεγαλύτερη αλυσίδα ανοιχτών tasks: αυτή καθορίζει πότε τελειώνει το project. Δείχνει ένα project, την ομάδα του ή τα πάντα.
 - **handoff**: το κείμενο «πού είμαστε», με τις εκδόσεις του.
@@ -140,29 +144,29 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 Η σελίδα rules ενός project έχει τρία μέρη.
 
-**1. Base Rules (βασικοί κανόνες)**: πώς φέρεται ο Claude. Κάθε project τους έχει και τους οκτώ ενεργούς από τη δημιουργία του. Ο καθένας έχει διακόπτη και κουμπί *edit*, μόνο για αυτό το project, και **τα χρησιμοποιείς μόνο εσύ**: ο Claude δεν μπορεί να τον κλείσει, να τον αλλάξει, ούτε να το προτείνει. Τίποτα σε ένα chat δεν τους παρακάμπτει· για μία εξαίρεση το λες εσύ, με καθαρά λόγια, για εκείνη τη φορά. Το *EN / ΕΛ* ορίζει τη γλώσσα τους. Ο Claude τους παίρνει ολόκληρους κάθε φορά που ανοίγει ένα project, και μια υπενθύμιση μίας γραμμής κάθε φορά που γράφει στο densho, γιατί σε μεγάλο chat οι οδηγίες ξεθωριάζουν.
+**1. Base Rules (βασικοί κανόνες)**: πώς φέρεται ο Claude. Κάθε project τους έχει και τους οκτώ ενεργούς από τη δημιουργία του. Ο καθένας έχει διακόπτη και κουμπί *αλλαγή*, μόνο για αυτό το project, και **τα χρησιμοποιείς μόνο εσύ**: ο Claude δεν μπορεί να τον κλείσει, να τον αλλάξει, ούτε να το προτείνει. Τίποτα σε ένα chat δεν τους παρακάμπτει· για μία εξαίρεση το λες εσύ, με καθαρά λόγια, για εκείνη τη φορά. Τους παίρνει στη γλώσσα που έχεις διαλέξει για το densho. Ο Claude τους παίρνει ολόκληρους κάθε φορά που ανοίγει ένα project, και μια υπενθύμιση μίας γραμμής κάθε φορά που γράφει στο densho, γιατί σε μεγάλο chat οι οδηγίες ξεθωριάζουν.
 
-**2. Instructions for the Claude app**: το κείμενο που στέλνει τον Claude στο densho. Υπάρχει ένα έτοιμο· με το *Edit* το αλλάζεις για αυτό το project, με το *Copy* το πας στον Claude.
+**2. Instructions for the Claude app**: το κείμενο που στέλνει τον Claude στο densho. Υπάρχει ένα έτοιμο· με την *Αλλαγή* το προσαρμόζεις σε αυτό το project, με την *Αντιγραφή* το πας στον Claude.
 
 **3. Project Rules**: ό,τι ισχύει μόνο σε αυτό το project. Έχει δύο μέρη: τα **Instructions**, το κείμενο που γράφεται για αυτό το project, και τα **Premade**, έτοιμους κανόνες με διακόπτη.
 
-Τα **Premade** είναι κανόνες που φάνηκαν χρήσιμοι σε άλλα projects: περιγραφή σε κάθε release, backup πριν αλλάξει μια βάση δεδομένων και άλλοι. Είναι όλοι κλειστοί· ανοίγεις όσους ταιριάζουν στο project. Το *edit* αλλάζει τη διατύπωση μόνο για αυτό το project, και το *+ your own* προσθέτει έναν κανόνα που μπορεί να ανοίξει κάθε project. Ο Claude παίρνει όσους είναι ανοιχτοί· από τους υπόλοιπους βλέπει μόνο τους τίτλους, για να σου πει αν κάποιος θα βοηθούσε. Τον διακόπτη τον έχεις μόνο εσύ.
+Τα **Premade** είναι κανόνες που φάνηκαν χρήσιμοι σε άλλα projects: περιγραφή σε κάθε release, backup πριν αλλάξει μια βάση δεδομένων και άλλοι. Είναι όλοι κλειστοί· ανοίγεις όσους ταιριάζουν στο project. Η *αλλαγή* αλλάζει τη διατύπωση μόνο για αυτό το project, και το *+ δικός σου* προσθέτει έναν κανόνα που μπορεί να ανοίξει κάθε project. Ο Claude παίρνει όσους είναι ανοιχτοί· από τους υπόλοιπους βλέπει μόνο τους τίτλους, για να σου πει αν κάποιος θα βοηθούσε. Τον διακόπτη τον έχεις μόνο εσύ.
 
 Τα **Instructions** είναι ό,τι πρέπει να τηρεί πάντα εκεί ο Claude. Τα διαβάζει πρώτα, κάθε φορά που ανοίγει το project, στο chat και στο Claude Code. Τα γράφεις εσύ στην προβολή **rules** ή τα προτείνει ο Claude.
 
 **Ούτε κανόνα ενός project μπορεί να αλλάξει ο Claude.** Προτείνει μία αλλαγή τη φορά, και το project δείχνει μια μπάρα μέχρι να απαντήσεις. Η πρόταση λέει ποιο project είναι και πού είχατε μείνει, τι λέει ο κανόνας **τώρα** και τι **θα λέει** (με σημαδεμένες τις λέξεις που αλλάζουν), **γιατί**, τι καλυτερεύει, τι χειροτερεύει και τι γίνεται αν πεις όχι. Μπορείς να **δεχτείς**, να **αρνηθείς** (με λόγο, για να μη σε ξαναρωτήσει) ή να **ρωτήσεις πρώτα**: ο Claude βλέπει την ερώτησή σου την επόμενη φορά που ανοίγει το project και επιστρέφει με την απάντηση. Μέχρι να δεχτείς ισχύει ο παλιός κανόνας. Δεν υπάρχει βιασύνη: η πρόταση περιμένει όσο θέλεις.
 
-Κρατιούνται όλες οι εκδόσεις, και το *Bring this back* γυρίζει σε παλιότερη.
+Κρατιούνται όλες οι εκδόσεις, και το *Φέρε αυτήν πίσω* γυρίζει σε παλιότερη.
 
-**Γιατί το κείμενο στα instructions είναι τόσο μικρό**: ο Claude δεν μπορεί να αλλάξει τα instructions ενός Claude Project, οπότε παλιώνουν. Το *Copy* σου δίνει ένα μικρό κείμενο που το βάζεις εκεί μία φορά και στέλνει τον Claude στο densho. Είναι οδηγία, όχι κλειδαριά: ο Claude θα την ακολουθεί σχεδόν πάντα.
+**Γιατί το κείμενο στα instructions είναι τόσο μικρό**: ο Claude δεν μπορεί να αλλάξει τα instructions ενός Claude Project, οπότε παλιώνουν. Η *Αντιγραφή* σου δίνει ένα μικρό κείμενο που το βάζεις εκεί μία φορά και στέλνει τον Claude στο densho. Είναι οδηγία, όχι κλειδαριά: ο Claude θα την ακολουθεί σχεδόν πάντα.
 
 **Στήσιμο, μία φορά ανά project. Αν το Claude Project έχει ήδη instructions, μην τα σβήσεις ακόμα**: μπορεί να έχουν κανόνες που δεν υπάρχουν πουθενά αλλού.
 1. Σε ένα chat εκείνου του Project γράψε: «διάβασε τα instructions του project και πρότεινε τα rules του στο densho». (Για το CLAUDE.md ενός repo, το ίδιο στο Claude Code.)
 2. Απάντησε στις προτάσεις στο rules και κοίτα ότι δεν λείπει κάτι που χρειάζεσαι.
-3. Κράτα ένα αντίγραφο από τα παλιά instructions και μετά βάλε στη θέση τους το κείμενο του *Copy*.
+3. Κράτα ένα αντίγραφο από τα παλιά instructions και μετά βάλε στη θέση τους το κείμενο της *Αντιγραφής*.
 4. Σε νέο chat ρώτα «ποιοι είναι οι κανόνες του project;»: ο Claude πρέπει να απαντήσει από το densho.
 
-**Για όλα τα υπόλοιπα chat** (*Instructions for the Claude app → all chats*): ένα κείμενο για όλα τα chat, και έξω από Claude Project. Το βάζεις στα *Settings* του Claude, στο πεδίο με τις οδηγίες σου, **κάτω** από ό,τι έχεις ήδη, όχι στη θέση του. Για το Claude Code μπαίνει στο \`~/.claude/CLAUDE.md\`.
+**Για όλα τα υπόλοιπα chat** (*Instructions for the Claude app → όλα τα chat*): ένα κείμενο για όλα τα chat, και έξω από Claude Project. Το βάζεις στα *Settings* του Claude, στο πεδίο με τις οδηγίες σου, **κάτω** από ό,τι έχεις ήδη, όχι στη θέση του. Για το Claude Code μπαίνει στο \`~/.claude/CLAUDE.md\`.
 
 ## Καταστάσεις και χρώματα
 
@@ -177,30 +181,34 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 ## Εύρεση
 
-- **search** (πλήκτρο **s**): με αριθμό task (\`107\`, \`#107\`, \`#107 #112\`) δείχνει πρώτα αυτό και μετά όσα το περιμένουν ή το αναφέρουν· με λέξεις ψάχνει τίτλους, κείμενο και tags σε όλα τα projects. Το *graph* σε ένα αποτέλεσμα το ανοίγει στον γράφο.
-- **command palette** (πλήκτρο **/**): κάθε ενέργεια, project και theme με το όνομά του.
+- **αναζήτηση** (πλήκτρο **s**): με αριθμό task (\`107\`, \`#107\`, \`#107 #112\`) δείχνει πρώτα αυτό και μετά όσα το περιμένουν ή το αναφέρουν· με λέξεις ψάχνει τίτλους, κείμενο και tags σε όλα τα projects. Το *graph* σε ένα αποτέλεσμα το ανοίγει στον γράφο.
+- **λίστα εντολών** (πλήκτρο **/**): κάθε ενέργεια, project και theme με το όνομά του.
 
 ## Προθεσμίες
 
-Ένα task μπορεί να έχει **ημερομηνία λήξης** (μέρα, χωρίς ώρα): το πεδίο *Due* στο task. Φαίνεται στις κάρτες: κόκκινο όταν αργεί, πορτοκαλί μέσα σε 7 μέρες. Σε κάθε στήλη πάει πρώτο ό,τι λήγει νωρίτερα. Ένα task που το περιμένει άλλο **κληρονομεί** την πιο κοντινή ημερομηνία (διακεκομμένο με ↑: «χρειάζεται για το #N»). Το densho προειδοποιεί όταν ένα task λήγει πριν από κάτι που περιμένει. Κάθε μετάθεση ημερομηνίας μένει στο ιστορικό του task.
+Ένα task μπορεί να έχει **ημερομηνία λήξης** (μέρα, χωρίς ώρα): το πεδίο *Λήξη* στο task. Φαίνεται στις κάρτες: κόκκινο όταν αργεί, πορτοκαλί μέσα σε 7 μέρες. Σε κάθε στήλη πάει πρώτο ό,τι λήγει νωρίτερα. Ένα task που το περιμένει άλλο **κληρονομεί** την πιο κοντινή ημερομηνία (διακεκομμένο με ↑: «χρειάζεται για το #N»). Το densho προειδοποιεί όταν ένα task λήγει πριν από κάτι που περιμένει. Κάθε μετάθεση ημερομηνίας μένει στο ιστορικό του task.
 
 Ο Claude βλέπει τη σημερινή ημερομηνία και τα εκπρόθεσμα ή κοντινά tasks κάθε φορά που πιάνει το project. Η μέρα μετράει στη ζώνη ώρας του υπολογιστή σου (σε server: \`TZ\`, π.χ. Europe/Athens).
 
 ## Προθεσμία project και πλάνο
 
-Δώσε στο project **προθεσμία** (*edit project → Deadline*, ή πες στον Claude «το site πρέπει να είναι έτοιμο ως τις 28/2»). Ο Claude δίνει σε κάθε task μια **εκτίμηση** σε εργάσιμες, και το densho βγάζει το πλάνο: μετράει Δευτέρα με Παρασκευή, και όσα tasks δεν εξαρτώνται το ένα από το άλλο τρέχουν παράλληλα. Δείχνει πότε πρέπει να ξεκινήσει και να τελειώσει κάθε task, πόσο περιθώριο έχει, το **critical path** και αν **βγαίνει** το σύνολο. Μια μπάρα πάνω από το project το λέει: *on track, N work days to spare* ή *late by N work days*. Οι ημερομηνίες του πλάνου φαίνονται στις κάρτες (διακεκομμένες, ↑) και μετακινούνται μόνες τους όταν κλείνει ένα task ή αλλάζει μια εκτίμηση. Οι δικές σου ημερομηνίες μένουν όπως τις έβαλες.
+Δώσε στο project **προθεσμία** (*αλλαγή project → Deadline*, ή πες στον Claude «το site πρέπει να είναι έτοιμο ως τις 28/2»). Ο Claude δίνει σε κάθε task μια **εκτίμηση** σε εργάσιμες, και το densho βγάζει το πλάνο: μετράει Δευτέρα με Παρασκευή, και όσα tasks δεν εξαρτώνται το ένα από το άλλο τρέχουν παράλληλα. Δείχνει πότε πρέπει να ξεκινήσει και να τελειώσει κάθε task, πόσο περιθώριο έχει, το **critical path** και αν **βγαίνει** το σύνολο. Μια μπάρα πάνω από το project το λέει: *βγαίνει, περισσεύουν N εργάσιμες* ή *N εργάσιμες πίσω*. Οι ημερομηνίες του πλάνου φαίνονται στις κάρτες (διακεκομμένες, ↑) και μετακινούνται μόνες τους όταν κλείνει ένα task ή αλλάζει μια εκτίμηση. Οι δικές σου ημερομηνίες μένουν όπως τις έβαλες.
 
-Το πλάνο παραλείπει τις **αργίες** (Ελλάδα: οι σταθερές και όσες ακολουθούν το ορθόδοξο Πάσχα· ρυθμίζεται ανά project, και το automatic σημαίνει Ελλάδα όταν η ζώνη ώρας είναι Europe/Athens) και τις **μέρες εκτός** του project (*edit project*: μία ανά γραμμή, μέρα ή διάστημα όπως 2027-08-01..2027-08-20).
+Το πλάνο παραλείπει τις **αργίες** (Ελλάδα: οι σταθερές και όσες ακολουθούν το ορθόδοξο Πάσχα· ρυθμίζεται ανά project, και το «αυτόματα» σημαίνει Ελλάδα όταν η ζώνη ώρας είναι Europe/Athens) και τις **μέρες εκτός** του project (*αλλαγή project*: μία ανά γραμμή, μέρα ή διάστημα όπως 2027-08-01..2027-08-20).
+
+## Γλώσσα
+
+Το κουμπί **EN** κάτω στο πλαϊνό γυρίζει όλο το densho στα αγγλικά, και μετά γράφει **ΕΛ** για να γυρίσεις πίσω. Ισχύει σε όλες τις συσκευές σου, και ο Claude παίρνει τους βασικούς και τους έτοιμους κανόνες στην ίδια γλώσσα. Όσους έχεις αλλάξει εσύ μένουν όπως τους έγραψες, το ίδιο και τα tasks και τα handoff. Μερικές λέξεις μένουν αγγλικές επίτηδες (task, project, board, handoff, οι καταστάσεις), γιατί τις ίδιες χρησιμοποιεί και ο Claude.
 
 ## Projects και ομάδες
 
-Ένα project μπορεί να ανήκει σε **ομάδα**, π.χ. το Project του Claude όπου ζει. Το *groups* στο πλαϊνό μετακινεί projects ανάμεσα σε ομάδες και τις μετονομάζει· το *edit project* αλλάζει ένα project. Το graph μπορεί να δείξει ολόκληρη ομάδα.
+Ένα project μπορεί να ανήκει σε **ομάδα**, π.χ. το Project του Claude όπου ζει. Το *ομάδες* στο πλαϊνό μετακινεί projects ανάμεσα σε ομάδες και τις μετονομάζει· το *αλλαγή project* αλλάζει ένα project. Το graph μπορεί να δείξει ολόκληρη ομάδα.
 
-**Σβήσιμο project** (tasks, handoff, αποφάσεις, activity): *edit project → Delete project…* και επιβεβαίωση δύο φορές (τη δεύτερη γράφεις το id του project). Πριν σβήσει, το densho κρατάει αντίγραφο στον φάκελο *deleted* δίπλα στα δεδομένα του· το \`densho restore-project <αρχείο>\` το φέρνει πίσω. Ο Claude δεν μπορεί να σβήσει project: μπορεί μόνο να το ζητήσει, και στο project εμφανίζεται κόκκινη μπάρα όπου διαλέγεις *Delete…* ή *Keep it*.
+**Σβήσιμο project** (tasks, handoff, αποφάσεις, activity): *αλλαγή project → Διαγραφή project…* και επιβεβαίωση δύο φορές (τη δεύτερη γράφεις το id του project). Πριν σβήσει, το densho κρατάει αντίγραφο στον φάκελο *deleted* δίπλα στα δεδομένα του· το \`densho restore-project <αρχείο>\` το φέρνει πίσω. Ο Claude δεν μπορεί να σβήσει project: μπορεί μόνο να το ζητήσει, και στο project εμφανίζεται κόκκινη μπάρα όπου διαλέγεις *Διαγραφή…* ή *Κράτα το*.
 
 ## Themes
 
-19 έτοιμα themes, και το **edit theme** για να φτιάξεις δικό σου: ξεκινάς από οποιοδήποτε, αλλάζεις τα 11 χρώματα, και το densho ελέγχει ότι το κείμενο διαβάζεται (WCAG AA). Τα δικά σου themes μένουν στον server, οπότε τα έχει κάθε συσκευή. Το *export / import .json* χρησιμοποιεί το ίδιο αρχείο με τον theme editor του kappayashi.page.
+19 έτοιμα themes, και το **αλλαγή theme** για να φτιάξεις δικό σου: ξεκινάς από οποιοδήποτε, αλλάζεις τα 11 χρώματα, και το densho ελέγχει ότι το κείμενο διαβάζεται (WCAG AA). Τα δικά σου themes μένουν στον server, οπότε τα έχει κάθε συσκευή. Το *εξαγωγή / εισαγωγή .json* χρησιμοποιεί το ίδιο αρχείο με τον theme editor του kappayashi.page.
 
 Το **Softimage XSI** φέρνει και δικά του σχήματα, όχι μόνο χρώματα: ζεστά γκρι σε πλέγμα 24px, ένα pixel ανάγλυφο, σκούρα πεδία για γράψιμο, στρογγυλές γωνίες. Τα χρώματα κατάστασης είναι τα ίδια πέντε, λίγο πιο σβηστά.
 
@@ -208,22 +216,22 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 Ο Claude φτάνει στο densho μέσω **MCP**. Σε ένα chat ή session ζητάς ό,τι θες («δείξε μου τα ανοιχτά tasks στο densho», «πρόσθεσε ένα task…», «τι περιμένει το #107;»).
 - Το **Claude Code** παίρνει επιπλέον την κατάσταση του project στην αρχή κάθε session και καταγράφει τα commits του στο τέλος (hooks). Σε κάθε repo βάζεις ένα αρχείο \`.densho\` με μία γραμμή: \`project=<slug>\`.
-- Το **Claude Desktop και το Claude Code** συνδέονται με ένα κουμπί στη σελίδα setup (desktop app), ή με \`densho connect\`.
+- Το **Claude Desktop και το Claude Code** συνδέονται με ένα κουμπί στη σελίδα ρυθμίσεων (desktop app), ή με \`densho connect\`.
 
 ## Άλλα AI (έξτρα)
 
-Το densho είναι φτιαγμένο για τον Claude. Και άλλα εργαλεία που μιλάνε MCP μπορούν να το χρησιμοποιούν, με το δικό τους όνομα: ChatGPT desktop / Codex, Cursor, Gemini CLI, VS Code (Copilot), Windsurf. Τα συνδέεις στη σελίδα setup ή με \`densho connect <εργαλείο>\`, και βάζεις τη σημείωση του densho στο AGENTS.md του repo (\`densho agents-md <slug>\`), γιατί δεν παίρνουν μόνα τους την κατάσταση του project.
+Το densho είναι φτιαγμένο για τον Claude. Και άλλα εργαλεία που μιλάνε MCP μπορούν να το χρησιμοποιούν, με το δικό τους όνομα: ChatGPT desktop / Codex, Cursor, Gemini CLI, VS Code (Copilot), Windsurf. Τα συνδέεις στη σελίδα ρυθμίσεων ή με \`densho connect <εργαλείο>\`, και βάζεις τη σημείωση του densho στο AGENTS.md του repo (\`densho agents-md <slug>\`), γιατί δεν παίρνουν μόνα τους την κατάσταση του project.
 
 ## Desktop app
 
-- Τρέχει στον υπολογιστή σου και μένει στο **tray**: αν κλείσεις το παράθυρο συνεχίζει να τρέχει· το *Quit densho* στο tray το σταματάει· το *Start with the computer* είναι ένα τικ εκεί.
-- Η **σελίδα setup** (ανοίγει την πρώτη φορά· μετά από το κουμπί **setup** στο πλαϊνό, το tray ή το palette): σύνδεση του Claude, φάκελος για **ημερήσιο backup** (κρατάει 14 μέρες), παραδείγματα projects.
-- **Your other devices**: προαιρετικό. Μοιράζεται αυτό το densho στο δίκτυο Tailscale σου με κωδικό και token, ώστε οι άλλοι υπολογιστές σου και ο browser του κινητού να το χρησιμοποιούν. Τίποτα δεν γίνεται δημόσιο.
+- Τρέχει στον υπολογιστή σου και μένει στο **tray**: αν κλείσεις το παράθυρο συνεχίζει να τρέχει· το *Κλείσιμο του densho* στο tray το σταματάει· το *Να ξεκινάει με τον υπολογιστή* είναι ένα τικ εκεί.
+- Η **σελίδα ρυθμίσεων** (ανοίγει την πρώτη φορά· μετά από το κουμπί **ρυθμίσεις** στο πλαϊνό, το tray ή τη λίστα εντολών): σύνδεση του Claude, φάκελος για **ημερήσιο backup** (κρατάει 14 μέρες), παραδείγματα projects.
+- **Οι άλλες σου συσκευές**: προαιρετικό. Μοιράζεται αυτό το densho στο δίκτυο Tailscale σου με κωδικό και token, ώστε οι άλλοι υπολογιστές σου και ο browser του κινητού να το χρησιμοποιούν. Τίποτα δεν γίνεται δημόσιο.
 - Τα chat στο claude.ai στον browser και στο app του Claude στο κινητό δεν φτάνουν σε densho που τρέχει στον υπολογιστή σου ή στο Tailscale σου.
 
 ## Νέα έκδοση
 
-Όταν βγει νέα έκδοση, το λέει μια μπάρα στην κορυφή του app, με link στο τι αλλάζει. Το densho δεν την εγκαθιστά ποτέ μόνο του. Το *Later* κρύβει την μπάρα μέχρι την επόμενη έκδοση. Ο διακόπτης είναι στο *Help → about*.
+Όταν βγει νέα έκδοση, το λέει μια μπάρα στην κορυφή του app, με link στο τι αλλάζει. Το densho δεν την εγκαθιστά ποτέ μόνο του. Το *Αργότερα* κρύβει την μπάρα μέχρι την επόμενη έκδοση. Ο διακόπτης είναι στο *βοήθεια → σχετικά*.
 
 - **Desktop app**: κάνε ένα backup, κλείσε το densho από το tray, εγκατάστησε τη νέα έκδοση πάνω στην παλιά και άνοιξέ το. Τα δεδομένα σου μένουν. Μετά κλείσε εντελώς το Claude Desktop και άνοιξέ το ξανά.
 - **Δικός σου server**: στον φάκελο του densho, \`scripts/backup.sh\`, μετά \`git pull\`, μετά \`docker compose up -d --build\`.

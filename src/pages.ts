@@ -2,8 +2,21 @@
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
 
-const shell = (title: string, inner: string) => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+// Greek when the app is in Greek (or, before anybody chose, when the browser is)
+const EL: Record<string, string> = {
+  "Authorize": "Άδεια", "Grant access": "Άδεια πρόσβασης", "wants to read and write your densho.": "ζητάει να διαβάζει και να γράφει στο densho σου.",
+  "After approval you go back to": "Μετά την έγκριση επιστρέφεις στο", "If you did not just start this from Claude, press Deny.": "Αν δεν το ξεκίνησες μόλις τώρα από τον Claude, πάτα Όχι.",
+  "Password": "Κωδικός", "Approve": "Εγκρίνω", "Deny": "Όχι", "Wrong password": "Λάθος κωδικός",
+  "Unknown client": "Άγνωστη εφαρμογή", "This client is not registered with densho.": "Αυτή η εφαρμογή δεν είναι δηλωμένη στο densho.",
+  "Bad redirect": "Λάθος επιστροφή", "redirect_uri does not match the registered client.": "Το redirect_uri δεν ταιριάζει με την εφαρμογή που δηλώθηκε.",
+  "Expired": "Έληξε", "This sign-in request expired. Start again from Claude.": "Αυτό το αίτημα εισόδου έληξε. Ξεκίνα ξανά από τον Claude.",
+  "Slow down": "Λίγο πιο αργά", "Too many failed attempts. Try again in 15 minutes.": "Πολλές λάθος προσπάθειες. Δοκίμασε ξανά σε 15 λεπτά.",
+};
+export type Lang = "en" | "el";
+const tr = (l: Lang, s: string) => (l === "el" ? EL[s] ?? s : s);
+
+const shell = (l: Lang, title: string, inner: string) => `<!doctype html>
+<html lang="${l}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>${esc(title)} · densho</title>
@@ -13,26 +26,27 @@ const shell = (title: string, inner: string) => `<!doctype html>
 ${inner}
 </main></body></html>`;
 
-export function loginPage(o: { id: string; clientName: string; redirectHost: string; error?: string }) {
-  return shell("Authorize", `
-<h1>Grant access</h1>
-<p class="who"><b>${esc(o.clientName)}</b> wants to read and write your densho.</p>
-<p class="dest">After approval you go back to <code>${esc(o.redirectHost)}</code>.
-If you did not just start this from Claude, press Deny.</p>
-${o.error ? `<p class="err" role="alert">${esc(o.error)}</p>` : ""}
+export function loginPage(l: Lang, o: { id: string; clientName: string; redirectHost: string; error?: string }) {
+  const _ = (s: string) => tr(l, s);
+  return shell(l, _("Authorize"), `
+<h1>${_("Grant access")}</h1>
+<p class="who"><b>${esc(o.clientName)}</b> ${_("wants to read and write your densho.")}</p>
+<p class="dest">${_("After approval you go back to")} <code>${esc(o.redirectHost)}</code>.
+${_("If you did not just start this from Claude, press Deny.")}</p>
+${o.error ? `<p class="err" role="alert">${esc(_(o.error))}</p>` : ""}
 <form method="post" action="/authorize">
   <input type="hidden" name="req" value="${esc(o.id)}">
-  <label for="pw">Password</label>
+  <label for="pw">${_("Password")}</label>
   <input id="pw" name="password" type="password" autocomplete="current-password" autofocus>
   <div class="row">
-    <button name="action" value="approve" type="submit">Approve</button>
-    <button name="action" value="deny" type="submit" class="ghost" formnovalidate>Deny</button>
+    <button name="action" value="approve" type="submit">${_("Approve")}</button>
+    <button name="action" value="deny" type="submit" class="ghost" formnovalidate>${_("Deny")}</button>
   </div>
 </form>`);
 }
 
-export const messagePage = (title: string, text: string) =>
-  shell(title, `<h1>${esc(title)}</h1><p>${esc(text)}</p>`);
+export const messagePage = (l: Lang, title: string, text: string) =>
+  shell(l, tr(l, title), `<h1>${esc(tr(l, title))}</h1><p>${esc(tr(l, text))}</p>`);
 
 export const CSS = `:root{color-scheme:dark;--bg:#0b0d0c;--fg:#d7e0d9;--dim:#7d8a81;--acc:#7fe3a6;--err:#ff6b6b;--line:#1f2622}
 *{box-sizing:border-box}html,body{margin:0;height:100%}

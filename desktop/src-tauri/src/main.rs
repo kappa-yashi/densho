@@ -8,15 +8,39 @@ use std::sync::Mutex;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager, RunEvent, Url, WindowEvent,
+    AppHandle, Manager, RunEvent, Url, WindowEvent, Wry,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_shell::{process::CommandChild, process::CommandEvent, ShellExt};
+
+struct TrayTexts {
+    open: MenuItem<Wry>,
+    browser: MenuItem<Wry>,
+    setup: MenuItem<Wry>,
+    auto: CheckMenuItem<Wry>,
+    quit: MenuItem<Wry>,
+}
+
+// The language chosen in densho, which prints `DENSHO_LANG=el|en` when it starts and when it changes.
+fn set_lang(app: &AppHandle, lang: &str) {
+    let t = match lang {
+        "el" => ["Άνοιγμα του densho", "Άνοιγμα στον browser", "Σύνδεση του Claude, backup…", "Να ξεκινάει με τον υπολογιστή", "Κλείσιμο του densho"],
+        _ => ["Open densho", "Open in the browser", "Connect Claude, backups…", "Start with the computer", "Quit densho"],
+    };
+    if let Some(m) = app.state::<Densho>().menu.lock().unwrap().as_ref() {
+        let _ = m.open.set_text(t[0]);
+        let _ = m.browser.set_text(t[1]);
+        let _ = m.setup.set_text(t[2]);
+        let _ = m.auto.set_text(t[3]);
+        let _ = m.quit.set_text(t[4]);
+    }
+}
 
 #[derive(Default)]
 struct Densho {
     child: Mutex<Option<CommandChild>>,
     base: Mutex<Option<String>>, // http://127.0.0.1:<port>
+    menu: Mutex<Option<TrayTexts>>,
 }
 
 fn show(app: &AppHandle) {
@@ -64,6 +88,8 @@ fn run_densho(app: &AppHandle, args: &[&str], keep: bool, on_link: impl Fn(&AppH
                         if let Some(url) = l.trim().strip_prefix("DENSHO_LINK=") {
                             got = true;
                             on_link(&app, url.to_string());
+                        } else if let Some(lang) = l.trim().strip_prefix("DENSHO_LANG=") {
+                            set_lang(&app, lang);
                         }
                     }
                 }
@@ -99,6 +125,7 @@ fn main() {
             let sep = || PredefinedMenuItem::separator(app);
             let menu = Menu::with_items(app, &[&open, &browser, &setup, &sep()?, &auto, &sep()?, &quit])?;
             let auto2 = auto.clone();
+            *app.state::<Densho>().menu.lock().unwrap() = Some(TrayTexts { open: open.clone(), browser: browser.clone(), setup: setup.clone(), auto: auto.clone(), quit: quit.clone() });
             TrayIconBuilder::with_id("densho")
                 .icon(app.default_window_icon().cloned().expect("icon"))
                 .tooltip("densho 伝書")

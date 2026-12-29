@@ -245,7 +245,7 @@ check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.
   const ctx = async (x: string) => (await call("get_context", { project: x })).json;
   check("base rules are on in every project", (c3?.base_rules?.body.match(/^\d\. /gm) ?? []).length === 8 && /Nothing overrides/.test(c3.base_rules.note) && (await ctx("plan-demo")).base_rules.body.includes("8. "));
   const putMe = async (path: string, b: unknown, h: Record<string, string> = me) => fetch(`${BASE}/api${path}`, { method: "PUT", headers: h, body: JSON.stringify(b) });
-  for (const [path, b] of [[`/base-rules/${p}`, { n: 4, on: false }], [`/base-rules/${p}`, { n: 4, text: "x" }], ["/base-rules-lang", { lang: "el" }], [`/instructions/${p}`, { text: "x" }]] as const)
+  for (const [path, b] of [[`/base-rules/${p}`, { n: 4, on: false }], [`/base-rules/${p}`, { n: 4, text: "x" }], ["/lang", { lang: "el" }], [`/instructions/${p}`, { text: "x" }]] as const)
     check(`a token can't write ${path} ${JSON.stringify(b)}`, (await putMe(path, b, bearer)).status === 403);
   await putMe(`/base-rules/${p}`, { n: 4, on: false }); await putMe(`/base-rules/${p}`, { n: 2, text: "Deploy only on Mondays." });
   const c4 = await ctx(p);

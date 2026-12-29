@@ -512,10 +512,10 @@ dialog.dlg::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent
 /* ---------- help: guide / keys / about ---------- */
 .help { width: min(46rem, calc(100vw - 1.5rem)); }
 .help .dlg-head { flex-wrap: wrap; gap: .4rem .8rem; }
-.help-tabs, .help-lang { display: inline-flex; gap: 2px; }
+.help-tabs { display: inline-flex; gap: 2px; }
 .help-tabs { margin-left: auto; }
-.help-tabs button, .help-lang button { font-size: var(--t-help-tab); padding: .25rem .6rem; border: 1px solid transparent; }
-.help-tabs button[aria-selected="true"], .help-lang button[aria-pressed="true"] { border-color: var(--primary); color: var(--text); }
+.help-tabs button { font-size: var(--t-help-tab); padding: .25rem .6rem; border: 1px solid transparent; }
+.help-tabs button[aria-selected="true"] { border-color: var(--primary); color: var(--text); }
 .help-body { max-height: min(70vh, 46rem); overflow: auto; overscroll-behavior: contain; padding-right: .3rem; }
 .help-body h2 { font-size: var(--t-help-h2); color: var(--warm); margin: 1.2rem 0 .4rem; }
 .help-body h2:first-child { margin-top: .4rem; }
@@ -585,7 +585,6 @@ body { overflow-wrap: break-word; }
 .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; margin-bottom: .6rem; }
 .sec-head h2 { font-size: var(--t-rule-sec); margin: 0; }
 .sec-note { font-size: var(--t-rule-meta); color: var(--dim); }
-.sec-lang { margin-left: auto; display: inline-flex; gap: .3rem; }
 .rules button[aria-pressed="true"] { border-color: var(--primary); color: var(--text); }
 .rule-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
 .br-list { list-style: none; margin: .8rem 0 0; padding: 0; }

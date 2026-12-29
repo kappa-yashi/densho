@@ -29,6 +29,8 @@ jobs:
           DENSHO_TEST_PASSWORD=test-password-123 bun run scripts/smoke.ts
       - name: desktop (stdio MCP + hooks) from source
         run: bun run scripts/stdio-smoke.ts
+      - name: every text in both languages
+        run: bun run scripts/lang-check.ts
       - name: new-version notice
         run: bun run scripts/update-test.ts
 
