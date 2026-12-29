@@ -31,6 +31,8 @@ jobs:
         run: bun run scripts/stdio-smoke.ts
       - name: every text in both languages
         run: bun run scripts/lang-check.ts
+      - name: a logo is only pixels
+        run: bun run scripts/logo-test.ts
       - name: new-version notice
         run: bun run scripts/update-test.ts
 

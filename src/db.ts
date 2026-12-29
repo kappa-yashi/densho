@@ -169,6 +169,8 @@ const migrations: string[] = [
   `ALTER TABLE projects ADD COLUMN base_rules TEXT NOT NULL DEFAULT '{}'; ALTER TABLE projects ADD COLUMN instructions TEXT NOT NULL DEFAULT '';`,
   // 12: the premade rules a project has switched on, and its own wording of them
   `ALTER TABLE projects ADD COLUMN premade TEXT NOT NULL DEFAULT '{}';`,
+  // 13: a project's logo (a small PNG, base64), how light it is, and the ground behind it
+  `ALTER TABLE projects ADD COLUMN logo TEXT NOT NULL DEFAULT ''; ALTER TABLE projects ADD COLUMN logo_tone REAL; ALTER TABLE projects ADD COLUMN logo_bg TEXT NOT NULL DEFAULT 'auto';`,
 ];
 
 db.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at INTEGER NOT NULL)");

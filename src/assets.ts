@@ -6,6 +6,7 @@ import graphJs from "../ui/graph.js" with { type: "file" };
 import rulesJs from "../ui/rules.js" with { type: "file" };
 import i18nJs from "../ui/i18n.js" with { type: "file" };
 import langElJs from "../ui/lang-el.js" with { type: "file" };
+import panelJs from "../ui/panel.js" with { type: "file" };
 import dragJs from "../ui/drag.js" with { type: "file" };
 import mdJs from "../ui/md.js" with { type: "file" };
 import helpJs from "../ui/help.js" with { type: "file" };
@@ -40,6 +41,7 @@ export const ASSETS: Record<string, string> = {
   "/ui/graph.js": graphJs,
   "/ui/rules.js": rulesJs,
   "/ui/drag.js": dragJs,
+  "/ui/panel.js": panelJs,
   "/ui/i18n.js": i18nJs,
   "/ui/lang-el.js": langElJs,
   "/ui/md.js": mdJs,

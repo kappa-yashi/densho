@@ -20,12 +20,19 @@ export const EL = {
   "Password": "Κωδικός", "Sign in": "Είσοδος", "logout": "έξοδος",
 
   // side panel and top bar
-  "Projects": "Projects", "Views": "Προβολές", "Projects (p)": "Projects (p)", "+ project": "+ project", "edit project": "αλλαγή project", "Name, one line, group": "Όνομα, περιγραφή, ομάδα",
+  "Projects": "Projects", "Views": "Προβολές", "+ project": "+ project", "edit project": "αλλαγή project", "Name, one line, group": "Όνομα, περιγραφή, ομάδα",
   "groups": "ομάδες", "Put projects in groups, rename groups": "Βάλε projects σε ομάδες, άλλαξε όνομα σε ομάδες", "no group": "χωρίς ομάδα",
   "theme": "theme", "theme: {0}": "theme: {0}", "Theme (t)": "Theme (t)", "edit theme": "αλλαγή theme", "Make your own theme": "Φτιάξε δικό σου theme",
   "setup": "ρυθμίσεις", "Connect Claude, backups, starter data": "Σύνδεση του Claude, backup, παραδείγματα", "? help": "? βοήθεια", "How densho works, keys, credits (?)": "Πώς δουλεύει το densho, πλήκτρα, συντελεστές (?)",
   "Search tasks (s)": "Αναζήτηση tasks (s)", "New task (n)": "Νέο task (n)", "Asked to delete": "Ζητήθηκε διαγραφή", "Rule changes wait for your answer": "Αλλαγές κανόνων περιμένουν την απάντησή σου",
   "No projects yet": "Κανένα project ακόμα", "Create a project with “+ project”, or ask Claude to run create_project.": "Φτιάξε ένα project με το «+ project», ή πες στον Claude να τρέξει create_project.",
+
+  // side panel: logos, minimized
+  "More": "Περισσότερα", "Minimize the panel (p)": "Μίκρυνε το πλαϊνό (p)", "Hide the panel (p)": "Κρύψε το πλαϊνό (p)", "Open the panel (p)": "Άνοιξε το πλαϊνό (p)",
+  "{0} open task": "{0} ανοιχτό task", "{0} open tasks": "{0} ανοιχτά tasks", "a rule waits for your answer": "ένας κανόνας περιμένει απάντηση", "asked to delete": "ζητήθηκε διαγραφή", "{0} late": "{0} άργησε", "{0} are late": "{0} άργησαν",
+  "Logo": "Logo", "(for the side panel)": "(για το πλαϊνό)", "choose a picture": "διάλεξε εικόνα", "remove": "αφαίρεση", "ground": "φόντο", "automatic": "αυτόματο", "light": "ανοιχτό", "dark": "σκούρο",
+  "Logos beside the names too, when the panel is open (all projects, on this device)": "Logo και δίπλα στα ονόματα, όταν το πλαϊνό είναι ανοιχτό (σε όλα τα projects, σε αυτή τη συσκευή)",
+  "This SVG has parts densho doesn't accept": "Αυτό το SVG έχει μέρη που το densho δεν δέχεται", "This file is not a picture densho can read": "Αυτό το αρχείο δεν είναι εικόνα που διαβάζει το densho", "The file is too big (max 3 MB)": "Το αρχείο είναι πολύ μεγάλο (μέχρι 3 MB)", "SVG, PNG, WebP or JPG, please": "Μόνο SVG, PNG, WebP ή JPG", "The picture is empty": "Η εικόνα είναι άδεια",
 
   // deadlines and the plan
   "due today": "λήγει σήμερα", "due tomorrow": "λήγει αύριο", "due {0}": "λήγει {0}", "{0}d late": "άργησε {0}μ", " (its own date: {0})": " (δική του ημερομηνία: {0})",
@@ -69,7 +76,7 @@ export const EL = {
   "Decision": "Απόφαση", "decision in one line": "η απόφαση σε μία γραμμή", "Why": "Γιατί", "why, what was rejected": "γιατί, και τι απορρίφθηκε", "Record decision": "Γράψε την απόφαση", "decision recorded": "η απόφαση γράφτηκε", "No decisions yet.": "Καμία απόφαση ακόμα.",
 
   // command palette and search
-  "go to, new task, theme, search…": "πήγαινε, νέο task, theme, αναζήτηση…", "projects panel: open / close": "πλαϊνό με τα projects: άνοιγμα / κλείσιμο", "edit project (name, group)": "αλλαγή project (όνομα, ομάδα)", "groups: move projects, rename": "ομάδες: μετακίνηση projects, νέο όνομα",
+  "go to, new task, theme, search…": "πήγαινε, νέο task, theme, αναζήτηση…", "projects panel: open, minimized, closed": "πλαϊνό με τα projects: ανοιχτό, μικρό, κλειστό", "edit project (name, group)": "αλλαγή project (όνομα, ομάδα)", "groups: move projects, rename": "ομάδες: μετακίνηση projects, νέο όνομα",
   "setup: connect Claude, backups, starter data": "ρυθμίσεις (setup): σύνδεση του Claude, backup, παραδείγματα", "help: how densho works (guide)": "βοήθεια (help): πώς δουλεύει το densho", "about densho: credits, licence": "σχετικά με το densho (about): συντελεστές, άδεια",
   "graph: group {0}": "graph: ομάδα {0}", "view: {0}": "προβολή: {0}", "go: {0}": "πήγαινε: {0}", "theme editor: make your own theme": "επεξεργασία theme: φτιάξε δικό σου", "edit handoff": "αλλαγή handoff", "rules: read, edit, answer changes": "κανόνες (rules): διάβασε, άλλαξε, απάντησε σε προτάσεις", "pick a theme…": "διάλεξε theme…",
   "Search tasks": "Αναζήτηση tasks", "#107 or words…": "#107 ή λέξεις…", "Task number or words": "Αριθμός task ή λέξεις", "Type a task number (107, #107, #107 #112) or words from the title, text or tags. All projects.": "Γράψε αριθμό task (107, #107, #107 #112) ή λέξεις από τον τίτλο, το κείμενο ή τα tags. Ψάχνει σε όλα τα projects.",
@@ -126,7 +133,7 @@ export const EL = {
   // new version, help
   "densho {0} is out · you have {1}": "βγήκε το densho {0} · έχεις το {1}", "What's new": "Τι αλλάζει", "What's new, download": "Τι αλλάζει, κατέβασμα", "How to update": "Πώς ενημερώνω", "Hide this until the next version": "Κρύψε το μέχρι την επόμενη έκδοση", "New version": "Νέα έκδοση", "version {0}": "έκδοση {0}",
   "Help": "Βοήθεια", "guide": "οδηγός", "keys": "πλήκτρα", "about": "σχετικά", "search tasks by number or words": "αναζήτηση tasks με αριθμό ή λέξεις", "command palette": "λίστα εντολών", "move between columns / cards": "μετακίνηση σε στήλες / κάρτες", "open the focused task": "άνοιγμα του επιλεγμένου task",
-  "set status: to do · doing · blocked · done · dropped": "κατάσταση: to do · doing · blocked · done · dropped", "next view (board · list · graph · rules · handoff · activity · decisions)": "επόμενη προβολή (board · list · graph · rules · handoff · activity · decisions)", "open / close the projects panel": "άνοιγμα / κλείσιμο του πλαϊνού", "previous / next project": "προηγούμενο / επόμενο project", "edit handoff or rules (in their view)": "αλλαγή του handoff ή των κανόνων (στην προβολή τους)", "next theme": "επόμενο theme", "this help": "αυτή η βοήθεια",
+  "set status: to do · doing · blocked · done · dropped": "κατάσταση: to do · doing · blocked · done · dropped", "next view (board · list · graph · rules · handoff · activity · decisions)": "επόμενη προβολή (board · list · graph · rules · handoff · activity · decisions)", "projects panel: open · minimized · closed": "πλαϊνό: ανοιχτό · μικρό · κλειστό", "previous / next project": "προηγούμενο / επόμενο project", "edit handoff or rules (in their view)": "αλλαγή του handoff ή των κανόνων (στην προβολή τους)", "next theme": "επόμενο theme", "this help": "αυτή η βοήθεια",
 
   // setup page (desktop)
   "Set up densho on this computer": "Ρύθμισε το densho σε αυτόν τον υπολογιστή",
@@ -151,6 +158,8 @@ export const EL = {
 
 // What the server says to the person, by its English text. Messages only an AI can get are not here.
 export const EL_MSG = {
+  "This is not a picture densho can use": "Αυτή δεν είναι εικόνα που μπορεί να χρησιμοποιήσει το densho",
+  "The logo is too big": "Το logo είναι πολύ μεγάλο",
   "Wrong password": "Λάθος κωδικός",
   "Too many failed attempts. Try again in 15 minutes.": "Πολλές λάθος προσπάθειες. Δοκίμασε ξανά σε 15 λεπτά.",
   "This sign-in link has expired or was used. Open densho again.": "Αυτό το link εισόδου έληξε ή χρησιμοποιήθηκε. Άνοιξε ξανά το densho.",

@@ -9,6 +9,7 @@ import * as S from "./store";
 import * as R from "./rules";
 import * as P from "./premade-rules";
 import * as U from "./update";
+import * as L from "./logo";
 import * as T from "./themes";
 
 const COOKIE = "densho_s";
@@ -98,6 +99,14 @@ const wrap = (c: Context, fn: () => unknown) => {
 const intParam = (v: string | undefined) => (v && /^\d+$/.test(v) ? Number(v) : NaN);
 
 api.get("/me", (c) => c.json({ ok: true, via: c.get("via"), version: config.version, local: config.local, lang: R.getLang() }));
+// the side panel: logos are kept as clean PNG (src/logo.ts), and only the person sets one
+api.get("/panel", (c) => c.json(L.panel(S.today())));
+api.get("/logo/:p", (c) => {
+  const png = L.getLogo(c.req.param("p"));
+  if (!png) return c.json({ error: "not found" }, 404);
+  return c.body(new Uint8Array(png), 200, { "Content-Type": "image/png", "X-Content-Type-Options": "nosniff", "Content-Disposition": "inline; filename=logo.png", "Cache-Control": "private, max-age=31536000, immutable" });
+});
+api.put("/logo/:p", async (c) => { if (c.get("via") !== "cookie") return c.json({ error: "only a person signed in to the densho app can change this" }, 403); const b = await body(c); return wrap(c, () => L.setLogo(c.req.param("p"), b.png, b.tone, b.bg)); });
 // new version: only the person switches the check on or off, or asks now
 api.get("/update", (c) => c.json(U.status()));
 api.put("/update", async (c) => { if (c.get("via") !== "cookie") return c.json({ error: "only a person signed in to the densho app can change this" }, 403); const b = await body(c); return wrap(c, () => U.setOn(b.on)); });

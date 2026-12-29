@@ -76,6 +76,12 @@ Give a project a **deadline** (*edit project → Deadline*, or tell Claude: "the
 
 The plan skips **public holidays** (Greece: the fixed days and the ones that move with Orthodox Easter; set per project, automatic means Greece when the time zone is Europe/Athens) and the project's **days off** (*edit project*: one per line, a day or a range like 2027-08-01..2027-08-20).
 
+## The side panel
+
+The button at the top left (key **p**) goes through three states in turn, and its icon shows the next one: **open** with names, **minimized** with one square per project, **closed**. In the minimized panel a dot on a square means that the project needs you: orange when a rule waits for your answer, red when a task is late or somebody asked to delete the project. *···* at the bottom has the rest of the buttons.
+
+Give a project a **logo** in *edit project* (SVG, PNG, WebP or JPG); without one it shows two letters. densho keeps only a small picture of it, never the file. If the logo is hard to see in your theme, choose the *ground* behind it. The same place has a switch that shows logos in the open panel too.
+
 ## Language
 
 The **ΕΛ** button at the bottom of the side panel turns all of densho to Greek, and then says **EN** to turn it back. It holds on all your devices, and Claude gets the base rules and the premade rules in the same language. Rules you changed stay as you wrote them, and so do tasks and handoffs. A few words stay English in Greek too (task, project, board, handoff, the statuses), because Claude uses the same ones.
@@ -195,6 +201,12 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 Δώσε στο project **προθεσμία** (*αλλαγή project → Deadline*, ή πες στον Claude «το site πρέπει να είναι έτοιμο ως τις 28/2»). Ο Claude δίνει σε κάθε task μια **εκτίμηση** σε εργάσιμες, και το densho βγάζει το πλάνο: μετράει Δευτέρα με Παρασκευή, και όσα tasks δεν εξαρτώνται το ένα από το άλλο τρέχουν παράλληλα. Δείχνει πότε πρέπει να ξεκινήσει και να τελειώσει κάθε task, πόσο περιθώριο έχει, το **critical path** και αν **βγαίνει** το σύνολο. Μια μπάρα πάνω από το project το λέει: *βγαίνει, περισσεύουν N εργάσιμες* ή *N εργάσιμες πίσω*. Οι ημερομηνίες του πλάνου φαίνονται στις κάρτες (διακεκομμένες, ↑) και μετακινούνται μόνες τους όταν κλείνει ένα task ή αλλάζει μια εκτίμηση. Οι δικές σου ημερομηνίες μένουν όπως τις έβαλες.
 
 Το πλάνο παραλείπει τις **αργίες** (Ελλάδα: οι σταθερές και όσες ακολουθούν το ορθόδοξο Πάσχα· ρυθμίζεται ανά project, και το «αυτόματα» σημαίνει Ελλάδα όταν η ζώνη ώρας είναι Europe/Athens) και τις **μέρες εκτός** του project (*αλλαγή project*: μία ανά γραμμή, μέρα ή διάστημα όπως 2027-08-01..2027-08-20).
+
+## Το πλαϊνό
+
+Το κουμπί πάνω αριστερά (πλήκτρο **p**) περνάει με τη σειρά από τρεις καταστάσεις, και το εικονίδιό του δείχνει την επόμενη: **ανοιχτό** με ονόματα, **μικρό** με ένα τετράγωνο για κάθε project, **κλειστό**. Στο μικρό, μια κουκκίδα σημαίνει ότι το project σε χρειάζεται: πορτοκαλί όταν ένας κανόνας περιμένει απάντηση, κόκκινη όταν άργησε ένα task ή ζητήθηκε διαγραφή. Το *···* κάτω έχει τα υπόλοιπα κουμπιά.
+
+Στο *αλλαγή project* βάζεις **logo** (SVG, PNG, WebP ή JPG)· χωρίς logo φαίνονται δύο γράμματα. Το densho κρατάει μόνο μια μικρή εικόνα του, ποτέ το αρχείο. Αν δεν φαίνεται καλά στο theme σου, διάλεξε το *φόντο* πίσω του. Στο ίδιο σημείο υπάρχει διακόπτης που δείχνει τα logo και στο ανοιχτό πλαϊνό.
 
 ## Γλώσσα
 

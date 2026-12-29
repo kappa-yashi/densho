@@ -231,6 +231,29 @@ for (const v of ["board", "list", "graph", "rules", "handoff", "activity", "deci
   await page.keyboard.press("Escape");
 }
 
+// the side panel: open → minimized → closed; and a project's logo
+{
+  await page.goto(BASE + "/#/my-site/board"); await page.waitForSelector(".col");
+  const width = () => page.evaluate(() => Math.round(document.querySelector("#side").getBoundingClientRect().width));
+  const press = async () => { await page.click("#menu-btn"); await page.waitForTimeout(450); return width(); };
+  for (let i = 0; i < 3 && (await page.getAttribute("#menu-btn", "data-next")) !== "mini"; i++) await press();
+  const [a, b, c] = [await press(), await press(), await press()];
+  check("panel: minimized, closed, open again", a === 64 && b === 0 && c === 240, `${a} ${b} ${c}`);
+  await press(); await page.reload(); await page.waitForSelector(".col"); check("panel: remembered, and the button says what comes next", (await width()) === 64 && (await page.getAttribute("#menu-btn", "data-next")) === "closed");
+  check("panel: letters when there is no logo", (await page.textContent('.projects a[href*="/my-site/"] .tile')) === "MS");
+  await page.click("#rail-more"); await page.click("#rail-menu button:has-text('edit project')");
+  const evil = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="window.PWNED=1"><script>window.PWNED=1</script><image href="https://evil.example/a.png" width="5" height="5"/><circle cx="5" cy="5" r="4" fill="#c33" onclick="window.PWNED=1"/></svg>`;
+  const outside = []; page.on("request", (r) => { if (/evil/.test(r.url())) outside.push(r.url()); });
+  await page.setInputFiles("#p-logo-file", { name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from(evil) }); await page.waitForSelector("#p-logo-tile img");
+  await page.click("#project-save"); await page.waitForSelector('.projects a[href*="/my-site/"] .tile img');
+  const got = await page.evaluate(async () => { const r = await fetch(document.querySelector('.projects a[href*="/my-site/"] img').src); return { type: r.headers.get("content-type"), text: await r.text(), pwned: !!window.PWNED }; });
+  check("logo: an SVG is stored as clean PNG, nothing ran, nothing was fetched", got.type === "image/png" && !/script|svg|evil/i.test(got.text) && !got.pwned && !outside.length);
+  const raw = await page.evaluate((s) => fetch("/api/logo/my-site", { method: "PUT", headers: { "X-Densho": "1", "Content-Type": "application/json" }, body: JSON.stringify({ png: btoa(s) }) }).then((r) => r.status), evil);
+  check("logo: the server refuses an SVG sent to it directly", raw === 400);
+  await page.click("#rail-more"); await page.click("#rail-menu button:has-text('edit project')"); await page.click("#p-logo-del"); await page.click("#project-save"); await page.waitForSelector('.projects a[href*="/my-site/"] .tile.letters'); check("logo: removed again", true);
+  await press(); await press();
+}
+
 // the whole app in Greek: one button that shows the language you would go to
 {
   const btn = page.locator(".side .lang-btn");
@@ -240,9 +263,9 @@ for (const v of ["board", "list", "graph", "rules", "handoff", "activity", "deci
   await btn.click(); await page.waitForFunction(() => document.documentElement.lang === "el" && document.querySelector(".col"));
   check("language: in Greek it says EN", (await btn.textContent()) === "EN");
   // English that may stay: names, terms shared with Claude, and what people wrote themselves (left out by selector)
-  const OK = /\b(densho|claude|code|chat|desktop|app|kappa|yashi|task|tasks|project|projects|board|list|graph|rules|handoff|activity|decisions?|to|do|waiting|doing|blocked|closed|done|dropped|base|instructions|premade|for|the|theme|themes|deadline|markdown|tags|slug|id|critical|path|flow|cloud|markdown|github|esc|ctrl|en|settings|repo|commit|link|links|merge|branch|pull|request|readme|release|site|main|backup|server|tokens?|private|get_context|list_projects|propose_rule_change|mcp|md|wcag|aa|json|rrggbb|kb|deleted|file|restore|softimage|xsi|editor)\b/gi;
+  const OK = /\b(densho|claude|code|chat|desktop|app|kappa|yashi|task|tasks|project|projects|board|list|graph|rules|handoff|activity|decisions?|to|do|waiting|doing|blocked|closed|done|dropped|base|instructions|premade|for|the|theme|themes|deadline|markdown|tags|slug|id|critical|path|flow|cloud|markdown|github|esc|ctrl|en|settings|repo|commit|link|links|merge|branch|pull|request|readme|release|site|main|backup|server|tokens?|private|get_context|list_projects|propose_rule_change|mcp|md|wcag|aa|json|rrggbb|kb|deleted|file|restore|softimage|xsi|editor|logo|svg|png|webp|jpg)\b/gi;
   const left = () => page.evaluate(() => {
-    const skip = "script, style, svg, pre, code, .logo-mark, #projects, #title, .card-t > div:first-child, .card-t .meta .chip:not(.due):not(.wait):not(.prio), .prose, .gn-t, .gi-t, .gn .gn-id, .rc, .rc-old, .decision, .feed .text, .feed a, .feed li > div, table.tasks td, #task-notes, #th-base, .th-use, .kd, #help-guide, #help-about, .rv-title, .lang-btn, option";
+    const skip = "script, style, svg, pre, code, .logo-mark, #projects, #title, .card-t > div:first-child, .card-t .meta .chip:not(.due):not(.wait):not(.prio), .prose, .gn-t, .gi-t, .gn .gn-id, .rc, .rc-old, .decision, .feed .text, .feed a, .feed li > div, table.tasks td, #task-notes, #th-base, .th-use, .kd, #help-guide, #help-about, .rv-title, .lang-btn, .tile, option";
     const out = [];
     const w = document.createTreeWalker(document.querySelector("dialog[open]") ?? document.body, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement; if (e && !e.closest(skip) && e.checkVisibility()) out.push(n.data.trim()); }

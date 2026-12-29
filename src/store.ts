@@ -157,7 +157,7 @@ export function restoreProject(saved: any) {
   const slug = String(saved.projects[0].slug);
   if (db.query("SELECT 1 FROM projects WHERE slug = ?").get(slug)) throw new UserError(`A project "${slug}" exists already; rename or delete it first`);
   const COLS: Record<string, string[]> = {
-    projects: ["slug", "name", "description", "grp", "created_at", "due_date", "holidays", "days_off", "base_rules", "instructions", "premade"],
+    projects: ["slug", "name", "description", "grp", "created_at", "due_date", "holidays", "days_off", "base_rules", "instructions", "premade", "logo", "logo_tone", "logo_bg"],
     tasks: ["id", "project", "title", "body", "status", "priority", "tags", "depends_on", "source", "created_at", "updated_at", "closed_at", "due_date", "estimate_days"],
     task_notes: ["id", "task_id", "body", "source", "created_at"],
     handoffs: ["id", "project", "version", "body", "source", "created_at"],
@@ -171,7 +171,7 @@ export function restoreProject(saved: any) {
     for (const [t, cols] of Object.entries(COLS)) {
       const rows = Array.isArray(saved[t]) ? saved[t] : [];
       const q = db.query(`INSERT INTO ${t} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`);
-      for (const r of rows) q.run(...cols.map((c) => (r[c] === undefined ? (c === "grp" || c === "holidays" || c === "instructions" ? "" : c === "days_off" ? "[]" : c === "base_rules" || c === "premade" ? "{}" : null) : r[c])));
+      for (const r of rows) q.run(...cols.map((c) => (r[c] === undefined ? (c === "grp" || c === "holidays" || c === "instructions" || c === "logo" ? "" : c === "logo_bg" ? "auto" : c === "days_off" ? "[]" : c === "base_rules" || c === "premade" ? "{}" : null) : r[c])));
       count[t] = rows.length;
     }
   })();

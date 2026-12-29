@@ -4,6 +4,7 @@ import { renderGraph } from "/ui/graph.js";
 import { GUIDE, ABOUT } from "/ui/help.js";
 import { cardDrag } from "/ui/drag.js";
 import { renderRules } from "/ui/rules.js";
+import { logoFromFile, nextState, railTip, stateTitle, tile, tipText } from "/ui/panel.js";
 import { LANG, OTHER, _, _msg, _n, chooseLang, settleLang, translatePage } from "/ui/i18n.js";
 
 translatePage();
@@ -140,6 +141,7 @@ function applyTheme(name, preview) {
   root.setProperty("--on-primary", (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? "#000000" : "#ffffff");
   $('meta[name="theme-color"]').setAttribute("content", t.bg);
   if (preview) return;
+  if (state.projects.length) renderProjects(); // the ground behind a logo depends on the theme
   $("#theme-btn").textContent = _`theme: ${THEMES[state.theme].name}`;
   store.set("densho:theme", state.theme);
   if (state.theme.startsWith("c:")) { const c = THEMES[state.theme]; store.set("densho:ctheme", JSON.stringify({ id: state.theme.slice(2), name: c.name, colors: Object.fromEntries(CKEYS.map((k) => [k, c[k]])) })); }
@@ -290,7 +292,7 @@ function editHandoff() {
 }
 
 // ---------- data ----------
-async function loadProjects() { state.projects = await api("/projects"); renderProjects(); }
+async function loadProjects() { [state.projects, state.panel] = await Promise.all([api("/projects"), api("/panel").catch(() => ({}))]); renderProjects(); }
 async function load() {
   if (!state.slug) return;
   try {
@@ -308,16 +310,18 @@ async function load() {
 async function refresh() { await loadProjects(); await load(); }
 
 // ---------- chrome ----------
+const panelColor = () => { const c = getComputedStyle(document.documentElement).getPropertyValue(document.documentElement.dataset.shape === "xsi" ? "--panel" : "--bg2").trim(); return /^#[0-9a-f]{6}$/i.test(c) ? c : "#808080"; };
 function renderProjects() {
   const nav = $("#projects");
   // grouped by umbrella (the group set on each project); projects with no group come last
   const groups = [...new Set(state.projects.map((p) => p.group ?? ""))];
   const many = groups.length > 1 || (groups[0] ?? "") !== "";
   nav.replaceChildren(...groups.flatMap((g) => [
-    many ? h("div", { class: "pgroup" }, g || _("no group")) : null,
+    many ? h("div", { class: "pgroup" }, h("span", {}, g || _("no group"))) : null,
     ...state.projects.filter((p) => (p.group ?? "") === g).map((p) =>
-      h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, title: p.description || p.name },
-        h("span", {}, p.name), p.delete_request ? h("span", { class: "del-mark", title: _("Asked to delete") }, "✕") : null, p.rule_changes_waiting ? h("span", { class: "rule-mark", title: _("Rule changes wait for your answer") }, `? ${p.rule_changes_waiting}`) : null, h("span", { class: "n" }, p.open_tasks))),
+      h("a", { href: `#/${encodeURIComponent(p.slug)}/${state.view}`, "aria-current": p.slug === state.slug ? "page" : null, "data-tip": tipText(p, state.panel?.[p.slug]?.late), "aria-label": p.name },
+        h("span", { class: "tile-box" }, tile(h, p, state.panel?.[p.slug], panelColor()), p.rule_changes_waiting || p.delete_request || state.panel?.[p.slug]?.late ? h("i", { class: `dot ${p.delete_request || state.panel?.[p.slug]?.late ? "late" : ""}` }) : null),
+        h("span", { class: "p-n", title: p.description || null }, p.name), p.delete_request ? h("span", { class: "del-mark", title: _("Asked to delete") }, "✕") : null, p.rule_changes_waiting ? h("span", { class: "rule-mark", title: _("Rule changes wait for your answer") }, `? ${p.rule_changes_waiting}`) : null, h("span", { class: "n" }, p.open_tasks))),
   ].filter(Boolean)));
   paintDelBar(); paintRuleBar(); paintPlanBar();
 }
@@ -705,7 +709,35 @@ function openProject(slug) {
   if (p) { $("#p-slug").value = p.slug; $("#p-name").value = p.name; $("#p-desc").value = p.description ?? ""; $("#p-group").value = p.group ?? ""; $("#p-due").value = p.due_date ?? ""; $("#p-hol").value = p.holidays ?? ""; $("#p-off").value = (p.days_off ?? []).join("\n"); }
   else $("#p-group").value = state.projects.find((x) => x.slug === state.slug)?.group ?? "";
   $("#project-dlg").showModal();
+  const has = state.panel?.[slug];
+  logoEdit = { was: has?.logo ? has : null, now: undefined, bg: has?.bg ?? "auto" };
+  $("#p-logo-bg").value = logoEdit.bg; $("#p-logo-open").checked = store.get("densho:logos-open", "0") === "1";
+  paintLogoEdit();
   (p ? $("#p-name") : $("#p-slug")).focus();
+}
+// the logo is sent only when the project is saved; now: undefined = untouched, null = removed, {png, tone} = new
+let logoEdit = null;
+function paintLogoEdit() {
+  const { was, now, bg } = logoEdit, on = now === undefined ? was : now;
+  const p = { slug: editingProject ?? ($("#p-slug").value || "new"), name: $("#p-name").value || $("#p-slug").value || "?" };
+  $("#p-logo-tile").replaceChildren(tile(h, p, on ? { ...on, bg, src: on.png ? `data:image/png;base64,${on.png}` : undefined } : null, panelColor()));
+  $("#p-logo-del").hidden = !on; $(".p-logo-bg").hidden = !on;
+}
+$("#p-logo-file").addEventListener("change", async (e) => {
+  const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+  $("#project-err").textContent = "";
+  try { logoEdit.now = await logoFromFile(f); } catch (err) { $("#project-err").textContent = err.message; }
+  paintLogoEdit();
+});
+$("#p-logo-del").addEventListener("click", () => { logoEdit.now = null; paintLogoEdit(); });
+$("#p-logo-bg").addEventListener("change", (e) => { logoEdit.bg = e.target.value; paintLogoEdit(); });
+for (const id of ["#p-name", "#p-slug"]) $(id).addEventListener("input", paintLogoEdit);
+$("#p-logo-open").addEventListener("change", (e) => { store.set("densho:logos-open", e.target.checked ? "1" : "0"); $("#app").classList.toggle("logos-open", e.target.checked); });
+async function saveLogo(slug) {
+  const { now, bg, was } = logoEdit, body = {};
+  if (now !== undefined) { body.png = now?.png ?? ""; body.tone = now?.tone ?? null; }
+  if (bg !== (was?.bg ?? "auto")) body.bg = bg;
+  if (Object.keys(body).length) await api(`/logo/${encodeURIComponent(slug)}`, { method: "PUT", body });
 }
 $("#new-project").addEventListener("click", () => openProject(null));
 $("#edit-project").addEventListener("click", () => state.slug && openProject(state.slug));
@@ -749,6 +781,7 @@ $("#project-form").addEventListener("submit", async (e) => {
   try {
     if (editingProject) {
       await api(`/projects/${encodeURIComponent(editingProject)}`, { method: "PATCH", body: fields });
+      await saveLogo(editingProject);
       $("#project-dlg").close();
       await loadProjects(); renderChrome(); await load();
       toast(_("project saved"));
@@ -756,6 +789,7 @@ $("#project-form").addEventListener("submit", async (e) => {
       const { holidays, days_off, ...create } = fields;
       const p = await api("/projects", { method: "POST", body: { slug: $("#p-slug").value.trim(), ...create } });
       if (holidays || days_off.length) await api(`/projects/${encodeURIComponent(p.slug)}`, { method: "PATCH", body: { holidays, days_off } });
+      await saveLogo(p.slug);
       $("#project-dlg").close();
       await loadProjects();
       go(p.slug, "handoff");
@@ -804,7 +838,7 @@ let palItems = [], palSel = 0, palTimer;
 function baseCommands() {
   return [
     { label: _("new task"), k: "n", run: () => openTask(null) },
-    { label: _("projects panel: open / close"), k: "p", run: toggleSide },
+    { label: _("projects panel: open, minimized, closed"), k: "p", run: toggleSide },
     { label: _("new project"), k: "", run: () => openProject(null) },
     { label: _("edit project (name, group)"), k: "", run: () => openProject(state.slug) },
     { label: _("groups: move projects, rename"), k: "", run: openGroups },
@@ -996,22 +1030,49 @@ function openHelp(tab = "guide", heading = "") {
 }
 for (const b of $$("#help [data-tab]")) b.addEventListener("click", () => { helpTab = b.dataset.tab; paintHelp(); });
 $("#new-task").addEventListener("click", () => openTask(null));
-// Projects panel: overlay on phones/tablets, a column on desktop that opens and closes (remembered).
+// Projects panel. Phones and tablets: an overlay. Wider: open, minimized (logos) or closed, in turn; remembered here.
 const mobile = () => matchMedia("(max-width: 900px)").matches;
-function sideOpen() { return mobile() ? $("#side").classList.contains("open") : !$("#app").classList.contains("side-closed"); }
-function syncMenu() { $("#menu-btn").setAttribute("aria-expanded", String(sideOpen())); }
-function toggleSide() {
-  if (mobile()) $("#side").classList.toggle("open");
-  else {
-    const closed = $("#app").classList.toggle("side-closed");
-    store.set("densho:side", closed ? "closed" : "open");
-  }
-  syncMenu();
+const side = $("#side"), hideTip = railTip(side);
+let sideState = ["open", "mini", "closed"].includes(store.get("densho:side")) ? store.get("densho:side") : "closed";
+function syncMenu() {
+  const b = $("#menu-btn"), next = mobile() ? (side.classList.contains("open") ? "closed" : "open") : nextState(sideState);
+  b.dataset.next = next; b.title = stateTitle(next); b.setAttribute("aria-label", b.title); // the icon shows where the next press goes
+  b.setAttribute("aria-expanded", String(mobile() ? side.classList.contains("open") : sideState !== "closed"));
 }
-$("#app").classList.toggle("side-closed", store.get("densho:side", "closed") === "closed");
+function paintSide() {
+  $("#app").classList.toggle("side-mini", sideState === "mini"); $("#app").classList.toggle("side-closed", sideState === "closed");
+  syncMenu(); hideTip(); closeRailMenu();
+}
+function toggleSide() {
+  if (mobile()) { side.classList.toggle("open"); syncMenu(); return; }
+  $("#app").classList.add("side-moves"); // only a press moves smoothly, not the first paint or a resize
+  sideState = nextState(sideState); store.set("densho:side", sideState); paintSide();
+}
+// minimized: the buttons of the open panel, in a small menu
+const railMenu = $("#rail-menu");
+function closeRailMenu() { railMenu.hidden = true; $("#rail-more").setAttribute("aria-expanded", "false"); }
+$("#rail-more").addEventListener("click", (e) => {
+  e.stopPropagation(); hideTip();
+  if (!railMenu.hidden) { closeRailMenu(); return; }
+  const real = ["#edit-project", "#groups-btn", "#theme-btn", "#themer-btn", ".side .lang-btn", "#setup-btn", "#help-btn", "#logout"].map((q) => $(q)).filter((b) => !b.hidden);
+  railMenu.replaceChildren(...real.map((b) => h("button", { type: "button", class: "ghost", role: "menuitem", title: b.title || null, onclick: () => { closeRailMenu(); b.click(); } }, b.classList.contains("lang-btn") ? b.title : b.textContent)));
+  const r = $("#rail-more").getBoundingClientRect();
+  railMenu.hidden = false; railMenu.style.left = `${side.getBoundingClientRect().right + 8}px`; railMenu.style.bottom = `${Math.max(8, innerHeight - r.bottom)}px`;
+  $("#rail-more").setAttribute("aria-expanded", "true"); railMenu.firstChild.focus();
+});
+railMenu.addEventListener("keydown", (e) => {
+  const all = [...railMenu.children], i = all.indexOf(document.activeElement);
+  if (e.key === "Escape") { e.preventDefault(); closeRailMenu(); $("#rail-more").focus(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length].focus(); }
+  e.stopPropagation();
+});
+document.addEventListener("click", (e) => { if (!railMenu.hidden && !railMenu.contains(e.target)) closeRailMenu(); });
+$("#rail-new").addEventListener("click", () => openProject(null));
+$("#app").classList.toggle("logos-open", store.get("densho:logos-open", "0") === "1");
+paintSide();
 $("#menu-btn").addEventListener("click", toggleSide);
-matchMedia("(max-width: 900px)").addEventListener("change", syncMenu);
-document.addEventListener("click", (e) => { const s = $("#side"); if (s.classList.contains("open") && !s.contains(e.target) && e.target !== $("#menu-btn")) s.classList.remove("open"); });
+matchMedia("(max-width: 900px)").addEventListener("change", () => { $("#app").classList.remove("side-moves"); syncMenu(); });
+document.addEventListener("click", (e) => { if (side.classList.contains("open") && !side.contains(e.target) && !e.target.closest("#menu-btn")) { side.classList.remove("open"); syncMenu(); } });
 
 // live-ish: refresh when the tab comes back and every 45 s while visible (chat and Code write here too)
 // never while something is being written

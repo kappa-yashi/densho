@@ -47,7 +47,7 @@ app.post("/token", bodyLimit({ maxSize: 8 * 1024 }), oauth.token);
 
 // ---- REST API (web UI + hooks) ----
 app.use("/api/*", bodyLimit({ maxSize: 1024 * 1024 }));
-app.use("/api/*", async (c, next) => { await next(); c.header("Cache-Control", "no-store"); });
+app.use("/api/*", async (c, next) => { await next(); if (!(c.req.path.startsWith("/api/logo/") && c.res.status === 200 && c.req.method === "GET")) c.header("Cache-Control", "no-store"); });
 app.route("/api", api);
 
 // ---- web UI (static, no build step) ----
