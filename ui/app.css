@@ -27,7 +27,7 @@
   --t-project-n: max(13px, calc(11.5781px + 0.05554vw)); /* Πλήθος ανοιχτών — αριθμός δίπλα σε κάθε project */
   --t-side-btn: max(13px, calc(11.5781px + 0.05554vw)); /* Κουμπιά sidebar — + project, theme, keys, logout */
   --t-title: max(18px, calc(16.0312px + 0.07690vw)); /* Τίτλος project — πάνω μπάρα */
-  --t-title-desc: max(13px, calc(11.5781px + 0.05554vw)); /* Περιγραφή project — δίπλα στον τίτλο */
+  --t-title-desc: max(13px, calc(11.5781px + 0.05554vw)); /* Περιγραφή project — κάτω από τον τίτλο */
   --t-view-tab: max(14px, calc(12.4688px + 0.05981vw)); /* Καρτέλες προβολής — board · list · handoff · activity · decisions */
   --t-button: max(14px, calc(12.4688px + 0.05981vw)); /* Κουμπιά — + task, Save, Cancel κ.λπ. */
   --t-menu: max(20px, calc(17.8125px + 0.08545vw)); /* Κουμπί μενού ≡ — κινητό */
@@ -178,7 +178,10 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .top { display: flex; align-items: center; gap: .8rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
-.title { font-size: var(--t-title); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title { font-size: var(--t-title); line-height: 1.25; margin: 0; min-width: 0; }
+.title > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-btn { flex: none; display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; }
+.icon-btn svg { width: 1.25rem; height: 1.25rem; }
 .pname, .projects a > span:first-child, .gn-p, .search-list .r-proj, .g-p { text-transform: uppercase; }
 .login-local { font-size: var(--t-login-local); line-height: 1.5; max-width: 26rem; }
 .login-local code { font-size: 1em; }
@@ -206,7 +209,7 @@ label { display: block; margin: .7rem 0 .25rem; font-size: var(--t-label); color
 .setup-token p { font-size: var(--t-setup-text); margin: .8rem 0 .3rem; }
 .setup-acts + .setup-acts { margin-top: .5rem; }
 .setup-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid var(--line); padding-top: .8rem; font-size: var(--t-setup-foot); overflow-wrap: anywhere; }
-.title .desc { color: var(--dim); font-size: var(--t-title-desc); margin-left: .6rem; }
+.title .desc { color: var(--dim); font-size: var(--t-title-desc); font-weight: 400; max-width: 48ch; }
 .views { display: flex; gap: .1rem; margin-left: auto; }
 .views a { color: var(--dim); text-decoration: none; padding: .25rem .55rem; border: 1px solid transparent; font-size: var(--t-view-tab); }
 .views a:hover { color: var(--text); }
@@ -764,3 +767,6 @@ body { overflow-wrap: break-word; }
 [data-shape="xsi"] .gw.past path:not(.head) { stroke: #5e5c5b; } [data-shape="xsi"] .gw.past .head { fill: #5e5c5b; }
 [data-shape="xsi"] .gw.dec path:not(.head) { stroke: #2c5f56; } [data-shape="xsi"] .gw.dec .head { fill: #2c5f56; }
 [data-shape="xsi"] .gw.crit path:not(.head) { stroke: #14335c; } [data-shape="xsi"] .gw.crit .head { fill: #14335c; }
+[data-shape="xsi"] button.icon-btn { padding: 0; border-radius: 50%; }
+[data-shape="xsi"] button.icon-btn.ghost { background: var(--raise); border-color: var(--xsi-outline); box-shadow: var(--xsi-up); }
+[data-shape="xsi"] button.icon-btn.ghost:hover { background: var(--xsi-hover); }

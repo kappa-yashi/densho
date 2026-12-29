@@ -405,7 +405,7 @@ async function openDelete(slug) {
 function renderChrome() {
   renderProjects();
   const p = state.projects.find((x) => x.slug === state.slug);
-  $("#title").replaceChildren(h("span", { class: "pname" }, p?.name ?? ""), p?.description ? h("span", { class: "desc" }, p.description) : "");
+  $("#title").replaceChildren(h("span", { class: "pname" }, p?.name ?? ""), p?.description ? h("span", { class: "desc", title: p.description }, p.description) : "");
   document.title = `${p?.name ?? "densho"} · densho`;
   $("#views").replaceChildren(...VIEWS.map((v) => h("a", { href: `#/${encodeURIComponent(state.slug)}/${v}`, "aria-current": v === state.view ? "page" : null }, v)));
 }

@@ -1,6 +1,6 @@
 [package]
 name = "densho-desktop"
-version = "0.7.1"
+version = "0.7.2"
 description = "densho tray app"
 authors = ["kappa.yashi"]
 license-file = "../../LICENSE.md"
