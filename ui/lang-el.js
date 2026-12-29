@@ -1,6 +1,6 @@
 // The Greek of the app: English text → Greek text. {0} {1}… are filled in by the code and may change place.
 // Left in English on purpose, because Claude uses the same words: task, project, handoff, board, graph, the views, the
-// task states, and the names of the rule sections. scripts/lang-check.ts compares this list with the code.
+// task states, edit, and the names of the rule sections. scripts/lang-check.ts compares this list with the code.
 export const EL = {
   // who and when
   "Claude chat": "Claude chat", "me": "εγώ", "now": "τώρα", "{0}m": "{0}λ", "{0}h": "{0}ώ", "{0}d": "{0}μ",
@@ -8,7 +8,7 @@ export const EL = {
   "Sun Mon Tue Wed Thu Fri Sat": "Κυρ Δευ Τρί Τετ Πέμ Παρ Σάβ",
 
   // common buttons and messages
-  "Save": "Αποθήκευση", "save": "αποθήκευση", "Cancel": "Άκυρο", "Close": "Κλείσιμο", "Edit": "Αλλαγή", "edit": "αλλαγή", "Write": "Γράψε", "Add": "Προσθήκη", "Back": "Πίσω", "Copy": "Αντιγραφή", "copy": "αντιγραφή", "copied": "αντιγράφηκε",
+  "Save": "Αποθήκευση", "save": "αποθήκευση", "Cancel": "Άκυρο", "Close": "Κλείσιμο", "Edit": "Edit", "edit": "edit", "Write": "Γράψε", "Add": "Προσθήκη", "Back": "Πίσω", "Copy": "Αντιγραφή", "copy": "αντιγραφή", "copied": "αντιγράφηκε",
   "Create": "Δημιουργία", "Continue": "Συνέχεια", "Done": "Τέλος", "Later": "Αργότερα", "Undo": "Αναίρεση", "open": "άνοιγμα", "clear": "καθαρισμός", "delete": "διαγραφή", "loading…": "φορτώνει…", "nothing yet": "τίποτα ακόμα",
   "refresh": "ανανέωση", "refreshed": "ανανεώθηκε", "current": "τώρα", "created": "δημιουργήθηκε", "versions": "εκδόσεις", "(optional)": "(προαιρετικό)", "Results": "Αποτελέσματα", "Command": "Εντολή",
   "Save or cancel what you are writing first": "Πρώτα αποθήκευσε ή ακύρωσε αυτό που γράφεις",
@@ -20,9 +20,9 @@ export const EL = {
   "Password": "Κωδικός", "Sign in": "Είσοδος", "logout": "έξοδος",
 
   // side panel and top bar
-  "Projects": "Projects", "Views": "Προβολές", "+ project": "+ project", "edit project": "αλλαγή project", "Name, one line, group": "Όνομα, περιγραφή, ομάδα",
+  "Projects": "Projects", "Views": "Προβολές", "+ project": "+ project", "edit project": "edit project", "Name, one line, group": "Όνομα, περιγραφή, ομάδα",
   "groups": "ομάδες", "Put projects in groups, rename groups": "Βάλε projects σε ομάδες, άλλαξε όνομα σε ομάδες", "no group": "χωρίς ομάδα",
-  "theme": "theme", "theme: {0}": "theme: {0}", "Theme (t)": "Theme (t)", "edit theme": "αλλαγή theme", "Make your own theme": "Φτιάξε δικό σου theme",
+  "theme": "theme", "theme: {0}": "theme: {0}", "Theme (t)": "Theme (t)", "edit theme": "edit theme", "Make your own theme": "Φτιάξε δικό σου theme",
   "setup": "ρυθμίσεις", "Connect Claude, backups, starter data": "Σύνδεση του Claude, backup, παραδείγματα", "? help": "? βοήθεια", "How densho works, keys, credits (?)": "Πώς δουλεύει το densho, πλήκτρα, συντελεστές (?)",
   "Search tasks (s)": "Αναζήτηση tasks (s)", "New task (n)": "Νέο task (n)", "Asked to delete": "Ζητήθηκε διαγραφή", "Rule changes wait for your answer": "Αλλαγές κανόνων περιμένουν την απάντησή σου",
   "No projects yet": "Κανένα project ακόμα", "Create a project with “+ project”, or ask Claude to run create_project.": "Φτιάξε ένα project με το «+ project», ή πες στον Claude να τρέξει create_project.",
@@ -58,7 +58,7 @@ export const EL = {
   "depends on: task numbers, comma separated": "περιμένει τα: αριθμοί από tasks, χωρισμένοι με κόμμα",
 
   // a project, groups, deleting
-  "New project": "Νέο project", "new project": "νέο project", "Edit project · {0}": "Αλλαγή project · {0}", "project saved": "το project αποθηκεύτηκε", "Name": "Όνομα", "One line": "Μία γραμμή", "Deadline": "Deadline",
+  "New project": "Νέο project", "new project": "νέο project", "Edit project · {0}": "Edit project · {0}", "project saved": "το project αποθηκεύτηκε", "Name": "Όνομα", "One line": "Μία γραμμή", "Deadline": "Deadline",
   "(optional: densho plans the tasks back from it, Mon–Fri)": "(προαιρετικό: το densho προγραμματίζει τα tasks από εκεί προς τα πίσω, Δευ–Παρ)", "Public holidays": "Αργίες", "automatic (from the time zone)": "αυτόματα (από τη ζώνη ώρας)", "Greece": "Ελλάδα", "none": "καμία",
   "Days off": "Μέρες εκτός", "(one per line: 2027-08-03 or 2027-08-01..2027-08-20)": "(μία σε κάθε γραμμή: 2027-08-03 ή 2027-08-01..2027-08-20)", "Group": "Ομάδα", "(the umbrella it belongs to, e.g. the Claude app Project)": "(πού ανήκει, π.χ. το Project στο app του Claude)",
   "Groups": "Ομάδες", "Pick a group for each project, or type a new name to make a new group. A group with no projects left disappears. Changes save at once.": "Διάλεξε ομάδα για κάθε project, ή γράψε νέο όνομα για να φτιάξεις ομάδα. Ομάδα χωρίς projects εξαφανίζεται. Οι αλλαγές αποθηκεύονται αμέσως.",
@@ -71,14 +71,14 @@ export const EL = {
   "To delete it, type the project's id: ": "Για να διαγραφεί, γράψε το id του project: ", "Type {0} to confirm": "Γράψε {0} για επιβεβαίωση", "Delete for good": "Οριστική διαγραφή", "{0} deleted · a copy is in {1}": "το {0} διαγράφηκε · αντίγραφο στο {1}",
 
   // handoff, activity, decisions
-  "Handoff markdown": "Κείμενο handoff (markdown)", "handoff v{0} saved": "το handoff v{0} αποθηκεύτηκε", "editing v{0} → v{1}  ·  Ctrl+S saves": "αλλαγή v{0} → v{1}  ·  Ctrl+S αποθηκεύει", "  (old version)": "  (παλιά έκδοση)", "no handoff yet": "δεν υπάρχει handoff ακόμα",
+  "Handoff markdown": "Κείμενο handoff (markdown)", "handoff v{0} saved": "το handoff v{0} αποθηκεύτηκε", "editing v{0} → v{1}  ·  Ctrl+S saves": "edit v{0} → v{1}  ·  Ctrl+S αποθηκεύει", "  (old version)": "  (παλιά έκδοση)", "no handoff yet": "δεν υπάρχει handoff ακόμα",
   "note": "σημείωση", "task": "task", "session": "συνεδρία", "handoff": "handoff", "rules": "κανόνες", "rule asked": "πρόταση κανόνα", "decision": "απόφαση",
   "Decision": "Απόφαση", "decision in one line": "η απόφαση σε μία γραμμή", "Why": "Γιατί", "why, what was rejected": "γιατί, και τι απορρίφθηκε", "Record decision": "Γράψε την απόφαση", "decision recorded": "η απόφαση γράφτηκε", "No decisions yet.": "Καμία απόφαση ακόμα.",
 
   // command palette and search
-  "go to, new task, theme, search…": "πήγαινε, νέο task, theme, αναζήτηση…", "projects panel: open, minimized, closed": "πλαϊνό με τα projects: ανοιχτό, μικρό, κλειστό", "edit project (name, group)": "αλλαγή project (όνομα, ομάδα)", "groups: move projects, rename": "ομάδες: μετακίνηση projects, νέο όνομα",
+  "go to, new task, theme, search…": "πήγαινε, νέο task, theme, αναζήτηση…", "projects panel: open, minimized, closed": "πλαϊνό με τα projects: ανοιχτό, μικρό, κλειστό", "edit project (name, group)": "edit project (όνομα, ομάδα)", "groups: move projects, rename": "ομάδες: μετακίνηση projects, νέο όνομα",
   "setup: connect Claude, backups, starter data": "ρυθμίσεις (setup): σύνδεση του Claude, backup, παραδείγματα", "help: how densho works (guide)": "βοήθεια (help): πώς δουλεύει το densho", "about densho: credits, licence": "σχετικά με το densho (about): συντελεστές, άδεια",
-  "graph: group {0}": "graph: ομάδα {0}", "view: {0}": "προβολή: {0}", "go: {0}": "πήγαινε: {0}", "theme editor: make your own theme": "επεξεργασία theme: φτιάξε δικό σου", "edit handoff": "αλλαγή handoff", "rules: read, edit, answer changes": "κανόνες (rules): διάβασε, άλλαξε, απάντησε σε προτάσεις", "pick a theme…": "διάλεξε theme…",
+  "graph: group {0}": "graph: ομάδα {0}", "view: {0}": "προβολή: {0}", "go: {0}": "πήγαινε: {0}", "theme editor: make your own theme": "επεξεργασία theme: φτιάξε δικό σου", "edit handoff": "edit handoff", "rules: read, edit, answer changes": "κανόνες (rules): διάβασε, άλλαξε, απάντησε σε προτάσεις", "pick a theme…": "διάλεξε theme…",
   "Search tasks": "Αναζήτηση tasks", "#107 or words…": "#107 ή λέξεις…", "Task number or words": "Αριθμός task ή λέξεις", "Type a task number (107, #107, #107 #112) or words from the title, text or tags. All projects.": "Γράψε αριθμό task (107, #107, #107 #112) ή λέξεις από τον τίτλο, το κείμενο ή τα tags. Ψάχνει σε όλα τα projects.",
   "No task with that number.": "Δεν υπάρχει task με αυτόν τον αριθμό.", "Nothing found.": "Δεν βρέθηκε τίποτα.", "Show in the graph": "Δείξε το στο graph", "graph": "graph",
 
@@ -97,7 +97,7 @@ export const EL = {
   "{0} rule change for this project waits for your answer": "{0} αλλαγή κανόνα σε αυτό το project περιμένει την απάντησή σου", "{0} rule changes for this project wait for your answer": "{0} αλλαγές κανόνων σε αυτό το project περιμένουν την απάντησή σου", "Read and answer": "Διάβασε και απάντησε",
   "Base Rules": "Base Rules", "{0} of {1} on in this project": "{0} από {1} ανοιχτοί σε αυτό το project",
   "How Claude behaves. Every project starts with all of them on, and nothing in a chat overrides them. Only you can switch one off or change it, and only for this project. Claude can't.": "Πώς φέρεται ο Claude. Κάθε project ξεκινάει με όλους ανοιχτούς, και τίποτα σε ένα chat δεν τους παρακάμπτει. Μόνο εσύ μπορείς να κλείσεις ή να αλλάξεις κάποιον, και μόνο για αυτό το project. Ο Claude δεν μπορεί.",
-  "base rule {0}": "βασικός κανόνας {0}", "{0} on in {1}": "{0}: ανοιχτός στο {1}", "{0} off in {1}": "{0}: κλειστός στο {1}", "  · changed by you": "  · τον άλλαξες εσύ", "  · yours": "  · δικός σου", "Edit {0}": "Αλλαγή: {0}", "Delete {0}": "Διαγραφή: {0}", "Text of {0}": "Κείμενο: {0}",
+  "base rule {0}": "βασικός κανόνας {0}", "{0} on in {1}": "{0}: ανοιχτός στο {1}", "{0} off in {1}": "{0}: κλειστός στο {1}", "  · changed by you": "  · τον άλλαξες εσύ", "  · yours": "  · δικός σου", "Edit {0}": "Edit: {0}", "Delete {0}": "Διαγραφή: {0}", "Text of {0}": "Κείμενο: {0}",
   "{0} saved for {1}": "{0}: αποθηκεύτηκε για το {1}", "{0}: the first text again": "{0}: ξανά το αρχικό κείμενο", "first text": "αρχικό κείμενο", "densho's text": "το κείμενο του densho", "your version": "δική σου εκδοχή", "densho's text again": "ξανά το κείμενο του densho",
   "Instructions for the Claude app": "Instructions for the Claude app", "all chats": "όλα τα chat",
   "For every chat, also outside a Claude Project. Paste it once in Claude: Settings → the box with your instructions for Claude. For Claude Code: the file ~/.claude/CLAUDE.md. Claude has one such box, so this text is one for all your projects.": "Για κάθε chat, και έξω από Claude Project. Το βάζεις μία φορά στον Claude: Settings → το πεδίο με τις οδηγίες σου. Για το Claude Code: στο αρχείο ~/.claude/CLAUDE.md. Ο Claude έχει ένα τέτοιο πεδίο, οπότε το κείμενο είναι ένα για όλα τα projects σου.",
@@ -117,7 +117,7 @@ export const EL = {
   "You asked: {0}": "Ρώτησες: {0}", "You said: {0}": "Είπες: {0}", "The rules have changed since this was written, so it no longer fits. Refuse it, or ask Claude to propose it again.": "Οι κανόνες άλλαξαν από τότε που γράφτηκε η πρόταση, και δεν ταιριάζει πια. Πες όχι, ή ζήτησε από τον Claude να την ξαναγράψει.",
   "earlier answers ({0})": "παλιότερες απαντήσεις ({0})", "accepted · v{0}": "δεκτή · v{0}", "refused": "όχι", "Rules markdown": "Κείμενο κανόνων (markdown)", "rules v{0} saved": "οι κανόνες v{0} αποθηκεύτηκαν", "  (old version, not in force)": "  (παλιά έκδοση, δεν ισχύει)", "no rules yet": "κανένας κανόνας ακόμα", "Bring this back…": "Φέρε αυτήν πίσω…",
   "What holds only in this project: how to work here, what never to touch, what to ask first. Write them here, or ask Claude: “read this project's instructions and documents and propose its rules in densho”. Claude proposes, you accept.": "Ό,τι ισχύει μόνο σε αυτό το project: πώς δουλεύουμε εδώ, τι δεν πειράζεται ποτέ, για τι ρωτάει πρώτα. Γράψε τους εδώ, ή πες στον Claude: «διάβασε τα instructions και τα έγγραφα του project και πρότεινε τους κανόνες του στο densho». Ο Claude προτείνει, εσύ δέχεσαι.",
-  "{0} ready rules, all off": "{0} έτοιμοι κανόνες, όλοι κλειστοί", "Rules that proved useful in other projects. Switch on the ones that fit this one: two to four are easier to keep than all of them. Only you can use the switch, and “edit” changes the wording for this project only.": "Κανόνες που φάνηκαν χρήσιμοι σε άλλα projects. Άνοιξε όσους ταιριάζουν εδώ: δύο με τέσσερις τηρούνται πιο εύκολα από όλους μαζί. Τον διακόπτη τον έχεις μόνο εσύ, και η «αλλαγή» αλλάζει τη διατύπωση μόνο για αυτό το project.",
+  "{0} ready rules, all off": "{0} έτοιμοι κανόνες, όλοι κλειστοί", "Rules that proved useful in other projects. Switch on the ones that fit this one: two to four are easier to keep than all of them. Only you can use the switch, and “edit” changes the wording for this project only.": "Κανόνες που φάνηκαν χρήσιμοι σε άλλα projects. Άνοιξε όσους ταιριάζουν εδώ: δύο με τέσσερις τηρούνται πιο εύκολα από όλους μαζί. Τον διακόπτη τον έχεις μόνο εσύ, και το «edit» αλλάζει τη διατύπωση μόνο για αυτό το project.",
   "+ your own": "+ δικός σου", "Your premade rule": "Ο δικός σου έτοιμος κανόνας", "one rule, in one or two sentences": "ένας κανόνας, σε μία ή δύο προτάσεις", "premade rule": "έτοιμος κανόνας", "added to Premade · it is off in every project": "μπήκε στα Premade · είναι κλειστός σε όλα τα projects", "premade rule deleted": "ο έτοιμος κανόνας διαγράφηκε",
   "It is on in {0}. Deleting it takes it away there too.": "Είναι ανοιχτός στα: {0}. Αν τον διαγράψεις, φεύγει και από εκεί.", "Delete it everywhere": "Διαγραφή από παντού", "Keep as premade": "Κράτα τον στα Premade", "Put it in the Premade list, so other projects can switch it on": "Μπαίνει στη λίστα Premade, για να μπορούν να τον ανοίξουν και άλλα projects",
 
@@ -133,7 +133,7 @@ export const EL = {
   // new version, help
   "densho {0} is out · you have {1}": "βγήκε το densho {0} · έχεις το {1}", "What's new": "Τι αλλάζει", "What's new, download": "Τι αλλάζει, κατέβασμα", "How to update": "Πώς ενημερώνω", "Hide this until the next version": "Κρύψε το μέχρι την επόμενη έκδοση", "New version": "Νέα έκδοση", "version {0}": "έκδοση {0}",
   "Help": "Βοήθεια", "guide": "οδηγός", "keys": "πλήκτρα", "about": "σχετικά", "search tasks by number or words": "αναζήτηση tasks με αριθμό ή λέξεις", "command palette": "λίστα εντολών", "move between columns / cards": "μετακίνηση σε στήλες / κάρτες", "open the focused task": "άνοιγμα του επιλεγμένου task",
-  "set status: to do · doing · blocked · done · dropped": "κατάσταση: to do · doing · blocked · done · dropped", "next view (board · list · graph · rules · handoff · activity · decisions)": "επόμενη προβολή (board · list · graph · rules · handoff · activity · decisions)", "projects panel: open · minimized · closed": "πλαϊνό: ανοιχτό · μικρό · κλειστό", "previous / next project": "προηγούμενο / επόμενο project", "edit handoff or rules (in their view)": "αλλαγή του handoff ή των κανόνων (στην προβολή τους)", "next theme": "επόμενο theme", "this help": "αυτή η βοήθεια",
+  "set status: to do · doing · blocked · done · dropped": "κατάσταση: to do · doing · blocked · done · dropped", "next view (board · list · graph · rules · handoff · activity · decisions)": "επόμενη προβολή (board · list · graph · rules · handoff · activity · decisions)", "projects panel: open · minimized · closed": "πλαϊνό: ανοιχτό · μικρό · κλειστό", "previous / next project": "προηγούμενο / επόμενο project", "edit handoff or rules (in their view)": "edit στο handoff ή στους κανόνες (στην προβολή τους)", "next theme": "επόμενο theme", "this help": "αυτή η βοήθεια",
 
   // setup page (desktop)
   "Set up densho on this computer": "Ρύθμισε το densho σε αυτόν τον υπολογιστή",
@@ -180,7 +180,7 @@ export const EL_MSG = {
   "depends_on: task #{0} not found": "περιμένει τα: δεν βρέθηκε το task #{0}",
   "depends_on: task #{0} belongs to project \"{1}\"": "περιμένει τα: το task #{0} ανήκει στο project «{1}»",
   "depends_on would create a cycle": "περιμένει τα: θα γινόταν κύκλος, το ένα θα περίμενε το άλλο",
-  "Handoff changed since you read it (now v{0}, you expected v{1}). Re-read with get_context and merge.": "Το handoff άλλαξε από τότε που το άνοιξες (τώρα v{0}, εσύ είχες v{1}). Αντέγραψε το κείμενό σου, άκυρο, και ξανά αλλαγή.",
+  "Handoff changed since you read it (now v{0}, you expected v{1}). Re-read with get_context and merge.": "Το handoff άλλαξε από τότε που το άνοιξες (τώρα v{0}, εσύ είχες v{1}). Αντέγραψε το κείμενό σου, άκυρο, και ξανά edit.",
   "#{0} \"{1}\" is due {2} but waits on #{3} \"{4}\", due later ({5}). Move one of the dates.": "Το #{0} «{1}» λήγει {2} αλλά περιμένει το #{3} «{4}», που λήγει αργότερα ({5}). Μετακίνησε μία από τις δύο ημερομηνίες.",
   "A base rule: at most 1000 characters. Longer ones belong in the project's rules.": "Βασικός κανόνας: μέχρι 1000 χαρακτήρες. Οι μεγαλύτεροι ανήκουν στους κανόνες του project.",
   "text: at most 20000 characters": "κείμενο: μέχρι 20000 χαρακτήρες",
@@ -188,7 +188,7 @@ export const EL_MSG = {
   "This change is already {0}": "Αυτή η αλλαγή έχει ήδη απαντηθεί ({0})",
   "Write what you want to know": "Γράψε τι θέλεις να μάθεις",
   "The rules have changed since this was written, so it no longer fits. Say no, or ask Claude to propose it again.": "Οι κανόνες άλλαξαν από τότε που γράφτηκε η πρόταση, και δεν ταιριάζει πια. Πες όχι, ή ζήτησε από τον Claude να την ξαναγράψει.",
-  "The rules changed since you opened them (now v{0}). Copy your text, cancel and edit again.": "Οι κανόνες άλλαξαν από τότε που τους άνοιξες (τώρα v{0}). Αντέγραψε το κείμενό σου, άκυρο, και ξανά αλλαγή.",
+  "The rules changed since you opened them (now v{0}). Copy your text, cancel and edit again.": "Οι κανόνες άλλαξαν από τότε που τους άνοιξες (τώρα v{0}). Αντέγραψε το κείμενό σου, άκυρο, και ξανά edit.",
   "Nothing changed": "Δεν άλλαξε τίποτα",
   "at most {0} themes — delete one first": "μέχρι {0} themes: διάγραψε πρώτα ένα",
   "A premade rule: at most {0} characters. Longer ones belong in the project's instructions.": "Έτοιμος κανόνας: μέχρι {0} χαρακτήρες. Οι μεγαλύτεροι ανήκουν στα Instructions του project.",

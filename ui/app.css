@@ -731,7 +731,7 @@ body { overflow-wrap: break-word; }
 [data-shape="xsi"] .projects a:hover { background: var(--xsi-hover); }
 [data-shape="xsi"] .projects a[aria-current="page"] { background: var(--primary); color: var(--text); border-color: var(--xsi-outline); box-shadow: var(--xsi-up); }
 [data-shape="xsi"] .projects a[aria-current="page"] :is(.n, .rule-mark, .del-mark) { color: var(--text); }
-[data-shape="xsi"] .brand-logo .logo-mark { color: #b8685a; }
+[data-shape="xsi"] :is(.brand-logo .logo-mark, .login .kanji) { color: var(--text); }
 [data-shape="xsi"] .side .side-rail button { padding: 0; }
 [data-shape="xsi"] .dot { border-color: var(--panel); }
 [data-shape="xsi"] .tile.letters { background: color-mix(in srgb, hsl(var(--hue) 45% 55%) 62%, var(--raise)); box-shadow: var(--xsi-up); }
