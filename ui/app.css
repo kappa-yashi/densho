@@ -99,6 +99,7 @@
   --t-due-info: max(14px, calc(12.4688px + 0.05981vw)); /* Λήξη: γραμμή κάτω από την ημερομηνία στο task (αργεί / χρειάζεται για #N / προειδοποίηση) */
   --t-plan-bar: max(14px, calc(12.4688px + 0.05981vw)); /* Πλάνο: η μπάρα με προθεσμία project / προλαβαίνεις ή αργείς / critical path */
   --t-rule-sec: max(22px, calc(19.5938px + 0.09399vw)); /* Κανόνες: τίτλος ενότητας — Base Rules / Instructions / Project Rules */
+  --t-rule-sub: max(18px, calc(16.0312px + 0.07690vw)); /* Κανόνες: Instructions / Premade μέσα στο Project Rules */
   --t-update-text: max(15px, calc(13.3594px + 0.06409vw)); /* Help → about: «πες μου όταν βγει νέα έκδοση» και η εξήγησή του */
   --t-rule-bar: max(15px, calc(13.3594px + 0.06409vw)); /* Κανόνες: η μπάρα «περιμένει την απάντησή σου» πάνω από το project */
   --t-rule-project: max(17px, calc(15.1406px + 0.07263vw)); /* Κανόνες: όνομα project στην κορυφή κάθε πρότασης, για να ξέρεις πού είσαι */
@@ -591,6 +592,16 @@ body { overflow-wrap: break-word; }
 .br { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .2rem .9rem; align-items: start; padding: .6rem 0; border-top: 1px solid var(--line); }
 .rules .br-text { margin: 0; color: var(--text); text-transform: none; letter-spacing: normal; font-size: var(--t-rule-text); line-height: 1.55; max-width: 60rem; cursor: pointer; }
 .rules .br.off .br-text { color: var(--dim); text-decoration: line-through; }
+.br-acts { display: flex; gap: .2rem; }
+.rules .br-form p { font-size: var(--t-rule-text); margin: 0 0 .5rem; }
+.sub-head, .pm > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .9rem; }
+.sub-head { margin-top: 1.2rem; }
+.rules :is(.sub-head, .pm > summary) h3 { font-size: var(--t-rule-sub); margin: 0; }
+.pm { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.pm > summary { cursor: pointer; }
+.pm > summary::before { content: "▸"; color: var(--dim); } .pm[open] > summary::before { content: "▾"; }
+.pm > summary::-webkit-details-marker { display: none; }
+.pm-add { margin-top: .8rem; }
 .br-edit { display: block; } .br-form textarea, .ins-edit textarea { width: 100%; font-size: var(--t-editor); }
 .br-sw { appearance: none; flex: none; width: 2.75rem; height: 1.5rem; margin: .05rem 0 0; padding: 0; border: 1px solid var(--dim); border-radius: 999px; background: radial-gradient(circle at .72rem 50%, var(--dim) .46rem, transparent .5rem) transparent; cursor: pointer; }
 .br-sw:checked { border-color: var(--s-closed); background: radial-gradient(circle at calc(100% - .72rem) 50%, var(--bg) .46rem, transparent .5rem) var(--s-closed); }
@@ -639,7 +650,7 @@ body { overflow-wrap: break-word; }
 .rules .ins-hint { font-size: var(--t-rule-old); line-height: 1.6; margin: .6rem 0; max-width: 48rem; }
 .rules .ins-warn { font-size: var(--t-rule-old); line-height: 1.6; margin: .6rem 0; max-width: 60rem; border: 1px solid var(--s-waiting); border-left-width: 4px; padding: .6rem .9rem; }
 .ins-text { white-space: pre-wrap; border: 1px solid var(--line); background: var(--panel); padding: .8rem 1rem; font-size: var(--t-rule-ins); line-height: 1.55; font-family: var(--font); max-width: 60rem; }
-@media (max-width: 700px) { .rsec { padding: .9rem; } .br { grid-template-columns: auto minmax(0, 1fr); } .br > button { grid-column: 2; justify-self: start; } .rc-sides { grid-template-columns: minmax(0, 1fr); } .rc { padding: .9rem; } .rc-acts button { flex: 1 1 100%; min-height: 44px; } }
+@media (max-width: 700px) { .rsec { padding: .9rem; } .br { grid-template-columns: auto minmax(0, 1fr); } .br > .br-acts { grid-column: 2; justify-self: start; } .rc-sides { grid-template-columns: minmax(0, 1fr); } .rc { padding: .9rem; } .rc-acts button { flex: 1 1 100%; min-height: 44px; } }
 
 /* ================= Softimage|XSI shapes (theme "Softimage XSI"; colours come from the theme) =================
    Three greys of depth, one hard pixel of relief (light top-left, dark bottom-right, never blurred),

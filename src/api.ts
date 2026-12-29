@@ -7,6 +7,7 @@ import { callTool, type ToolResult } from "./mcp";
 import * as oauth from "./oauth";
 import * as S from "./store";
 import * as R from "./rules";
+import * as P from "./premade-rules";
 import * as U from "./update";
 import * as T from "./themes";
 
@@ -211,6 +212,9 @@ api.get("/rules/:p", (c) => wrap(c, () => R.rulesPage(c.req.param("p"))));
 api.get("/rules/:p/:v", (c) => wrap(c, () => R.rulesVersion(c.req.param("p"), intParam(c.req.param("v")))));
 api.put("/rules/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.writeRules(c.req.param("p"), b.body, b.expected_version)); });
 api.put("/base-rules/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.setBaseRule(c.req.param("p"), b.n, b.on, b.text)); });
+api.put("/premade/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => P.setPremade(c.req.param("p"), b.id, b.on, b.text)); });
+api.post("/premade", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => P.addPremade(b.text)); });
+api.post("/premade/:id/delete", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => P.removePremade(c.req.param("id"), b.sure === true)); });
 api.put("/base-rules-lang", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.setBaseLang(b.lang)); });
 api.put("/instructions/:p", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.setInstructions(c.req.param("p"), b.all === true, b.text)); });
 api.post("/rule-changes/:id", async (c) => { const no = personOnly(c); if (no) return no; const b = await body(c); return wrap(c, () => R.answerRule(intParam(c.req.param("id")), b.answer, String(b.text ?? ""))); });

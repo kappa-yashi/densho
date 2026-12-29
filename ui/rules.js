@@ -136,26 +136,34 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
   // ---- 1. base rules: on in every project, a switch and an edit for the person only
   const put = async (path, body, done) => { try { await api(path, { method: "PUT", body }); toast(done); await refresh(); return true; } catch (e) { toast(e.message, true); return false; } };
   const on = data.base.rules.filter((r) => r.on).length;
-  const baseRow = (r) => {
-    const id = `br-${r.n}`;
-    const row = h("li", { class: `br${r.on ? "" : " off"}` });
-    const show = () => row.replaceChildren(
-      h("input", { type: "checkbox", role: "switch", class: "br-sw", id, checked: r.on, "aria-label": `Base rule ${r.n}`, onchange: async (e) => { if (!await put(`/base-rules/${enc}`, { n: r.n, on: e.target.checked }, `base rule ${r.n} ${e.target.checked ? "on" : "off"} in ${project.name}`)) e.target.checked = r.on; } }),
-      h("label", { class: "br-text", for: id }, h("span", { class: "br-n" }, `${r.n}. `), h("span", { html: md(r.text).replace(/^<p>|<\/p>\s*$/g, "") }), r.edited ? h("span", { class: "rc-meta" }, "  · changed by you") : null),
-      h("button", { type: "button", class: "ghost small", "aria-label": `Edit base rule ${r.n}`, onclick: edit }, "edit"));
+  // one rule with its switch and "edit": o.id, o.name (for messages), o.send(body), o.own (→ delete)
+  const ruleRow = (r, o) => {
+    const row = h("li", { class: `br${r.on ? "" : o.off ?? ""}` });
+    const show = () => row.replaceChildren(...[
+      h("input", { type: "checkbox", role: "switch", class: "br-sw", id: o.id, checked: r.on, "aria-labelledby": `${o.id}-t`, onchange: async (e) => { if (!await o.send({ on: e.target.checked }, `${o.name} ${e.target.checked ? "on" : "off"} in ${project.name}`)) e.target.checked = r.on; } }),
+      h("label", { class: "br-text", for: o.id, id: `${o.id}-t` }, o.n ? h("span", { class: "br-n" }, `${o.n}. `) : null, h("span", { html: md(r.text).replace(/^<p>|<\/p>\s*$/g, "") }), r.edited || r.own ? h("span", { class: "rc-meta" }, r.edited ? "  · changed by you" : "  · yours") : null),
+      h("span", { class: "br-acts" }, h("button", { type: "button", class: "ghost small", "aria-label": `Edit ${o.name}`, onclick: edit }, "edit"),
+        o.remove ? h("button", { type: "button", class: "ghost small", "aria-label": `Delete ${o.name}`, onclick: () => remove() }, "delete") : null)]);
+    const form = (...kids) => { row.classList.add("br-edit"); row.replaceChildren(h("div", { class: "br-form" }, ...kids)); };
+    const back = () => { row.classList.remove("br-edit"); show(); };
     const edit = () => {
-      const ta = h("textarea", { rows: "3", "aria-label": `Text of base rule ${r.n}` }); ta.value = r.text;
-      const save = async (text) => { row.classList.remove("br-edit"); if (!await put(`/base-rules/${enc}`, { n: r.n, text }, text ? `base rule ${r.n} saved for ${project.name}` : `base rule ${r.n}: densho's text again`)) edit(); };
-      row.classList.add("br-edit");
-      row.replaceChildren(h("div", { class: "br-form" }, ta, h("div", { class: "dlg-actions" },
+      const ta = h("textarea", { rows: "3", "aria-label": `Text of ${o.name}` }); ta.value = r.text;
+      const save = async (text) => { row.classList.remove("br-edit"); if (!await o.send({ text }, text ? `${o.name} saved for ${project.name}` : `${o.name}: the first text again`)) edit(); };
+      form(ta, h("div", { class: "dlg-actions" },
         h("button", { type: "button", class: "primary", onclick: () => save(ta.value) }, "Save"),
-        r.edited ? h("button", { type: "button", onclick: () => save("") }, "densho's text") : null,
-        h("button", { type: "button", class: "ghost", onclick: () => { row.classList.remove("br-edit"); show(); } }, "Cancel"))));
+        r.edited ? h("button", { type: "button", onclick: () => save("") }, r.own ? "first text" : "densho's text") : null,
+        h("button", { type: "button", class: "ghost", onclick: back }, "Cancel")));
       ta.focus();
+    };
+    const remove = async (sure = false) => {
+      const res = await o.remove(sure); if (!res || res.deleted) return;
+      form(h("p", {}, `It is on in ${res.on_in.join(", ")}. Deleting it takes it away there too.`), h("div", { class: "dlg-actions" },
+        h("button", { type: "button", class: "danger", onclick: () => { row.classList.remove("br-edit"); remove(true); } }, "Delete it everywhere"), h("button", { type: "button", class: "ghost", onclick: back }, "Cancel")));
     };
     show();
     return row;
   };
+  const baseRow = (r) => ruleRow(r, { id: `br-${r.n}`, n: r.n, name: `base rule ${r.n}`, off: " off", send: (b, done) => put(`/base-rules/${enc}`, { n: r.n, ...b }, done) });
   const lang = h("span", { class: "sec-lang", role: "group", "aria-label": "Language of the base rules" }, ["en", "el"].map((l) => h("button", { type: "button", class: "ghost small", "aria-pressed": String(l === data.base.lang),
     onclick: () => l !== data.base.lang && put("/base-rules-lang", { lang: l }, l === "el" ? "βασικοί κανόνες στα ελληνικά" : "base rules in English") }, l === "en" ? "EN" : "ΕΛ")));
   const head = (title, note, ...right) => h("header", { class: "sec-head" }, h("h2", {}, title), h("span", { class: "sec-note" }, note), ...right);
@@ -195,16 +203,36 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
       : h("p", { class: "ins-warn" }, h("b", {}, "Does the Project already have instructions? Don't delete them yet. "), "First write in a chat there: “Read this project's instructions and propose its rules in densho.” Answer the proposals below, check that nothing is missing, keep a copy of the old text, and only then paste this in its place."),
     slot);
 
-  // ---- 3. project rules: proposals to answer, the rules in force, versions, earlier answers
+  // ---- 3b. premade: the same list in every project, all off until the person switches one on
+  const pOn = data.premade.filter((r) => r.on).length;
+  const addPremade = async (text) => { try { await api("/premade", { method: "POST", body: { text } }); toast("added to Premade · it is off in every project"); state.premadeOpen = true; await refresh(); return true; } catch (e) { toast(e.message, true); return false; } };
+  const premadeRow = (r) => ruleRow(r, { id: `pm-${r.id}`, name: "premade rule", send: (b, done) => put(`/premade/${enc}`, { id: r.id, ...b }, done),
+    remove: r.own ? async (sure) => { try { const res = await api(`/premade/${encodeURIComponent(r.id)}/delete`, { method: "POST", body: { sure } }); if (res.deleted) { toast("premade rule deleted"); await refresh(); } return res; } catch (e) { toast(e.message, true); return null; } } : null });
+  const addSlot = h("div", { class: "pm-add" });
+  const addBtn = () => addSlot.replaceChildren(h("button", { type: "button", onclick: () => {
+    const ta = h("textarea", { rows: "3", "aria-label": "Your premade rule", placeholder: "one rule, in one or two sentences" });
+    addSlot.replaceChildren(h("div", { class: "br-form br-edit" }, ta, h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "primary", onclick: async () => { const f = addSlot.firstChild; f.classList.remove("br-edit"); if (!await addPremade(ta.value)) f.classList.add("br-edit"); } }, "Add"), h("button", { type: "button", class: "ghost", onclick: addBtn }, "Cancel"))));
+    ta.focus();
+  } }, "+ your own"));
+  addBtn();
+  const premadeBox = h("details", { class: "pm", open: state.premadeOpen || null, ontoggle: (e) => { state.premadeOpen = e.target.open; } },
+    h("summary", {}, h("h3", {}, "Premade"), h("span", { class: "sec-note" }, pOn ? `${pOn} of ${data.premade.length} on in this project` : `${data.premade.length} ready rules, all off`)),
+    h("p", { class: "ins-hint" }, "Rules that proved useful in other projects. Switch on the ones that fit this one: two to four are easier to keep than all of them. Only you can use the switch, and “edit” changes the wording for this project only."),
+    h("ul", { class: "br-list" }, data.premade.map(premadeRow)), addSlot);
+
+  // ---- 3. project rules: proposals to answer, the instructions in force with their versions and earlier answers, premade
   const n = data.pending.length;
   const projSec = h("section", { class: "rsec", "aria-label": "Project Rules" },
     head("Project Rules", n ? `${n} change${n === 1 ? "" : "s"} wait${n === 1 ? "s" : ""} for your answer` : "Claude proposes, you decide · or write them yourself"),
     n ? h("div", { class: "rc-list" }, data.pending.map(pending)) : null,
+    h("div", { class: "sub-head" }, h("h3", {}, "Instructions"), h("span", { class: "sec-note" }, "written for this project")),
     h("div", { class: "handoff" }, h("div", {}, main), hist),
     data.answered.length ? h("details", { class: "rc-old" }, h("summary", {}, `earlier answers (${data.answered.length})`),
       data.answered.map((c) => h("details", { class: "rc-done" },
         h("summary", {}, h("span", { class: `rc-st ${c.status}` }, c.status === "accepted" ? `accepted · v${c.version}` : "refused"), ` ${c.title} `, h("span", { class: "rc-meta" }, ago(c.decided_at))),
-        texts(c), reasons(c), c.answer ? h("p", { class: "rc-asked" }, `You said: ${c.answer}`) : null))) : null);
+        texts(c), reasons(c), c.answer ? h("p", { class: "rc-asked" }, `You said: ${c.answer}`) : null,
+        c.status === "accepted" && c.kind === "add" ? h("button", { type: "button", title: "Put it in the Premade list, so other projects can switch it on", onclick: () => addPremade(c.after) }, "Keep as premade") : null))) : null,
+    premadeBox);
 
   return h("div", { class: "rules" }, baseSec, insSec, projSec);
 }

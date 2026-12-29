@@ -257,6 +257,27 @@ check("list_projects counts open", (await call("list_projects", {})).json?.[0]?.
   check("a write brings a reminder of the rules that are on, a read does not", /densho reminder/.test(rem) && !/only what was asked/.test(rem) && readOnly.result?.content?.length === 1);
   await putMe(`/base-rules/${p}`, { n: 4, on: true }); await putMe(`/base-rules/${p}`, { n: 2, text: "" });
   check("and back to densho's text", (await ctx(p)).base_rules.body === (await ctx("plan-demo")).base_rules.body);
+  // premade rules: the same list everywhere, all off; only the person switches one on, per project
+  const c5 = await ctx(p);
+  check("premade: all off, Claude sees only titles", c5.premade_rules.body === "" && c5.premade_rules.off.length === 8 && !JSON.stringify(c5.premade_rules).includes("not from memory"));
+  for (const [m, path, b] of [["PUT", `/premade/${p}`, { id: "backup-first", on: true }], ["POST", "/premade", { text: "a rule of mine" }], ["POST", "/premade/own-1/delete", { sure: true }]] as const)
+    check(`a token can't ${m} ${path}`, (await fetch(`${BASE}/api${path}`, { method: m, headers: bearer, body: JSON.stringify(b) })).status === 403);
+  const postMe = async (path: string, b: unknown) => { const x = await fetch(`${BASE}/api${path}`, { method: "POST", headers: me, body: JSON.stringify(b) }); return { status: x.status, ...(await x.json() as any) }; };
+  await putMe(`/premade/${p}`, { id: "backup-first", on: true });
+  const mine = await postMe("/premade", { text: "- Name every file\nin lowercase." });
+  await putMe(`/premade/${p}`, { id: mine.id, on: true }); await putMe(`/premade/${p}`, { id: "backup-first", text: "Backup first, to the second disk." });
+  const c6 = await ctx(p);
+  check("premade: the ones switched on reach Claude, with the project's wording", c6.premade_rules.body === "- Backup first, to the second disk.\n- Name every file in lowercase." && c6.premade_rules.off.length === 7, JSON.stringify(c6.premade_rules));
+  check("premade: another project is untouched", (await ctx("plan-demo")).premade_rules.body === "" && (await ctx("plan-demo")).premade_rules.off.length === 9);
+  check("premade: the same rule twice is refused", (await postMe("/premade", { text: "Name every file in lowercase." })).status === 400);
+  check("premade: a ready one can't be deleted", (await postMe("/premade/backup-first/delete", { sure: true })).status === 400);
+  const del1 = await postMe(`/premade/${mine.id}/delete`, {});
+  check("premade: deleting one in use asks first", del1.deleted === false && del1.on_in.length === 1 && (await ctx(p)).premade_rules.body.includes("lowercase"));
+  await postMe(`/premade/${mine.id}/delete`, { sure: true });
+  check("premade: then it is gone everywhere, and its id is not used again", !(await ctx(p)).premade_rules.body.includes("lowercase") && (await postMe("/premade", { text: "another one of mine" })).id !== mine.id);
+  const mdp = await (await fetch(`${BASE}/api/context/${p}?format=md`, { headers: bearer })).text();
+  check("premade: Claude Code gets them too", mdp.includes("## Premade rules") && mdp.includes("Backup first, to the second disk."), mdp.slice(0, 200));
+
   await putMe(`/instructions/${p}`, { text: "my own text" });
   const ins = await (await fetch(`${BASE}/api/rules/${p}`, { headers: me })).json() as any, ins2 = await (await fetch(`${BASE}/api/rules/plan-demo`, { headers: me })).json() as any;
   check("instructions are edited per project", ins.instructions.project === "my own text" && ins2.instructions.project === "");

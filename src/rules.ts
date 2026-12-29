@@ -3,6 +3,7 @@
 // what it will say, why, for, against, what happens on a no). Only the person, signed in to the app, can accept it.
 import { db, now } from "./db";
 import { BASE_NOTE, BASE_SHORT, baseList } from "./base-rules";
+import { premade, premadeForContext } from "./premade-rules";
 import { UserError, requireProject, type Source } from "./store";
 
 const iso = (t: number | null) => (t ? new Date(t * 1000).toISOString() : null);
@@ -103,7 +104,7 @@ export function rulesPage(project: string) {
     rules: getRules(project),
     pending: pendingRows(project).map((r) => ({ ...shape(r), outdated: !fits(project, r) })),
     answered: (db.query("SELECT * FROM rule_changes WHERE project = ? AND status IN ('accepted','rejected') ORDER BY decided_at DESC, id DESC LIMIT 30").all(project) as Row[]).map(shape),
-    base: baseRules(project), instructions: getInstructions(project),
+    base: baseRules(project), premade: premade(project, baseRules(project).lang), instructions: getInstructions(project),
     versions: db.query("SELECT version, title, source, created_at FROM rules WHERE project = ? ORDER BY version DESC").all(project).map((r: any) => ({ ...r, created_at: iso(r.created_at) })),
   };
 }
@@ -122,6 +123,7 @@ export function rulesForContext(project: string) {
     base_rules: { body: on.map((r) => `${r.n}. ${r.text}`).join("\n"), ...(off.length ? { switched_off: off } : {}),
       note: on.length ? BASE_NOTE + (off.length ? ` The person switched off ${off.map((n) => `rule ${n}`).join(", ")} in this project.` : "") : "The person switched off all base rules in this project." },
     rules: rules ?? { version: 0, body: "", note: "This project has no rules of its own yet. When a lasting one comes up, suggest it with propose_rule_change." },
+    premade_rules: premadeForContext(project, baseRules(project).lang),
     ...(open.length ? { rule_changes_waiting: open.map((r) => ({ id: r.id, title: r.title, before: r.before, after: r.after, by: r.source,
       ...(r.question ? { person_asks: r.question, note: "The person asked this before deciding. Answer them, and send the change again with propose_rule_change (replaces: this id), with the answer in it." } : { note: "Not in force: the rules above hold until the person accepts it in the densho app." }) })) } : {}),
     ...(said_no.length ? { rule_changes_refused: said_no.map((r) => ({ title: r.title, after: r.after, ...(r.answer ? { person_said: r.answer } : {}), at: iso(r.decided_at) })) } : {}),

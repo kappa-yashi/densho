@@ -71,7 +71,10 @@ If you update from an older version, your projects get the base rules too, all o
 
 ### Project Rules
 
-What Claude must always follow in this one project, for example "ask before you deploy" or "never touch the old database". They add to the base rules. Every version is kept.
+What Claude must always follow in this one project, for example "ask before you deploy" or "never touch the old database". They add to the base rules. They have two parts:
+
+- **Instructions**: the text written for this project, by you or proposed by Claude. Every version is kept.
+- **Premade**: ready rules that proved useful in other projects, **all off** until you switch one on: a description for every release; changes through a pull request; a check before anything goes public; a backup before a database or a server changes; texts in all the project's languages; a look at what people will see; docs that change together with the feature; asking before a new dependency. *edit* changes the wording for this project only. *+ your own* adds a rule to the list of every project, and *Keep as premade* does the same with a proposal you accepted. Claude gets the text of those that are on and only the titles of the rest, so it can say when one would help; it can't switch them.
 
 **Why they are here and not in the Claude Project's instructions:** Claude can't edit a Claude Project's instructions; only you can, by hand. In a long project they get old, and Claude goes on following what no longer holds. So the instructions keep a short text that never changes and points to densho, and the rules live in densho.
 
@@ -163,7 +166,7 @@ densho is made for Claude, and that is where it does the most: Claude chat and C
 | **Decisions** | lasting choices, so later sessions don't reopen them |
 | **Deadlines and plan** | due dates on tasks, a deadline on the project; densho works out from the estimates whether it fits, skipping weekends, public holidays and days off |
 | **MCP** | 17 tools; `get_context` returns the project's rules and handoff plus doing / ready / waiting / blocked tasks (with each task's latest note), recent sessions and decisions; `create_tasks` adds many tasks in one call; writes answer short unless asked for `full` |
-| **Web UI** | board (drag a card to another column to change its status, on a touch screen hold it first; *Undo* takes it back; *waiting* fills by itself from the dependencies), list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), rules (base rules with switches, the text for Claude's instructions, the project's rules and proposed changes), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (Softimage XSI with its own shapes: relief, dark fields, round corners; theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
+| **Web UI** | board (drag a card to another column to change its status, on a touch screen hold it first; *Undo* takes it back; *waiting* fills by itself from the dependencies), list, graph (dependencies and decisions as nodes: flow or cloud, focus, "unlocks N", critical path), rules (base rules with switches, the text for Claude's instructions, the project's own instructions and proposed changes, premade rules with switches), handoff (edit + version history), activity, decisions; search by task number or words (`s`), `/` palette, hjkl, 1–5 for status; 19 themes plus your own (Softimage XSI with its own shapes: relief, dark fields, round corners; theme editor: colour pickers, contrast check, shared by every device, .json import/export in the same format as kappayashi.page); installable on a phone (PWA) |
 | **Claude Code hooks** | project context added at session start; commits logged at session end (`densho connect code`, or `hooks/` for a server without the program) |
 | **Backups** | consistent snapshot + JSON export while running; copy to a USB stick or external disk with one command |
 

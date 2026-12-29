@@ -158,6 +158,8 @@ BASE RULES: πώς φέρεται ο Claude. Κάθε project τους έχει 
 Κάθε project έχει και δικούς του κανόνες: τι πρέπει να τηρεί πάντα εκεί
 ο Claude. Ο Claude μόνο προτείνει αλλαγές, με εξήγηση, υπέρ και κατά.
 Τις δέχεσαι ή τις αρνείσαι εσύ, στην προβολή «rules» του densho.
+Εκεί είναι και τα «Premade»: έτοιμοι κανόνες με διακόπτη, όλοι
+κλειστοί. Ανοίγεις όσους ταιριάζουν στο project.
 
 Τα instructions ενός Claude Project δεν μπορεί να τα αλλάξει ο
 Claude, οπότε παλιώνουν. Βάζεις εκεί μία φορά ένα μικρό κείμενο που
@@ -314,6 +316,8 @@ only you can use them, not Claude.
 Each project also has its own rules: what Claude must always follow there.
 Claude can only propose a change, with the reasons for and against;
 you accept or refuse it in densho's "rules" view.
+There you also find "Premade": ready rules with a switch, all off.
+Switch on the ones that fit the project.
 
 Claude can't edit a Claude Project's instructions, so they get old.
 Paste a short text there once, and it sends Claude to densho.

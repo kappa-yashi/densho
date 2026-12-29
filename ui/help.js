@@ -28,9 +28,11 @@ The rules page of a project has three parts.
 
 **2. Instructions for the Claude app**: the text that sends Claude to densho. densho has a ready one; *Edit* changes it for this project, *Copy* takes it to Claude.
 
-**3. Project Rules**: what holds only in this project.
+**3. Project Rules**: what holds only in this project. It has two parts: **Instructions**, the text written for this project, and **Premade**, ready rules with a switch.
 
-They are what Claude must always follow there. It reads them first, every time it opens the project, in chat and in Claude Code. You write them in the **rules** view, or Claude proposes them.
+**Premade** rules proved useful in other projects: a description for every release, a backup before a database changes, and so on. They are all off; switch on the ones that fit this project. *edit* changes the wording for this project only, and *+ your own* adds a rule that every project can switch on. Claude gets the ones that are on; of the rest it sees only the titles, so it can tell you when one would help. Only you can use the switch.
+
+**Instructions** are what Claude must always follow there. It reads them first, every time it opens the project, in chat and in Claude Code. You write them in the **rules** view, or Claude proposes them.
 
 **Claude can't change a project's rule either.** It proposes one change at a time, and the project shows a bar until you answer. The proposal says which project it is and where you were, what the rule says **now** and what it **will say** (the changed words are marked), **why**, what gets better, what gets worse, and what happens if you say no. You can **accept**, **refuse** (with a reason, so it isn't asked again) or **ask first**: Claude sees your question the next time it opens the project, and comes back with the answer. Until you accept, the old rule holds. There is no hurry: a change waits as long as you like.
 
@@ -142,9 +144,11 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 **2. Instructions for the Claude app**: το κείμενο που στέλνει τον Claude στο densho. Υπάρχει ένα έτοιμο· με το *Edit* το αλλάζεις για αυτό το project, με το *Copy* το πας στον Claude.
 
-**3. Project Rules**: ό,τι ισχύει μόνο σε αυτό το project.
+**3. Project Rules**: ό,τι ισχύει μόνο σε αυτό το project. Έχει δύο μέρη: τα **Instructions**, το κείμενο που γράφεται για αυτό το project, και τα **Premade**, έτοιμους κανόνες με διακόπτη.
 
-Είναι ό,τι πρέπει να τηρεί πάντα εκεί ο Claude. Τους διαβάζει πρώτους, κάθε φορά που ανοίγει το project, στο chat και στο Claude Code. Τους γράφεις εσύ στην προβολή **rules** ή τους προτείνει ο Claude.
+Τα **Premade** είναι κανόνες που φάνηκαν χρήσιμοι σε άλλα projects: περιγραφή σε κάθε release, backup πριν αλλάξει μια βάση δεδομένων και άλλοι. Είναι όλοι κλειστοί· ανοίγεις όσους ταιριάζουν στο project. Το *edit* αλλάζει τη διατύπωση μόνο για αυτό το project, και το *+ your own* προσθέτει έναν κανόνα που μπορεί να ανοίξει κάθε project. Ο Claude παίρνει όσους είναι ανοιχτοί· από τους υπόλοιπους βλέπει μόνο τους τίτλους, για να σου πει αν κάποιος θα βοηθούσε. Τον διακόπτη τον έχεις μόνο εσύ.
+
+Τα **Instructions** είναι ό,τι πρέπει να τηρεί πάντα εκεί ο Claude. Τα διαβάζει πρώτα, κάθε φορά που ανοίγει το project, στο chat και στο Claude Code. Τα γράφεις εσύ στην προβολή **rules** ή τα προτείνει ο Claude.
 
 **Ούτε κανόνα ενός project μπορεί να αλλάξει ο Claude.** Προτείνει μία αλλαγή τη φορά, και το project δείχνει μια μπάρα μέχρι να απαντήσεις. Η πρόταση λέει ποιο project είναι και πού είχατε μείνει, τι λέει ο κανόνας **τώρα** και τι **θα λέει** (με σημαδεμένες τις λέξεις που αλλάζουν), **γιατί**, τι καλυτερεύει, τι χειροτερεύει και τι γίνεται αν πεις όχι. Μπορείς να **δεχτείς**, να **αρνηθείς** (με λόγο, για να μη σε ξαναρωτήσει) ή να **ρωτήσεις πρώτα**: ο Claude βλέπει την ερώτησή σου την επόμενη φορά που ανοίγει το project και επιστρέφει με την απάντηση. Μέχρι να δεχτείς ισχύει ο παλιός κανόνας. Δεν υπάρχει βιασύνη: η πρόταση περιμένει όσο θέλεις.
 

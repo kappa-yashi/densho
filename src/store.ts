@@ -157,7 +157,7 @@ export function restoreProject(saved: any) {
   const slug = String(saved.projects[0].slug);
   if (db.query("SELECT 1 FROM projects WHERE slug = ?").get(slug)) throw new UserError(`A project "${slug}" exists already; rename or delete it first`);
   const COLS: Record<string, string[]> = {
-    projects: ["slug", "name", "description", "grp", "created_at", "due_date", "holidays", "days_off", "base_rules", "instructions"],
+    projects: ["slug", "name", "description", "grp", "created_at", "due_date", "holidays", "days_off", "base_rules", "instructions", "premade"],
     tasks: ["id", "project", "title", "body", "status", "priority", "tags", "depends_on", "source", "created_at", "updated_at", "closed_at", "due_date", "estimate_days"],
     task_notes: ["id", "task_id", "body", "source", "created_at"],
     handoffs: ["id", "project", "version", "body", "source", "created_at"],
@@ -171,7 +171,7 @@ export function restoreProject(saved: any) {
     for (const [t, cols] of Object.entries(COLS)) {
       const rows = Array.isArray(saved[t]) ? saved[t] : [];
       const q = db.query(`INSERT INTO ${t} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`);
-      for (const r of rows) q.run(...cols.map((c) => (r[c] === undefined ? (c === "grp" || c === "holidays" || c === "instructions" ? "" : c === "days_off" ? "[]" : c === "base_rules" ? "{}" : null) : r[c])));
+      for (const r of rows) q.run(...cols.map((c) => (r[c] === undefined ? (c === "grp" || c === "holidays" || c === "instructions" ? "" : c === "days_off" ? "[]" : c === "base_rules" || c === "premade" ? "{}" : null) : r[c])));
       count[t] = rows.length;
     }
   })();
@@ -778,6 +778,7 @@ export function contextMarkdown(project: string) {
   // rules first: Claude Code may cut a long session-start text, and these must survive
   out.push("## Base rules", "", ...(c.base_rules.body ? [c.base_rules.body, ""] : []), c.base_rules.note, "");
   out.push(c.rules.version ? `## Rules (v${c.rules.version}) — this project's own; they add to the base rules, never loosen them\n\n${c.rules.body.trim()}` : `## Rules\n\n${c.rules.note}`, "");
+  out.push("## Premade rules", "", ...(c.premade_rules.body ? [c.premade_rules.body, ""] : []), c.premade_rules.note, ...(c.premade_rules.off ? [`Off: ${c.premade_rules.off.join(" · ")}`] : []), "");
   if (c.rule_changes_waiting) out.push("## Rule changes waiting for the person (not in force)", ...c.rule_changes_waiting.map((r: any) => `- [${r.id}] ${r.title}${r.person_asks ? `\n  The person asks: ${r.person_asks} → answer, then propose_rule_change with replaces ${r.id}` : ""}`), "");
   if (c.rule_changes_refused) out.push("## Rule changes the person refused (don't propose them again)", ...c.rule_changes_refused.map((r: any) => `- ${r.title}${r.person_said ? `: ${r.person_said}` : ""}`), "");
   out.push(c.handoff ? `## Handoff (v${c.handoff.version}, ${c.handoff.created_at})\n\n${c.handoff.body.trim()}` : "## Handoff\n\n(none yet)");
