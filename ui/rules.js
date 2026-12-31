@@ -22,7 +22,7 @@ export function wordDiff(a, b) {
   return same * 3 < Math.min(words(A), words(B)) ? null : out; // almost nothing in common: marks would only confuse
 }
 
-// For Settings → instructions for Claude (every chat of the account), and ~/.claude/CLAUDE.md for Claude Code
+// For Settings → your own instructions (Claude, every chat of the account), and ~/.claude/CLAUDE.md for Claude Code
 export const APP_INSTRUCTIONS = `My projects' rules and current state live in densho (an MCP server called "densho").
 
 When a chat is about one of my projects:
@@ -71,14 +71,14 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
     const send = async (answer, text = "") => {
       try {
         const r = await api(`/rule-changes/${c.id}`, { method: "POST", body: { answer, text } });
-        toast(r.accepted ? _`accepted · rules v${r.version}` : r.rejected ? _("refused · the rules stay as they are") : _("question saved · Claude sees it next time it opens the project"));
+        toast(r.accepted ? _`accepted · rules v${r.version}` : r.rejected ? _("refused · the rules stay as they are") : _("question saved · the AI sees it next time it opens the project"));
         box.querySelector(".rc-reply")?.remove();
         await refresh();
       } catch (e) { err.textContent = e.message; }
     };
     const slot = h("div", {});
     const reply = (kind) => {
-      const ta = h("textarea", { rows: "3", "aria-label": kind === "ask" ? _("Your question") : _("Why not"), placeholder: kind === "ask" ? _("what you want to know before you decide") : _("why not (optional): Claude reads it and won't ask the same again") });
+      const ta = h("textarea", { rows: "3", "aria-label": kind === "ask" ? _("Your question") : _("Why not"), placeholder: kind === "ask" ? _("what you want to know before you decide") : _("why not (optional): the AI reads it and won't ask the same again") });
       ta.value = kind === "ask" ? c.question ?? "" : "";
       slot.replaceChildren(h("div", { class: "rc-reply" }, ta, h("div", { class: "dlg-actions" },
         h("button", { type: "button", class: "primary", onclick: () => send(kind, ta.value) }, kind === "ask" ? _("Send question") : _("Refuse the change")),
@@ -92,7 +92,7 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
       texts(c), ...reasons(c),
       h("section", { class: "rc-part" }, h("h4", {}, _("If you say no")), h("p", {}, c.if_rejected)),
       c.question ? h("p", { class: "rc-asked" }, _`You asked: ${c.question}`) : null,
-      c.outdated ? h("p", { class: "rc-asked" }, _("The rules have changed since this was written, so it no longer fits. Refuse it, or ask Claude to propose it again.")) : null,
+      c.outdated ? h("p", { class: "rc-asked" }, _("The rules have changed since this was written, so it no longer fits. Refuse it, or ask the AI to propose it again.")) : null,
       err,
       h("div", { class: "rc-acts" },
         h("button", { type: "button", class: "primary", disabled: c.outdated || null, onclick: () => send("accept") }, _("Accept the change")),
@@ -126,7 +126,7 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
         old ? h("button", { type: "button", onclick: () => { state.rulesDraft = showing.body; state.rulesDraftBase = cur.version; state.rulesEdit = true; rerender(); } }, _("Bring this back…")) : null,
         h("button", { type: "button", title: "e", onclick: () => { state.rulesDraft = null; state.rulesEdit = true; state.rulesVersion = null; rerender(); } }, cur ? _("Edit") : _("Write"))),
       showing?.body ? h("article", { class: "prose", html: md(showing.body) })
-        : h("p", { class: "rules-empty" }, _("What holds only in this project: how to work here, what never to touch, what to ask first. Write them here, or ask Claude: “read this project's instructions and documents and propose its rules in densho”. Claude proposes, you accept.")),
+        : h("p", { class: "rules-empty" }, _("What holds only in this project: how to work here, what never to touch, what to ask first. Write them here, or ask your AI: “read this project's instructions and documents and propose its rules in densho”. The AI proposes, you accept.")),
     ];
   }
 
@@ -169,14 +169,14 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
   const head = (title, note, ...right) => h("header", { class: "sec-head" }, h("h2", {}, title), h("span", { class: "sec-note" }, note), ...right);
   const baseSec = h("section", { class: "rsec", "aria-label": _("Base Rules") },
     head("Base Rules", _`${on} of ${data.base.rules.length} on in this project`),
-    h("p", { class: "ins-hint" }, _("How Claude behaves. Every project starts with all of them on, and nothing in a chat overrides them. Only you can switch one off or change it, and only for this project. Claude can't.")),
+    h("p", { class: "ins-hint" }, _("How every AI that works here behaves: Claude or any other. Every project starts with all of them on, and nothing in a chat overrides them. Only you can switch one off or change it, and only for this project. An AI can't.")),
     h("ol", { class: "br-list" }, data.base.rules.map(baseRow)));
 
-  // ---- 2. the text that sends Claude here: densho's own, or the person's version of it
+  // ---- 2. the text that sends an AI here: densho's own, or the person's version of it
   const forAll = state.insAll === true, own = forAll ? data.instructions.all : data.instructions.project, text = own || (forAll ? APP_INSTRUCTIONS : instructionsFor(slug));
   const pre = h("pre", { class: "ins-text", tabindex: "0" }, text);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); toast(forAll ? _("copied · paste it in Claude: Settings, your instructions for Claude") : _("copied · paste it in the Claude Project's instructions")); }
+    try { await navigator.clipboard.writeText(text); toast(forAll ? _("copied · paste it in your AI's own instructions") : _("copied · paste it in this project's instructions")); }
     catch { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); toast(_("selected · press Ctrl+C to copy")); }
   };
   const slot = h("div", {});
@@ -184,7 +184,7 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
     own ? h("span", { class: "rc-meta" }, _("your version")) : null), pre);
   const editIns = () => {
     const ta = h("textarea", { rows: "18", "aria-label": _("Instructions") }); ta.value = text;
-    const save = async (t) => { slot.classList.remove("ins-edit"); if (!await put(`/instructions/${enc}`, { all: forAll, text: t }, t ? _("saved · copy it again to Claude, it doesn't change there by itself") : _("densho's text again"))) { slot.classList.add("ins-edit"); } };
+    const save = async (t) => { slot.classList.remove("ins-edit"); if (!await put(`/instructions/${enc}`, { all: forAll, text: t }, t ? _("saved · copy it again to your AI, it doesn't change there by itself") : _("densho's text again"))) { slot.classList.add("ins-edit"); } };
     slot.classList.add("ins-edit");
     slot.replaceChildren(ta, h("div", { class: "dlg-actions" }, h("button", { type: "button", class: "primary", onclick: () => save(ta.value) }, _("Save")),
       own ? h("button", { type: "button", onclick: () => save("") }, _("densho's text")) : null,
@@ -193,13 +193,13 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
   };
   showIns();
   const pick = (is, label) => h("button", { type: "button", "aria-pressed": String(forAll === is), onclick: () => { if (forAll !== is && !slot.classList.contains("ins-edit")) { state.insAll = is; rerender(); } } }, label);
-  const insSec = h("section", { class: "rsec", "aria-label": _("Instructions for the Claude app") },
-    head("Instructions for the Claude app", own ? _("your version") : _("densho's text")),
+  const insSec = h("section", { class: "rsec", "aria-label": _("Instructions for AI") },
+    head("Instructions for AI", own ? _("your version") : _("densho's text")),
     h("div", { class: "rule-tabs" }, pick(false, _("this project")), pick(true, _("all chats"))),
     h("p", { class: "ins-hint" }, forAll
-      ? _("For every chat, also outside a Claude Project. Paste it once in Claude: Settings → the box with your instructions for Claude. For Claude Code: the file ~/.claude/CLAUDE.md. Claude has one such box, so this text is one for all your projects.")
-      : _("Paste it once in this project's Claude Project, in its instructions (and in CLAUDE.md if the repo has one). It only sends Claude here, so it doesn't get old. Change it as you like, for this project only.")),
-    forAll ? h("p", { class: "ins-warn" }, h("b", {}, _("Do you already have text there? Add this below it, don't replace it. ")), _("What you have there is probably about how you like Claude to talk to you, and that still holds."))
+      ? _("For every chat. Paste it once where your AI keeps your own instructions. Claude: Settings → the box with your instructions. Claude Code: the file ~/.claude/CLAUDE.md. Other tools: their own box for this. It is one place for all chats, so this text is one for all your projects.")
+      : _("Paste it once in this project's own instructions. Claude: the instructions of its Claude Project, and CLAUDE.md in the repo. Other tools: AGENTS.md in the repo (GEMINI.md for Gemini CLI). It only sends the AI here, so it doesn't get old. Change it as you like, for this project only.")),
+    forAll ? h("p", { class: "ins-warn" }, h("b", {}, _("Do you already have text there? Add this below it, don't replace it. ")), _("What you have there is probably about how you like the AI to talk to you, and that still holds."))
       : h("p", { class: "ins-warn" }, h("b", {}, _("Does the Project already have instructions? Don't delete them yet. ")), _("First write in a chat there: “Read this project's instructions and propose its rules in densho.” Answer the proposals below, check that nothing is missing, keep a copy of the old text, and only then paste this in its place.")),
     slot);
 
@@ -223,7 +223,7 @@ export function renderRules({ data, project, state, h, md, api, ago, srcName, to
   // ---- 3. project rules: proposals to answer, the instructions in force with their versions and earlier answers, premade
   const n = data.pending.length;
   const projSec = h("section", { class: "rsec", "aria-label": _("Project Rules") },
-    head("Project Rules", n ? _n(n, "{0} change waits for your answer", "{0} changes wait for your answer") : _("Claude proposes, you decide · or write them yourself")),
+    head("Project Rules", n ? _n(n, "{0} change waits for your answer", "{0} changes wait for your answer") : _("the AI proposes, you decide · or write them yourself")),
     n ? h("div", { class: "rc-list" }, data.pending.map(pending)) : null,
     h("div", { class: "sub-head" }, h("h3", {}, _("Instructions")), h("span", { class: "sec-note" }, _("written for this project"))),
     h("div", { class: "handoff" }, h("div", {}, main), hist),

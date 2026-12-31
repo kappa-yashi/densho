@@ -5,7 +5,7 @@ export const GUIDE = {
 densho (伝書, "written transmission") is a shared notebook for your projects that you and Claude both read and write: Claude chat, Claude Code, and you in this app. A new chat or Claude Code session asks densho where things stand and goes on from there, so you don't explain it all again.
 
 Each project keeps:
-- **rules**: what Claude must always follow there; only you change them;
+- **rules**: what every AI must always follow there; only you change them;
 - **tasks**, with what each one waits on (dependencies);
 - a **handoff**: one text, "where we are", in versions, so no chat overwrites another's;
 - **decisions**: what was chosen and why;
@@ -24,29 +24,31 @@ Each project keeps:
 
 The rules page of a project has three parts.
 
-**1. Base Rules**: how Claude behaves. Every project has all eight on from its creation. Each has a switch and an *edit* button, for this project only, and **only you can use them**: Claude can't switch one off, change it or even propose it. Nothing in a chat overrides them; for a single exception you say so in clear words, for that one time. Claude gets them in the language you chose for densho. Claude gets them in full each time it opens a project, and a one-line reminder each time it writes in densho, because in a long chat instructions fade.
+**1. Base Rules**: how every AI that works in the project behaves, Claude or any other. Every project has all eight on from its creation. Each has a switch and an *edit* button, for this project only, and **only you can use them**: the AI can't switch one off, change it or even propose it. Nothing in a chat overrides them; for a single exception you say so in clear words, for that one time. The AI gets them in the language you chose for densho. The AI gets them in full each time it opens a project, and a one-line reminder each time it writes in densho, because in a long chat instructions fade.
 
-**2. Instructions for the Claude app**: the text that sends Claude to densho. densho has a ready one; *Edit* changes it for this project, *Copy* takes it to Claude.
+**2. Instructions for AI**: the text that sends the AI to densho. densho has a ready one; *Edit* changes it for this project, *Copy* takes it to the AI.
 
 **3. Project Rules**: what holds only in this project. It has two parts: **Instructions**, the text written for this project, and **Premade**, ready rules with a switch.
 
-**Premade** rules proved useful in other projects: a description for every release, a backup before a database changes, and so on. They are all off; switch on the ones that fit this project. *edit* changes the wording for this project only, and *+ your own* adds a rule that every project can switch on. Claude gets the ones that are on; of the rest it sees only the titles, so it can tell you when one would help. Only you can use the switch.
+**Premade** rules proved useful in other projects: a description for every release, how to number the versions, a backup before a database changes, and so on. They are all off; switch on the ones that fit this project. *edit* changes the wording for this project only, and *+ your own* adds a rule that every project can switch on. The AI gets the ones that are on; of the rest it sees only the titles, so it can tell you when one would help. Only you can use the switch.
 
-**Instructions** are what Claude must always follow there. It reads them first, every time it opens the project, in chat and in Claude Code. You write them in the **rules** view, or Claude proposes them.
+**Instructions** are what the AI must always follow there. It reads them first, every time it opens the project, in chat and in Claude Code. You write them in the **rules** view, or the AI proposes them.
 
-**Claude can't change a project's rule either.** It proposes one change at a time, and the project shows a bar until you answer. The proposal says which project it is and where you were, what the rule says **now** and what it **will say** (the changed words are marked), **why**, what gets better, what gets worse, and what happens if you say no. You can **accept**, **refuse** (with a reason, so it isn't asked again) or **ask first**: Claude sees your question the next time it opens the project, and comes back with the answer. Until you accept, the old rule holds. There is no hurry: a change waits as long as you like.
+**The AI can't change a project's rule either.** It proposes one change at a time, and the project shows a bar until you answer. The proposal says which project it is and where you were, what the rule says **now** and what it **will say** (the changed words are marked), **why**, what gets better, what gets worse, and what happens if you say no. You can **accept**, **refuse** (with a reason, so it isn't asked again) or **ask first**: the AI sees your question the next time it opens the project, and comes back with the answer. Until you accept, the old rule holds. There is no hurry: a change waits as long as you like.
 
 Every version is kept, and *Bring this back* returns to an older one.
 
-**Why the text in Claude's instructions is so short**: Claude can't edit a Claude Project's instructions, so they get old. *Copy* gives you a short text to paste there once; it only sends Claude to densho. It is an instruction, not a lock: Claude will nearly always follow it.
+**Why the text for the instructions is so short**: an AI can't edit the instructions you gave it in its own app, so they get old. *Copy* gives you a short text to paste there once; it only sends the AI to densho. It is an instruction, not a lock: the AI will nearly always follow it.
 
 **Set it up, once per project. If the Claude Project already has instructions, don't delete them yet**: they may hold rules that exist nowhere else.
 1. In a chat of that Project write: "Read this project's instructions and propose its rules in densho." (For a repo's CLAUDE.md, the same in Claude Code.)
 2. Answer the proposals in the rules view, and check that nothing you need is missing.
 3. Keep a copy of the old instructions, then paste the *Copy* text in their place.
-4. In a new chat ask "what are this project's rules?": Claude should answer from densho.
+4. In a new chat ask "what are this project's rules?": the AI should answer from densho.
 
-**For all your other chats** (*Instructions for the Claude app → all chats*): one text for every chat, also outside a Claude Project. Paste it in Claude's *Settings*, in the box with your instructions, **below** what you already have, not in its place. For Claude Code it goes in \`~/.claude/CLAUDE.md\`.
+**For all your other chats** (*Instructions for AI → all chats*): one text for every chat, also outside a Claude Project. Paste it where your AI keeps your own instructions (in Claude: *Settings*, the box with your instructions), **below** what you already have, not in its place. For Claude Code it goes in \`~/.claude/CLAUDE.md\`.
+
+**Another AI tool** (Codex, Cursor, Gemini CLI…): the project's text goes in the repo's \`AGENTS.md\` (\`GEMINI.md\` for Gemini CLI). The rules are the same for all of them.
 
 ## Statuses and colours
 
@@ -131,7 +133,7 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 Το densho (伝書, «γραπτή παράδοση») είναι ένα κοινό σημειωματάριο για τα projects σου, που το διαβάζετε και το γράφετε εσύ και ο Claude: τα chat του Claude, το Claude Code κι εσύ σε αυτό το app. Ένα νέο chat ή session του Claude Code ρωτάει το densho πού βρίσκονται τα πράγματα και συνεχίζει από εκεί, χωρίς να τα εξηγείς ξανά.
 
 Κάθε project κρατάει:
-- **κανόνες**: τι πρέπει να τηρεί πάντα εκεί ο Claude· τους αλλάζεις μόνο εσύ·
+- **κανόνες**: τι πρέπει να τηρεί πάντα εκεί κάθε AI· τους αλλάζεις μόνο εσύ·
 - **tasks**, με το τι περιμένει το καθένα (εξαρτήσεις)·
 - ένα **handoff**: ένα κείμενο «πού είμαστε», σε εκδόσεις, ώστε κανένα chat να μη σβήνει ό,τι έγραψε άλλο·
 - **αποφάσεις**: τι διαλέξαμε και γιατί·
@@ -150,29 +152,31 @@ Everything is in one SQLite file on your computer or your server: \`densho where
 
 Η σελίδα rules ενός project έχει τρία μέρη.
 
-**1. Base Rules (βασικοί κανόνες)**: πώς φέρεται ο Claude. Κάθε project τους έχει και τους οκτώ ενεργούς από τη δημιουργία του. Ο καθένας έχει διακόπτη και κουμπί *edit*, μόνο για αυτό το project, και **τα χρησιμοποιείς μόνο εσύ**: ο Claude δεν μπορεί να τον κλείσει, να τον αλλάξει, ούτε να το προτείνει. Τίποτα σε ένα chat δεν τους παρακάμπτει· για μία εξαίρεση το λες εσύ, με καθαρά λόγια, για εκείνη τη φορά. Τους παίρνει στη γλώσσα που έχεις διαλέξει για το densho. Ο Claude τους παίρνει ολόκληρους κάθε φορά που ανοίγει ένα project, και μια υπενθύμιση μίας γραμμής κάθε φορά που γράφει στο densho, γιατί σε μεγάλο chat οι οδηγίες ξεθωριάζουν.
+**1. Base Rules (βασικοί κανόνες)**: πώς φέρεται κάθε AI που δουλεύει στο project, ο Claude ή όποια άλλη. Κάθε project τους έχει και τους οκτώ ενεργούς από τη δημιουργία του. Ο καθένας έχει διακόπτη και κουμπί *edit*, μόνο για αυτό το project, και **τα χρησιμοποιείς μόνο εσύ**: η AI δεν μπορεί να τον κλείσει, να τον αλλάξει, ούτε να το προτείνει. Τίποτα σε ένα chat δεν τους παρακάμπτει· για μία εξαίρεση το λες εσύ, με καθαρά λόγια, για εκείνη τη φορά. Τους παίρνει στη γλώσσα που έχεις διαλέξει για το densho. Η AI τους παίρνει ολόκληρους κάθε φορά που ανοίγει ένα project, και μια υπενθύμιση μίας γραμμής κάθε φορά που γράφει στο densho, γιατί σε μεγάλο chat οι οδηγίες ξεθωριάζουν.
 
-**2. Instructions for the Claude app**: το κείμενο που στέλνει τον Claude στο densho. Υπάρχει ένα έτοιμο· με το *Edit* το προσαρμόζεις σε αυτό το project, με την *Αντιγραφή* το πας στον Claude.
+**2. Instructions for AI**: το κείμενο που στέλνει την AI στο densho. Υπάρχει ένα έτοιμο· με το *Edit* το προσαρμόζεις σε αυτό το project, με την *Αντιγραφή* το πας στην AI.
 
 **3. Project Rules**: ό,τι ισχύει μόνο σε αυτό το project. Έχει δύο μέρη: τα **Instructions**, το κείμενο που γράφεται για αυτό το project, και τα **Premade**, έτοιμους κανόνες με διακόπτη.
 
-Τα **Premade** είναι κανόνες που φάνηκαν χρήσιμοι σε άλλα projects: περιγραφή σε κάθε release, backup πριν αλλάξει μια βάση δεδομένων και άλλοι. Είναι όλοι κλειστοί· ανοίγεις όσους ταιριάζουν στο project. Το *edit* αλλάζει τη διατύπωση μόνο για αυτό το project, και το *+ δικός σου* προσθέτει έναν κανόνα που μπορεί να ανοίξει κάθε project. Ο Claude παίρνει όσους είναι ανοιχτοί· από τους υπόλοιπους βλέπει μόνο τους τίτλους, για να σου πει αν κάποιος θα βοηθούσε. Τον διακόπτη τον έχεις μόνο εσύ.
+Τα **Premade** είναι κανόνες που φάνηκαν χρήσιμοι σε άλλα projects: περιγραφή σε κάθε release, πώς αριθμούνται οι εκδόσεις, backup πριν αλλάξει μια βάση δεδομένων και άλλοι. Είναι όλοι κλειστοί· ανοίγεις όσους ταιριάζουν στο project. Το *edit* αλλάζει τη διατύπωση μόνο για αυτό το project, και το *+ δικός σου* προσθέτει έναν κανόνα που μπορεί να ανοίξει κάθε project. Η AI παίρνει όσους είναι ανοιχτοί· από τους υπόλοιπους βλέπει μόνο τους τίτλους, για να σου πει αν κάποιος θα βοηθούσε. Τον διακόπτη τον έχεις μόνο εσύ.
 
-Τα **Instructions** είναι ό,τι πρέπει να τηρεί πάντα εκεί ο Claude. Τα διαβάζει πρώτα, κάθε φορά που ανοίγει το project, στο chat και στο Claude Code. Τα γράφεις εσύ στην προβολή **rules** ή τα προτείνει ο Claude.
+Τα **Instructions** είναι ό,τι πρέπει να τηρεί πάντα εκεί η AI. Τα διαβάζει πρώτα, κάθε φορά που ανοίγει το project, στο chat και στο Claude Code. Τα γράφεις εσύ στην προβολή **rules** ή τα προτείνει η AI.
 
-**Ούτε κανόνα ενός project μπορεί να αλλάξει ο Claude.** Προτείνει μία αλλαγή τη φορά, και το project δείχνει μια μπάρα μέχρι να απαντήσεις. Η πρόταση λέει ποιο project είναι και πού είχατε μείνει, τι λέει ο κανόνας **τώρα** και τι **θα λέει** (με σημαδεμένες τις λέξεις που αλλάζουν), **γιατί**, τι καλυτερεύει, τι χειροτερεύει και τι γίνεται αν πεις όχι. Μπορείς να **δεχτείς**, να **αρνηθείς** (με λόγο, για να μη σε ξαναρωτήσει) ή να **ρωτήσεις πρώτα**: ο Claude βλέπει την ερώτησή σου την επόμενη φορά που ανοίγει το project και επιστρέφει με την απάντηση. Μέχρι να δεχτείς ισχύει ο παλιός κανόνας. Δεν υπάρχει βιασύνη: η πρόταση περιμένει όσο θέλεις.
+**Ούτε κανόνα ενός project μπορεί να αλλάξει η AI.** Προτείνει μία αλλαγή τη φορά, και το project δείχνει μια μπάρα μέχρι να απαντήσεις. Η πρόταση λέει ποιο project είναι και πού είχατε μείνει, τι λέει ο κανόνας **τώρα** και τι **θα λέει** (με σημαδεμένες τις λέξεις που αλλάζουν), **γιατί**, τι καλυτερεύει, τι χειροτερεύει και τι γίνεται αν πεις όχι. Μπορείς να **δεχτείς**, να **αρνηθείς** (με λόγο, για να μη σε ξαναρωτήσει) ή να **ρωτήσεις πρώτα**: η AI βλέπει την ερώτησή σου την επόμενη φορά που ανοίγει το project και επιστρέφει με την απάντηση. Μέχρι να δεχτείς ισχύει ο παλιός κανόνας. Δεν υπάρχει βιασύνη: η πρόταση περιμένει όσο θέλεις.
 
 Κρατιούνται όλες οι εκδόσεις, και το *Φέρε αυτήν πίσω* γυρίζει σε παλιότερη.
 
-**Γιατί το κείμενο στα instructions είναι τόσο μικρό**: ο Claude δεν μπορεί να αλλάξει τα instructions ενός Claude Project, οπότε παλιώνουν. Η *Αντιγραφή* σου δίνει ένα μικρό κείμενο που το βάζεις εκεί μία φορά και στέλνει τον Claude στο densho. Είναι οδηγία, όχι κλειδαριά: ο Claude θα την ακολουθεί σχεδόν πάντα.
+**Γιατί το κείμενο στα instructions είναι τόσο μικρό**: μια AI δεν μπορεί να αλλάξει τις οδηγίες που της έχεις δώσει στο δικό της app, οπότε παλιώνουν. Η *Αντιγραφή* σου δίνει ένα μικρό κείμενο που το βάζεις εκεί μία φορά και στέλνει την AI στο densho. Είναι οδηγία, όχι κλειδαριά: η AI θα την ακολουθεί σχεδόν πάντα.
 
 **Στήσιμο, μία φορά ανά project. Αν το Claude Project έχει ήδη instructions, μην τα σβήσεις ακόμα**: μπορεί να έχουν κανόνες που δεν υπάρχουν πουθενά αλλού.
 1. Σε ένα chat εκείνου του Project γράψε: «διάβασε τα instructions του project και πρότεινε τα rules του στο densho». (Για το CLAUDE.md ενός repo, το ίδιο στο Claude Code.)
 2. Απάντησε στις προτάσεις στο rules και κοίτα ότι δεν λείπει κάτι που χρειάζεσαι.
 3. Κράτα ένα αντίγραφο από τα παλιά instructions και μετά βάλε στη θέση τους το κείμενο της *Αντιγραφής*.
-4. Σε νέο chat ρώτα «ποιοι είναι οι κανόνες του project;»: ο Claude πρέπει να απαντήσει από το densho.
+4. Σε νέο chat ρώτα «ποιοι είναι οι κανόνες του project;»: η AI πρέπει να απαντήσει από το densho.
 
-**Για όλα τα υπόλοιπα chat** (*Instructions for the Claude app → όλα τα chat*): ένα κείμενο για όλα τα chat, και έξω από Claude Project. Το βάζεις στα *Settings* του Claude, στο πεδίο με τις οδηγίες σου, **κάτω** από ό,τι έχεις ήδη, όχι στη θέση του. Για το Claude Code μπαίνει στο \`~/.claude/CLAUDE.md\`.
+**Για όλα τα υπόλοιπα chat** (*Instructions for AI → όλα τα chat*): ένα κείμενο για όλα τα chat, και έξω από Claude Project. Το βάζεις εκεί που κρατάει η AI σου τις οδηγίες σου (στον Claude: *Settings*, το πεδίο με τις οδηγίες σου), **κάτω** από ό,τι έχεις ήδη, όχι στη θέση του. Για το Claude Code μπαίνει στο \`~/.claude/CLAUDE.md\`.
+
+**Άλλο εργαλείο AI** (Codex, Cursor, Gemini CLI…): το κείμενο του project μπαίνει στο \`AGENTS.md\` του repo (\`GEMINI.md\` για το Gemini CLI). Οι κανόνες είναι ίδιοι για όλα.
 
 ## Καταστάσεις και χρώματα
 

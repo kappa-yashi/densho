@@ -1,5 +1,5 @@
-// A project's rules: the standing instructions Claude follows in it, in versions.
-// Claude can only PROPOSE a change, one rule at a time, with everything the person needs to judge it (what it says now,
+// A project's rules: the standing instructions an AI follows in it, in versions.
+// An AI can only PROPOSE a change, one rule at a time, with everything the person needs to judge it (what it says now,
 // what it will say, why, for, against, what happens on a no). Only the person, signed in to the app, can accept it.
 import { db, now } from "./db";
 import { BASE_NOTE, BASE_SHORT, baseList } from "./base-rules";
@@ -196,7 +196,7 @@ export function answerRule(id: number, what: unknown, text = "") {
   if (what !== "accept") throw new UserError("answer: accept, reject or ask");
   let body: string;
   try { body = apply(getRules(r.project)?.body ?? "", r.before, r.after); }
-  catch { throw new UserError("The rules have changed since this was written, so it no longer fits. Say no, or ask Claude to propose it again."); }
+  catch { throw new UserError("The rules have changed since this was written, so it no longer fits. Say no, or ask the AI to propose it again."); }
   return db.transaction(() => {
     const version = insert(r.project, body, r.title, r.source);
     db.query("UPDATE rule_changes SET status = 'accepted', answer = ?, decided_at = ?, version = ? WHERE id = ?").run(note, now(), version, id);

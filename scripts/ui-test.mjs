@@ -120,7 +120,7 @@ await page.click(".rule-tabs button:has-text('all chats')"); await page.waitForS
 await page.click(".rule-tabs button:has-text('this project')"); await page.waitForSelector(".ins-text:has-text('My own text')");
 check("instructions: edited for this project, the all-chats text untouched", true);
 check("premade: folded, all off", (await page.textContent(".pm > summary")).includes("all off") && !(await page.locator("#pm-release-notes").isVisible()));
-await page.click(".pm > summary"); await page.click("#pm-release-notes"); await page.waitForSelector(".pm > summary:has-text('1 of 8 on')");
+await page.click(".pm > summary"); await page.click("#pm-release-notes"); await page.waitForSelector(".pm > summary:has-text('1 of 9 on')");
 check("premade: a switch turns one on, the list stays open", await page.locator("#pm-release-notes").isChecked() && await page.locator("#pm-show-it").isVisible());
 await page.click(".pm-add button"); await page.fill(".pm-add textarea", "Name every file in lowercase."); await page.click(".pm-add .primary");
 await page.waitForSelector(".pm .br-text:has-text('lowercase')"); check("premade: your own is added, off", !(await page.locator("#pm-own-1").isChecked()));

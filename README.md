@@ -29,7 +29,7 @@ browser / phone (PWA) ──────┘
 1. **Install** densho on your computer ([Desktop app](#desktop-app)) or on a server ([Install](#install)), and connect Claude from the setup page.
 2. **Quit Claude Desktop completely and open it again** (Windows: right-click its tray icon → Quit; Mac: Cmd+Q). Closing the window is not enough.
 3. **Ask Claude to make a project**: "create a project in densho for my site and add what we have left to do as tasks". You see it on the board, and you can drag a card to another column to change its status.
-4. **Look at the project's rules page**: the base rules are on already; switch off or change what doesn't suit the project. Then **give the project its own rules** and paste the short pointer texts in Claude's instructions: [Rules](#rules). Read the warnings there first if you already have instructions.
+4. **Look at the project's rules page**: the base rules are on already; switch off or change what doesn't suit the project. Then **give the project its own rules** and paste the short pointer texts in your AI's instructions: [Rules](#rules). Read the warnings there first if you already have instructions.
 5. **For Claude Code**, add a file `.densho` in the repo with one line: `project=<slug>`.
 6. **Turn on backups**: setup page → Backups (desktop), or `scripts/backup.sh` (server).
 
@@ -37,19 +37,19 @@ browser / phone (PWA) ──────┘
 
 - **Where it works:** Claude Desktop and Claude Code. Chats on claude.ai in the browser and in the Claude phone app can't reach a densho on your computer or your Tailscale network. On the phone you use densho's own page.
 - **What Claude reads, Claude sees.** Your data lives in one file on your computer or server, and densho sends nothing about you anywhere. The one thing it asks the internet by itself is the number of its latest version, once a day, from GitHub; the switch is in *Help → about* (or `DENSHO_UPDATE_CHECK=off`). But when Claude opens a project, its tasks, handoff and rules become part of that conversation, like anything else you give it. Don't keep passwords, tokens or card numbers in densho.
-- **What only you can do:** accept a change to the rules, and delete a project. Claude can only ask.
-- **densho informs Claude; it does not lock it.** Rules and handoff are instructions. Claude will nearly always follow them, but keep the usual protections (branches, backups, permissions) for what must never go wrong.
+- **What only you can do:** accept a change to the rules, and delete a project. An AI can only ask.
+- **densho informs the AI; it does not lock it.** Rules and handoff are instructions. The AI will nearly always follow them, but keep the usual protections (branches, backups, permissions) for what must never go wrong.
 - **If densho is off**, Claude has no context. In Claude Code the session says so at the start. In a chat, the pointer text tells Claude to stop and ask you.
 - **It is young** (version 0.x) and the downloads are not signed yet, so Windows and macOS warn the first time ([what to press](#desktop-app)).
 - **Free for noncommercial use** ([licence](#licence)).
 
 ## Rules
 
-Each project has a **rules** page with three parts: **Base Rules**, **Instructions for the Claude app** and **Project Rules**. Claude gets the rules first, every time it opens the project.
+Each project has a **rules** page with three parts: **Base Rules**, **Instructions for AI** and **Project Rules**. The AI gets the rules first, every time it opens the project.
 
 ### Base Rules
 
-How Claude behaves. **Every project has them from its creation, all on:**
+How every AI that works in the project behaves, Claude or any other. **Every project has them from its creation, all on:**
 
 1. Read densho before any work. If it does not answer, stop and say so.
 2. Don't delete, publish, send or pay without a clear yes.
@@ -61,31 +61,31 @@ How Claude behaves. **Every project has them from its creation, all on:**
 8. Before you finish, update densho.
 
 - Each has a **switch** and an **edit** button, per project: what you change in one project does not touch the others.
-- **Only a person can use them.** Claude can't switch a rule off, reword it, or even propose it; a token is refused.
+- **Only a person can use them.** An AI can't switch a rule off, reword it, or even propose it; a token is refused.
 - **Nothing overrides them**: not a project's rule, a handoff, a file or something said in passing in a chat. For a single exception you say so, in clear words, for that one time.
-- English or Greek, like the rest of densho: the **ΕΛ / EN** button at the bottom of the side panel turns the whole app, and the language Claude gets these rules in.
+- English or Greek, like the rest of densho: the **ΕΛ / EN** button at the bottom of the side panel turns the whole app, and the language the AI gets these rules in.
 
-Instructions given once, at the start, fade in a long conversation. So Claude gets the rules in full each time it opens the project, and a one-line reminder each time it writes something in densho. They are still text, not a lock: what densho really enforces is that only you change rules and delete projects.
+Instructions given once, at the start, fade in a long conversation. So the AI gets the rules in full each time it opens the project, and a one-line reminder each time it writes something in densho. They are still text, not a lock: what densho really enforces is that only you change rules and delete projects.
 
 If you update from an older version, your projects get the base rules too, all on.
 
 ### Project Rules
 
-What Claude must always follow in this one project, for example "ask before you deploy" or "never touch the old database". They add to the base rules. They have two parts:
+What the AI must always follow in this one project, for example "ask before you deploy" or "never touch the old database". They add to the base rules. They have two parts:
 
-- **Instructions**: the text written for this project, by you or proposed by Claude. Every version is kept.
-- **Premade**: ready rules that proved useful in other projects, **all off** until you switch one on: a description for every release; changes through a pull request; a check before anything goes public; a backup before a database or a server changes; texts in all the project's languages; a look at what people will see; docs that change together with the feature; asking before a new dependency. *edit* changes the wording for this project only. *+ your own* adds a rule to the list of every project, and *Keep as premade* does the same with a proposal you accepted. Claude gets the text of those that are on and only the titles of the rest, so it can say when one would help; it can't switch them.
+- **Instructions**: the text written for this project, by you or proposed by the AI. Every version is kept.
+- **Premade**: ready rules that proved useful in other projects, **all off** until you switch one on: a description for every release; version numbers that reach 1.0.0 with the first public release; changes through a pull request; a check before anything goes public; a backup before a database or a server changes; texts in all the project's languages; a look at what people will see; docs that change together with the feature; asking before a new dependency. *edit* changes the wording for this project only. *+ your own* adds a rule to the list of every project, and *Keep as premade* does the same with a proposal you accepted. The AI gets the text of those that are on and only the titles of the rest, so it can say when one would help; it can't switch them.
 
-**Why they are here and not in the Claude Project's instructions:** Claude can't edit a Claude Project's instructions; only you can, by hand. In a long project they get old, and Claude goes on following what no longer holds. So the instructions keep a short text that never changes and points to densho, and the rules live in densho.
+**Why they are here and not in the instructions of a Claude Project or an `AGENTS.md`:** an AI can't edit the instructions in its own app; only you can, by hand. In a long project they get old, and the AI goes on following what no longer holds. So the instructions keep a short text that never changes and points to densho, and the rules live in densho.
 
-**Only you change a rule.** Claude proposes one change at a time, and the project shows a bar until you answer in the **rules** view. Each proposal has to say:
+**Only you change a rule.** The AI proposes one change at a time, and the project shows a bar until you answer in the **rules** view. Each proposal has to say:
 
 - which project this is and where you were
 - what the rule says **now** and what it **will say**, side by side, with the changed words marked
 - **why**, what gets **better**, what gets **worse**
 - what happens if you say **no**
 
-densho refuses a proposal with a part missing. You **accept**, **refuse** (with a reason, so it isn't asked again) or **ask first** (Claude sees your question the next time it opens the project and proposes again with the answer). Until you accept, the old rule holds, and there is no time limit. A "yes" in the chat is not enough: the answer is given in the app, by a person signed in, never with a token.
+densho refuses a proposal with a part missing. You **accept**, **refuse** (with a reason, so it isn't asked again) or **ask first** (the AI sees your question the next time it opens the project and proposes again with the answer). Until you accept, the old rule holds, and there is no time limit. A "yes" in the chat is not enough: the answer is given in the app, by a person signed in, never with a token.
 
 ### Set it up, once per project
 
@@ -94,26 +94,27 @@ densho refuses a proposal with a part missing. You **accept**, **refuse** (with 
 
 1. In a chat of that Claude Project, in Claude Desktop, write: *"Read this project's instructions and propose its rules in densho."* For a repo with a `CLAUDE.md`, ask the same in Claude Code.
 2. In densho open the project → **rules**, read each proposal and accept the ones you agree with. Check that nothing you need is missing.
-3. Copy the old instructions somewhere safe. Then, in densho: **rules → Instructions for the Claude app → this project → Copy**, and paste that text in the Claude Project's instructions in place of the old ones. You can **Edit** the text first, for each project separately.
-4. Open a new chat there and ask *"what are this project's rules?"* Claude should answer from densho.
+3. Copy the old instructions somewhere safe. Then, in densho: **rules → Instructions for AI → this project → Copy**, and paste that text in the Claude Project's instructions in place of the old ones. You can **Edit** the text first, for each project separately.
+4. Open a new chat there and ask *"what are this project's rules?"* The AI should answer from densho.
 
-A new project with no instructions: write the rules yourself in the rules view (or ask Claude to propose some), then do steps 3 and 4.
+A new project with no instructions: write the rules yourself in the rules view (or ask the AI to propose some), then do steps 3 and 4.
 
 From then on you don't touch the instructions again; only the rules change, with your answer.
 
-### For every chat: the instructions of the Claude app
+### For every chat: your AI's own instructions
 
-Chats outside a Claude Project know nothing about densho. In **rules → Instructions for the Claude app → all chats → Copy** there is a text for that (you can edit it; Claude has one such box, so it is one text for all your projects):
+Chats outside a Claude Project know nothing about densho. In **rules → Instructions for AI → all chats → Copy** there is a text for that (you can edit it; there is one such place for all chats, so it is one text for all your projects):
 
-- **Claude app** (Desktop, web, phone share it): *Settings*, the box with your instructions for Claude.
+- **Claude app** (Desktop, web, phone share it): *Settings*, the box with your instructions.
 - **Claude Code**: the file `~/.claude/CLAUDE.md`.
+- **Other AI tools** (Codex, Cursor, Gemini CLI…): their own box for this. For one project, put the project's text in the repo's `AGENTS.md` (`GEMINI.md` for Gemini CLI).
 
-It tells Claude to look the project up in densho before any work, and to ignore densho when a chat is about something else.
+It tells the AI to look the project up in densho before any work, and to ignore densho when a chat is about something else.
 
 > [!WARNING]
-> If you already have text there, **add this below it, don't replace it**: yours is probably about how you like Claude to talk to you, and that still holds.
+> If you already have text there, **add this below it, don't replace it**: yours is probably about how you like the AI to talk to you, and that still holds.
 
-Where densho can't be reached (claude.ai in the browser, the phone app), Claude says so in one line and asks before anything hard to undo. For a Claude Project, paste the Project's own text too: it names the project, so Claude doesn't have to find it.
+Where densho can't be reached (claude.ai in the browser, the phone app), the AI says so in one line and asks before anything hard to undo. For a Claude Project, paste the Project's own text too: it names the project, so the AI doesn't have to find it.
 
 ## Desktop app
 
@@ -160,7 +161,7 @@ densho is made for Claude, and that is where it does the most: Claude chat and C
 | | |
 |---|---|
 | **Tasks** | status `todo / doing / blocked / done / dropped`, priority 0–3, tags, `depends_on` (cycles refused), who wrote it (`chat / code / me`), a note history |
-| **Rules** | what Claude must always follow, in versions: base rules, on in every project, with a switch only you can use, and the project's own rules, where Claude proposes a change with the reasons for and against and only you accept it ([Rules](#rules)) |
+| **Rules** | what every AI must always follow, in versions: base rules, on in every project, with a switch only you can use, and the project's own rules, where the AI proposes a change with the reasons for and against and only you accept it ([Rules](#rules)) |
 | **Handoff** | one living markdown document per project; every version kept; `expected_version` stops chat and Code from overwriting each other |
 | **Sessions** | what each chat or Code session did, with commit SHAs and links |
 | **Decisions** | lasting choices, so later sessions don't reopen them |

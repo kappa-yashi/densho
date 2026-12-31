@@ -1,4 +1,4 @@
-// Base rules: how Claude behaves. Every project has them, on from its creation. Per project the person can switch one off
+// Base rules: how an AI behaves. Every project has them, on from its creation. Per project the person can switch one off
 // or change its text, in the app; an AI can do neither, nor propose it. Stored: only what differs from these texts.
 export const BASE = {
   en: `1. **Read densho before any work** on a project. If it does not answer, or the project is not there, stop and say so.
