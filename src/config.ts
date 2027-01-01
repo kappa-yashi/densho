@@ -44,5 +44,5 @@ export const config: {
   codeTtl: 60, // 1 min
   authReqTtl: 10 * 60, // login form valid 10 min
   maxClients: 100,
-  version: "0.9.0",
+  version: "1.0.0",
 };

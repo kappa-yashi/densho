@@ -40,7 +40,7 @@ browser / phone (PWA) ──────┘
 - **What only you can do:** accept a change to the rules, and delete a project. An AI can only ask.
 - **densho informs the AI; it does not lock it.** Rules and handoff are instructions. The AI will nearly always follow them, but keep the usual protections (branches, backups, permissions) for what must never go wrong.
 - **If densho is off**, Claude has no context. In Claude Code the session says so at the start. In a chat, the pointer text tells Claude to stop and ask you.
-- **It is young** (version 0.x) and the downloads are not signed yet, so Windows and macOS warn the first time ([what to press](#desktop-app)).
+- **The downloads are not signed yet**, so Windows and macOS warn the first time ([what to press](#desktop-app)).
 - **Free for noncommercial use** ([licence](#licence)).
 
 ## Rules
@@ -141,7 +141,7 @@ Your data stays in one folder on your computer (`densho where` shows it: `%APPDA
 
 **Your other devices.** On its own, this densho is for this computer only. To use it from your other computers and your phone too, turn on *Your other devices* on the setup page (needs [Tailscale](https://tailscale.com/download) on every device): densho asks for a password for the sign-in page, runs `tailscale serve` for you, and shows a token once, with what to paste on the other computers. Nothing becomes public; *stop sharing* turns it off. That computer has to be on for the others to reach it; if you want something that is always on, run densho on a server (below). Chats on claude.ai in the browser or the Claude phone app can't reach a Tailscale network, so they see neither.
 
-**Moving** between this computer and a server: `densho backup move.db` on one side, and on the other `densho restore move.db` (desktop; quit densho first) or, on a server, `docker compose stop`, copy it to `data/densho.db`, `docker compose start`.
+**Moving** between this computer and a server: `densho backup move.db` on one side, and on the other `densho restore move.db` (desktop; quit densho first) or, on a server, the steps in [Put a backup back](#put-a-backup-back).
 
 ```
 densho                 start and open in the browser      densho connect [code|desktop]  connect Claude
@@ -249,12 +249,25 @@ bash scripts/backup.sh /media/usb       # the same, plus dated copies on a USB s
 - `backup.db` is a consistent SQLite copy (`VACUUM INTO`); `export.json` holds every project, task, note, handoff version, session, decision and rule as plain JSON (no passwords or tokens).
 - For nightly backups to a second disk, run `scripts/backup.sh` first in your backup job and back up `data/backup.db`, never the live `data/densho.db`.
 
-Restore:
+### Put a backup back
+
+On a server, in densho's folder (here from `data/backup.db`; give the path of another copy if you want an older one):
+
 ```bash
-docker compose stop densho
-cp /path/to/densho-YYYY-MM-DD_HHMM.db data/densho.db && rm -f data/densho.db-wal data/densho.db-shm
+docker compose stop
+old=data/before-restore-$(date +%F-%H%M); mkdir "$old" && mv data/densho.db* "$old"/
+cp data/backup.db data/densho.db
 sudo chown 1000:1000 data/densho.db
-docker compose start densho
+docker compose start
+```
+
+The `*` matters: next to `densho.db` SQLite keeps `densho.db-wal`, and if it stays there the old data come back over the backup. What you had before stays in the `data/before-restore-…` folder. On the desktop: quit densho, then `densho restore <file.db>` does the same.
+
+To try a backup **without touching your data**, open it in a throwaway container and compare the numbers with those `scripts/backup.sh` printed:
+
+```bash
+mkdir -p /tmp/densho-try && cp data/backup.db /tmp/densho-try/densho.db
+docker compose run --rm --no-deps -v /tmp/densho-try:/data densho bun run cli export /data/export.json
 ```
 
 ## Two people, two instances

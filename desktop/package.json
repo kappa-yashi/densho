@@ -1,7 +1,7 @@
 {
   "name": "densho-desktop",
   "private": true,
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "densho tray app (Tauri): starts the densho program and shows it in a window",
   "scripts": {
     "sidecar": "bun run ../scripts/sidecar.ts",
