@@ -320,7 +320,7 @@ DENSHO_TEST_PASSWORD=test-password-123 node scripts/ui-test.mjs
 ```
 
 ## Versions
-The last number goes up for bug fixes (1.0.**1**), the middle one for new features (1.**1**.0), and as features add up densho reaches the next whole version: 1.1.0, 1.2.0 … 1.9.0, **2**.0.0. If an update ever needs something from you, its release description says so. While the version starts with 0, densho is still taking shape. The number goes up in the same change that adds the feature or fix.
+The last number goes up for bug fixes (1.0.**1**), the middle one for new features (1.**1**.0), and as features add up densho reaches the next whole version: 1.1.0, 1.2.0 … 1.9.0, **2**.0.0. If an update ever needs something from you, its release description says so. The number goes up in the same change that adds the feature or fix.
 
 ## Licence
 
